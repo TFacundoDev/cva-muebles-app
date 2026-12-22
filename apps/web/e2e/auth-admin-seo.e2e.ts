@@ -13,13 +13,16 @@ test('Ingresar (/ingresar) muestra heading y botón de acceso', async ({ page })
   assertNoErrors();
 });
 
-test('Admin Login (/admin/login) muestra aside, link a la tienda y formulario', async ({ page }) => {
+test('Admin Login (/admin/login) se renderiza a pantalla completa sin aside, con link a la tienda y formulario', async ({
+  page,
+}) => {
   const assertNoErrors = trackRuntimeErrors(page);
 
   await page.goto('/admin/login');
-  await expect(page.locator('aside')).toContainText('CVA · Panel');
+  await expect(page.locator('aside')).toHaveCount(0);
+  await expect(page.getByText('CVA · Panel')).toBeVisible();
 
-  const storeLink = page.getByRole('link', { name: 'Ver la tienda' });
+  const storeLink = page.getByRole('link', { name: 'Volver a la tienda' });
   await expect(storeLink).toBeVisible();
   await expect(storeLink).toHaveAttribute('href', '/');
 

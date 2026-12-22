@@ -28,7 +28,8 @@ describe('LoginPanel', () => {
     mockUseAuth.mockReset();
   });
 
-  it('renders dev login form when mode is dev and shows owner hint when requested', () => {
+  it('renders dev login form when mode is dev and toggles owner hint from info button', async () => {
+    const user = userEvent.setup();
     mockUseAuth.mockReturnValue(makeAuth({ mode: 'dev' }));
 
     render(<LoginPanel ownerHint />);
@@ -36,8 +37,19 @@ describe('LoginPanel', () => {
     expect(screen.getByLabelText('Email')).toHaveValue('dueno@cva.test');
     expect(screen.getByLabelText('Nombre')).toHaveValue('Dueño de prueba');
     expect(screen.getByRole('button', { name: 'Entrar' })).toBeInTheDocument();
-    expect(screen.getByText(/OWNER_EMAILS/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Continuar con Google' })).not.toBeInTheDocument();
+
+    const infoButton = screen.getByRole('button', { name: 'Aviso de modo desarrollo' });
+    expect(infoButton).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText(/OWNER_EMAILS/)).not.toBeInTheDocument();
+
+    await user.click(infoButton);
+    expect(infoButton).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText(/OWNER_EMAILS/)).toBeInTheDocument();
+
+    await user.click(infoButton);
+    expect(infoButton).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText(/OWNER_EMAILS/)).not.toBeInTheDocument();
   });
 
   it('renders Google sign-in button when mode is supabase', () => {
