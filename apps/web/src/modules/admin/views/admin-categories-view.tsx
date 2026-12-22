@@ -1,45 +1,11 @@
 'use client';
 
-import type { CategoryDto } from '@cva/shared';
-import { type FormEvent, useState } from 'react';
-import { errorMessage } from '@/shared/api/browser-client';
-import { useApiData, useAuth } from '@/shared/auth/auth-context';
 import { Icon, Notice, Spinner } from '@/shared/ui/ui';
+import { useAdminCategories } from '../hooks/use-admin-categories';
 
 export function AdminCategoriesView() {
-  const { api } = useAuth();
-  const categories = useApiData<CategoryDto[]>('/categories');
-  const [name, setName] = useState('');
-  const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  async function run(action: () => Promise<unknown>) {
-    setError(null);
-    try {
-      await action();
-      await categories.reload();
-    } catch (cause) {
-      setError(errorMessage(cause));
-    }
-  }
-
+  const { categories, name, setName, editing, setEditing, error, create, rename, move, remove } = useAdminCategories();
   const list = categories.data ?? [];
-
-  /** Intercambia el orden de dos categorías vecinas. */
-  const move = (index: number, step: -1 | 1) => {
-    const reordered = [...list];
-    const [item] = reordered.splice(index, 1);
-    reordered.splice(index + step, 0, item);
-    return run(() =>
-      Promise.all(
-        reordered.map((category, position) =>
-          category.sortOrder === position
-            ? null
-            : api.patch(`/admin/categories/${category.id}`, { sortOrder: position }),
-        ),
-      ),
-    );
-  };
 
   return (
     <>
@@ -50,14 +16,7 @@ export function AdminCategoriesView() {
 
       <form
         className="flex max-w-[520px] gap-2"
-        onSubmit={(event: FormEvent) => {
-          event.preventDefault();
-          if (!name.trim()) return;
-          void run(async () => {
-            await api.post('/admin/categories', { name: name.trim() });
-            setName('');
-          });
-        }}
+        onSubmit={(event) => void create(event)}
       >
         <label htmlFor="nueva-categoria" className="sr-only">
           Nombre de la categoría nueva
@@ -87,13 +46,7 @@ export function AdminCategoriesView() {
               {editing?.id === category.id ? (
                 <form
                   className="flex flex-1 gap-2"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    void run(async () => {
-                      await api.patch(`/admin/categories/${category.id}`, { name: editing.name.trim() });
-                      setEditing(null);
-                    });
-                  }}
+                  onSubmit={(event) => void rename(event)}
                 >
                   <input
                     aria-label="Nombre de la categoría"
@@ -143,11 +96,7 @@ export function AdminCategoriesView() {
                     <button
                       type="button"
                       className="hover:underline"
-                      onClick={() => {
-                        if (window.confirm(`¿Borrar la categoría "${category.name}"?`)) {
-                          void run(() => api.del(`/admin/categories/${category.id}`));
-                        }
-                      }}
+                      onClick={() => void remove(category)}
                     >
                       Borrar
                     </button>

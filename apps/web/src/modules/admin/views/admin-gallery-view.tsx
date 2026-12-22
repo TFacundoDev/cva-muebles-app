@@ -1,17 +1,8 @@
 'use client';
 
-import {
-  GALLERY_STATUSES,
-  type GalleryAdminDto,
-  type GalleryCountsDto,
-  type GalleryStatus,
-  type Paginated,
-} from '@cva/shared';
-import { useState } from 'react';
-import { errorMessage } from '@/shared/api/browser-client';
-import { useApiData, useAuth } from '@/shared/auth/auth-context';
+import { GALLERY_STATUSES, type GalleryStatus } from '@cva/shared';
 import { Icon, Notice, Spinner } from '@/shared/ui/ui';
-import { GALLERY_CHANGED } from '../constants/events';
+import { useAdminGallery } from '../hooks/use-admin-gallery';
 
 const TAB_LABELS: Record<GalleryStatus, string> = {
   pending: 'Pendientes',
@@ -30,25 +21,7 @@ function timeAgo(iso: string): string {
 
 /** Moderación: nada se publica en la galería hasta que el dueño lo aprueba. */
 export function AdminGalleryView() {
-  const { api } = useAuth();
-  const [status, setStatus] = useState<GalleryStatus>('pending');
-  const posts = useApiData<Paginated<GalleryAdminDto>>(`/admin/gallery?status=${status}&pageSize=60`);
-  const counts = useApiData<GalleryCountsDto>('/admin/gallery/counts');
-  const [error, setError] = useState<string | null>(null);
-
-  async function run(action: () => Promise<unknown>) {
-    setError(null);
-    try {
-      await action();
-      await Promise.all([posts.reload(), counts.reload()]);
-      window.dispatchEvent(new Event(GALLERY_CHANGED));
-    } catch (cause) {
-      setError(errorMessage(cause));
-    }
-  }
-
-  const moderate = (post: GalleryAdminDto, next: 'approved' | 'rejected' | 'hidden') =>
-    run(() => api.patch(`/admin/gallery/${post.id}`, { status: next }));
+  const { status, setStatus, posts, counts, error, moderate, remove } = useAdminGallery();
 
   return (
     <>
@@ -111,9 +84,7 @@ export function AdminGalleryView() {
                   <button
                     type="button"
                     className="btn btn-outline"
-                    onClick={() => {
-                      if (window.confirm('¿Borrar esta foto para siempre?')) void run(() => api.del(`/admin/gallery/${post.id}`));
-                    }}
+                    onClick={() => void remove(post)}
                   >
                     <Icon name="trash" size={18} /> Borrar
                   </button>

@@ -1,47 +1,13 @@
 'use client';
 
-import {
-  type Paginated,
-  type ProductAdminSummaryDto,
-  PRODUCT_STATUS_LABELS,
-} from '@cva/shared';
+import { PRODUCT_STATUS_LABELS } from '@cva/shared';
 import Link from 'next/link';
-import { useState } from 'react';
-import { errorMessage } from '@/shared/api/browser-client';
-import { useApiData, useAuth } from '@/shared/auth/auth-context';
 import { Icon, Notice, Spinner } from '@/shared/ui/ui';
 import { ModelBadge } from '../components/model-badge';
+import { useAdminProducts } from '../hooks/use-admin-products';
 
 export function AdminProductsView() {
-  const { api } = useAuth();
-  const [search, setSearch] = useState('');
-  const [query, setQuery] = useState('');
-  const products = useApiData<Paginated<ProductAdminSummaryDto>>(
-    `/admin/products?pageSize=100${query ? `&q=${encodeURIComponent(query)}` : ''}`,
-  );
-  const [error, setError] = useState<string | null>(null);
-
-  async function run(action: () => Promise<unknown>) {
-    setError(null);
-    try {
-      await action();
-      await products.reload();
-    } catch (cause) {
-      setError(errorMessage(cause));
-    }
-  }
-
-  const toggle = (product: ProductAdminSummaryDto) =>
-    run(() =>
-      api.patch(`/admin/products/${product.id}`, {
-        status: product.status === 'published' ? 'hidden' : 'published',
-      }),
-    );
-
-  const remove = (product: ProductAdminSummaryDto) => {
-    if (!window.confirm(`¿Borrar "${product.name}"? También se borran sus fotos y su modelo 3D. No se puede deshacer.`)) return;
-    void run(() => api.del(`/admin/products/${product.id}`));
-  };
+  const { products, search, setSearch, query, error, submitSearch, toggle, remove } = useAdminProducts();
 
   return (
     <>
@@ -50,10 +16,7 @@ export function AdminProductsView() {
         <form
           role="search"
           className="flex w-full gap-2 sm:w-auto sm:max-w-[380px] sm:flex-1"
-          onSubmit={(event) => {
-            event.preventDefault();
-            setQuery(search.trim());
-          }}
+          onSubmit={submitSearch}
         >
           <label htmlFor="buscar-producto" className="sr-only">
             Buscar producto

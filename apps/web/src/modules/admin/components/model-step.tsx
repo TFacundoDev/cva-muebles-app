@@ -4,18 +4,13 @@ import {
   formatBytes,
   IMAGE_CONTENT_TYPES,
   MAX_AI_IMAGES,
-  MAX_MODEL_UPLOAD_BYTES,
   MODEL_SOURCE_LABELS,
   type ModelAdminDto,
   type ModelSourceKind,
   type ProductAdminDto,
 } from '@cva/shared';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { errorMessage } from '@/shared/api/browser-client';
-import { useApiData, useAuth } from '@/shared/auth/auth-context';
-import { loadModelViewer } from '@/shared/lib/model-viewer';
 import { Icon, Notice } from '@/shared/ui/ui';
-import type { ModelViewerElement } from '@/types/model-viewer';
+import { useModelPreview, useModelStep } from '../hooks/use-model-step';
 
 const TABS: { id: ModelSourceKind; label: string }[] = [
   { id: 'upload', label: 'Subir archivo' },
@@ -37,82 +32,22 @@ export function ModelStep({
   onChange(): Promise<void>;
   onNext(): void;
 }) {
-  const { api } = useAuth();
-  const capabilities = useApiData<{ ai: boolean }>('/admin/model-capabilities');
-  const [tab, setTab] = useState<ModelSourceKind>('upload');
-  const [model, setModel] = useState<ModelAdminDto | null>(product.modelAdmin);
-  const [progress, setProgress] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [aiFiles, setAiFiles] = useState<File[]>([]);
-  const base = `/admin/products/${product.id}/model`;
-  const working = model?.status === 'pending' || model?.status === 'processing';
-  const hasDimensions = !!(product.widthCm && product.depthCm && product.heightCm);
-
-  // Mientras la API procesa, se consulta el estado cada 2 segundos.
-  useEffect(() => {
-    if (!working) return;
-    const timer = setInterval(async () => {
-      try {
-        const next = await api.get<ModelAdminDto>(base);
-        setModel(next);
-        if (next.status === 'ready' || next.status === 'error') await onChange();
-      } catch {
-        // Un fallo de red momentáneo: se vuelve a intentar en la próxima vuelta.
-      }
-    }, 2000);
-    return () => clearInterval(timer);
-  }, [working, api, base, onChange]);
-
-  async function start(action: () => Promise<ModelAdminDto>) {
-    setError(null);
-    try {
-      setModel(await action());
-    } catch (cause) {
-      setError(errorMessage(cause));
-    } finally {
-      setProgress(null);
-    }
-  }
-
-  const uploadModel = (file: File | undefined, source: ModelSourceKind) => {
-    if (!file) return;
-    if (!file.name.toLowerCase().endsWith('.glb')) {
-      return setError('El archivo tiene que ser .glb (glTF binario). Si tenés un .gltf, .obj o .fbx, exportalo como GLB.');
-    }
-    if (file.size > MAX_MODEL_UPLOAD_BYTES) return setError('El archivo pesa más de 100 MB.');
-    return start(async () => {
-      const key = await api.upload(`${base}/upload-url`, file, { kind: 'model' }, (fraction) =>
-        setProgress(`Subiendo… ${Math.round(fraction * 100)}%`),
-      );
-      setProgress('Registrando…');
-      return api.post<ModelAdminDto>(base, { source, key });
-    });
-  };
-
-  const generateWithAi = () =>
-    start(async () => {
-      const imageKeys: string[] = [];
-      for (const [index, file] of aiFiles.entries()) {
-        setProgress(`Subiendo foto ${index + 1} de ${aiFiles.length}…`);
-        imageKeys.push(await api.upload(`${base}/upload-url`, file, { kind: 'image' }));
-      }
-      setProgress('Pidiendo el modelo…');
-      const result = await api.post<ModelAdminDto>(base, { source: 'ai', imageKeys });
-      setAiFiles([]);
-      return result;
-    });
-
-  const removeModel = async () => {
-    if (!window.confirm('¿Quitar el modelo 3D de este producto?')) return;
-    setError(null);
-    try {
-      await api.del(base);
-      setModel(null);
-      await onChange();
-    } catch (cause) {
-      setError(errorMessage(cause));
-    }
-  };
+  const {
+    capabilities,
+    tab,
+    selectTab,
+    model,
+    setModel,
+    progress,
+    error,
+    aiFiles,
+    selectAiFiles,
+    working,
+    hasDimensions,
+    uploadModel,
+    generateWithAi,
+    removeModel,
+  } = useModelStep({ product, onChange });
 
   const picker = (source: ModelSourceKind, label: string) => (
     <label className={`btn btn-primary w-full sm:w-auto sm:self-start ${working || progress ? 'pointer-events-none opacity-50' : ''}`}>
@@ -200,10 +135,7 @@ export function ModelStep({
               type="button"
               role="tab"
               aria-selected={tab === item.id}
-              onClick={() => {
-                setTab(item.id);
-                setError(null);
-              }}
+              onClick={() => selectTab(item.id)}
               className={`pill ${tab === item.id ? 'pill-active' : ''}`}
             >
               {item.label}
@@ -252,7 +184,7 @@ export function ModelStep({
                     multiple
                     accept={IMAGE_CONTENT_TYPES.join(',')}
                     className="sr-only"
-                    onChange={(event) => setAiFiles([...(event.target.files ?? [])].slice(0, MAX_AI_IMAGES))}
+                    onChange={(event) => selectAiFiles(event.target.files)}
                   />
                 </label>
                 <button
@@ -309,46 +241,7 @@ function ModelPreview({
   hasPoster: boolean;
   onPoster(model: ModelAdminDto): void;
 }) {
-  const { api } = useAuth();
-  const viewerRef = useRef<ModelViewerElement | null>(null);
-  const [ready, setReady] = useState(false);
-  const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
-  const autoDone = useRef(false);
-
-  useEffect(() => {
-    void loadModelViewer().then(() => setReady(true));
-  }, []);
-
-  const capture = useCallback(async () => {
-    const viewer = viewerRef.current;
-    if (!viewer) return;
-    setState('saving');
-    try {
-      const blob = await viewer.toBlob({ mimeType: 'image/png', idealAspect: true });
-      const file = new File([blob], 'portada.png', { type: 'image/png' });
-      const key = await api.upload(`/admin/products/${productId}/model/upload-url`, file, { kind: 'image' });
-      onPoster(await api.post<ModelAdminDto>(`/admin/products/${productId}/model/poster`, { key }));
-      setState('saved');
-    } catch {
-      setState('error');
-    }
-  }, [api, productId, onPoster]);
-
-  // Un modelo recién procesado no tiene portada: se saca sola cuando termina de cargar.
-  const onLoad = useCallback(() => {
-    if (hasPoster || autoDone.current) return;
-    autoDone.current = true;
-    setTimeout(() => void capture(), 600);
-  }, [hasPoster, capture]);
-
-  const setViewer = useCallback(
-    (element: ModelViewerElement | null) => {
-      viewerRef.current?.removeEventListener('load', onLoad);
-      viewerRef.current = element;
-      element?.addEventListener('load', onLoad);
-    },
-    [onLoad],
-  );
+  const { ready, state, capture, setViewer } = useModelPreview({ productId, hasPoster, onSaved: onPoster });
 
   return (
     <div className="flex w-full flex-none flex-col gap-2 md:w-[300px]">
