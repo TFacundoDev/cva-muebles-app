@@ -22,3 +22,5 @@ apps/api/storage-backups/
 .vercel
 .netlify
 npm-debug.log*
+playwright-report/
+test-results/
