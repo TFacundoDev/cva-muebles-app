@@ -7,6 +7,7 @@ import { type ReactNode, useEffect } from 'react';
 import { useApiData, useAuth } from '@/shared/auth/auth-context';
 import { Notice, Spinner } from '@/shared/ui/ui';
 import { GALLERY_CHANGED } from '../constants/events';
+import { ADMIN_PATHS } from '../services/admin.client';
 
 export { GALLERY_CHANGED };
 
@@ -30,7 +31,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const isLogin = pathname === '/admin/login';
   const isOwner = status === 'user' && me?.role === 'owner';
-  const counts = useApiData<GalleryCountsDto>(isOwner ? '/admin/gallery/counts' : null);
+  const counts = useApiData<GalleryCountsDto>(isOwner ? ADMIN_PATHS.galleryCounts : null);
 
   useEffect(() => {
     if (status === 'guest' && !isLogin) router.replace('/admin/login');

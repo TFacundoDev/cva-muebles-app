@@ -4,12 +4,13 @@ import type { GalleryCountsDto, Paginated, ProductAdminSummaryDto, StoreSettings
 import Link from 'next/link';
 import { useApiData } from '@/shared/auth/auth-context';
 import { Notice, Spinner } from '@/shared/ui/ui';
+import { ADMIN_PATHS } from '../services/admin.client';
 
 /** Resumen: números del catálogo y avisos de lo que falta configurar. */
 export function AdminDashboardView() {
-  const products = useApiData<Paginated<ProductAdminSummaryDto>>('/admin/products?pageSize=100');
-  const counts = useApiData<GalleryCountsDto>('/admin/gallery/counts');
-  const settings = useApiData<StoreSettings>('/settings/public');
+  const products = useApiData<Paginated<ProductAdminSummaryDto>>(ADMIN_PATHS.products());
+  const counts = useApiData<GalleryCountsDto>(ADMIN_PATHS.galleryCounts);
+  const settings = useApiData<StoreSettings>(ADMIN_PATHS.settings);
 
   if (products.loading || counts.loading || settings.loading) return <Spinner />;
   const items = products.data?.items ?? [];
