@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { SectionTitle } from '@/components/ui';
-import { UploadPhotoForm } from '@/components/upload-photo-form';
+import { UploadPhotoForm } from '@/modules/gallery/components/upload-photo-form';
+import { SectionTitle } from '@/shared/ui/ui';
 
 export const metadata: Metadata = {
   title: 'Subí tu foto',

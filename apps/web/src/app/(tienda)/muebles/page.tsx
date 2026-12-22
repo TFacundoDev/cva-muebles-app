@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { type CatalogSearch, CatalogView } from '@/components/catalog-view';
+import { type CatalogSearch, CatalogView } from '@/modules/catalog/views/catalog-view';
 
 export const metadata: Metadata = {
   title: 'Catálogo',

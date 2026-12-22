@@ -1,8 +1,9 @@
 import { buildWhatsAppLink } from '@cva/shared';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { SiteHeader } from '@/components/site-header';
-import { getCategories, getSettings } from '@/lib/api';
+import { getCategories } from '@/modules/catalog/services/catalog.server';
+import { getSettings } from '@/modules/store/services/store.server';
+import { SiteHeader } from '@/shared/ui/site-header';
 
 /** Marco de la tienda pública: encabezado y pie con los datos del local. */
 export default async function StoreLayout({ children }: { children: ReactNode }) {

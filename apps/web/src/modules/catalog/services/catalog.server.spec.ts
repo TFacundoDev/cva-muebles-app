@@ -1,0 +1,131 @@
+import { CACHE_TAGS } from '@cva/shared';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ApiDownError, REVALIDATE_SECONDS } from '@/shared/api/server-client';
+import { SERVER_API_URL } from '@/shared/config/env';
+import { getCategories, getFacets, getProduct, getProducts } from './catalog.server';
+
+function mockJson(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+describe('catalog.server', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  describe('getCategories', () => {
+    it('calls /categories with categories tag and returns parsed list', async () => {
+      const categories = [{ id: 'cat-1', name: 'Mesas', slug: 'mesas' }];
+      const fetchMock = vi.fn().mockResolvedValue(mockJson(200, categories));
+      vi.stubGlobal('fetch', fetchMock);
+
+      const result = await getCategories();
+
+      expect(fetchMock).toHaveBeenCalledWith(`${SERVER_API_URL}/categories`, {
+        next: { revalidate: REVALIDATE_SECONDS, tags: [CACHE_TAGS.categories] },
+      });
+      expect(result).toEqual(categories);
+    });
+
+    it('returns [] fallback when the API fails', async () => {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(mockJson(500, { message: 'Error' })));
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      const result = await getCategories();
+
+      expect(result).toEqual([]);
+    });
+  });
+
+  describe('getProducts', () => {
+    it('builds query params on /products?... with products tag', async () => {
+      const page = { items: [{ id: 'p-1', slug: 'mesa-roble' }], total: 1, page: 2, pageSize: 12 };
+      const fetchMock = vi.fn().mockResolvedValue(mockJson(200, page));
+      vi.stubGlobal('fetch', fetchMock);
+
+      const result = await getProducts({
+        category: 'mesas',
+        wood: 'roble',
+        q: 'comedor',
+        featured: true,
+        with3d: false,
+        page: 2,
+        pageSize: 12,
+      });
+
+      expect(fetchMock).toHaveBeenCalledWith(
+        `${SERVER_API_URL}/products?category=mesas&wood=roble&q=comedor&featured=true&page=2&pageSize=12`,
+        {
+          next: { revalidate: REVALIDATE_SECONDS, tags: [CACHE_TAGS.products] },
+        },
+      );
+      expect(result).toEqual(page);
+    });
+
+    it('returns emptyPage fallback when the API fails', async () => {
+      vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Network down')));
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      const result = await getProducts();
+
+      expect(result).toEqual({ items: [], total: 0, page: 1, pageSize: 24 });
+    });
+  });
+
+  describe('getFacets', () => {
+    it('calls /products/facets with products tag', async () => {
+      const facets = { woods: ['Roble', 'Paraíso'] };
+      const fetchMock = vi.fn().mockResolvedValue(mockJson(200, facets));
+      vi.stubGlobal('fetch', fetchMock);
+
+      const result = await getFacets();
+
+      expect(fetchMock).toHaveBeenCalledWith(`${SERVER_API_URL}/products/facets`, {
+        next: { revalidate: REVALIDATE_SECONDS, tags: [CACHE_TAGS.products] },
+      });
+      expect(result).toEqual(facets);
+    });
+
+    it('returns { woods: [] } fallback when the API fails', async () => {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(mockJson(503, { message: 'Unavailable' })));
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      const result = await getFacets();
+
+      expect(result).toEqual({ woods: [] });
+    });
+  });
+
+  describe('getProduct', () => {
+    it('encodes slug with encodeURIComponent and uses products tag', async () => {
+      const product = { id: 'p-1', slug: 'mesa roble/xl' };
+      const fetchMock = vi.fn().mockResolvedValue(mockJson(200, product));
+      vi.stubGlobal('fetch', fetchMock);
+
+      const result = await getProduct('mesa roble/xl');
+
+      expect(fetchMock).toHaveBeenCalledWith(`${SERVER_API_URL}/products/mesa%20roble%2Fxl`, {
+        next: { revalidate: REVALIDATE_SECONDS, tags: [CACHE_TAGS.products] },
+      });
+      expect(result).toEqual(product);
+    });
+
+    it('returns null on 404', async () => {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(mockJson(404, { message: 'Not found' })));
+
+      const result = await getProduct('inexistente');
+
+      expect(result).toBeNull();
+    });
+
+    it('throws ApiDownError on 500', async () => {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(mockJson(500, { message: 'Server error' })));
+
+      await expect(getProduct('mesa-roble')).rejects.toThrow(ApiDownError);
+    });
+  });
+});

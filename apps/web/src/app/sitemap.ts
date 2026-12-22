@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
-import { getCategories, getProducts } from '@/lib/api';
-import { SITE_URL } from '@/lib/env';
+import { getCategories, getProducts } from '@/modules/catalog/services/catalog.server';
+import { SITE_URL } from '@/shared/config/env';
 
 /** Lista de páginas para los buscadores: inicio, catálogo, categorías y fichas. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

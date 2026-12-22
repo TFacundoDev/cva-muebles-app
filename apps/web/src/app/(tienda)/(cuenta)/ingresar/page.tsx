@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import { AccountPanel } from '@/components/account-panel';
-import { SectionTitle } from '@/components/ui';
+import { AccountPanel } from '@/modules/auth';
+import { SectionTitle } from '@/shared/ui/ui';
 
 export const metadata: Metadata = { title: 'Ingresar', robots: { index: false } };
 
