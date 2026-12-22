@@ -2,6 +2,7 @@
 
 import type { ImageDto, ModelPublicDto } from '@cva/shared';
 import { formatBytes } from '@cva/shared';
+import Image from 'next/image';
 import {
   createContext,
   type ReactNode,
@@ -131,9 +132,27 @@ export function ProductStage({ name, images }: { name: string; images: ImageDto[
             </span>
           </>
         ) : images[photo] ? (
-          <img src={images[photo].url} alt={name} className="h-[76%] w-[76%] object-contain" />
+          <span className="relative block h-[76%] w-[76%]">
+            <Image
+              src={images[photo].url}
+              alt={name}
+              fill
+              priority
+              sizes="(max-width: 1024px) 76vw, 44vw"
+              className="object-contain"
+            />
+          </span>
         ) : poster ? (
-          <img src={poster} alt={name} className="h-[76%] w-[76%] object-contain" />
+          <span className="relative block h-[76%] w-[76%]">
+            <Image
+              src={poster}
+              alt={name}
+              fill
+              priority
+              sizes="(max-width: 1024px) 76vw, 44vw"
+              className="object-contain"
+            />
+          </span>
         ) : (
           <Icon name="photo" size={48} className="text-line" />
         )}
@@ -164,7 +183,9 @@ export function ProductStage({ name, images }: { name: string; images: ImageDto[
               aria-pressed={!show3d && photo === index}
               className={`${thumb(!show3d && photo === index)} bg-tint`}
             >
-              <img src={image.url} alt="" className="h-[70%] w-[70%] object-contain" />
+              <span className="relative block h-[70%] w-[70%]">
+                <Image src={image.url} alt="" fill sizes="84px" className="object-contain" />
+              </span>
             </button>
           ))}
           {model && (

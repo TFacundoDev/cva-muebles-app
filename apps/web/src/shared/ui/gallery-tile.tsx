@@ -1,4 +1,5 @@
 import type { GalleryPostDto } from '@cva/shared';
+import Image from 'next/image';
 import Link from 'next/link';
 
 /**
@@ -10,8 +11,14 @@ export function GalleryTile({ post, label, below = false }: { post: GalleryPostD
   const alt = post.caption || `Foto de ${post.authorName}${post.product ? `: ${post.product.name}` : ''}`;
   const tile = below ? (
     <figure className="flex flex-col gap-2.5">
-      <div className="aspect-[4/3] overflow-hidden rounded-2xl bg-tint">
-        <img src={post.imageUrl} alt={alt} loading="lazy" className="h-full w-full object-cover" />
+      <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-tint">
+        <Image
+          src={post.imageUrl}
+          alt={alt}
+          fill
+          sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
+          className="object-cover"
+        />
       </div>
       <figcaption className="flex min-w-0 flex-col gap-0.5">
         <b className="truncate text-[14px] font-semibold md:text-[15px]">
@@ -22,7 +29,13 @@ export function GalleryTile({ post, label, below = false }: { post: GalleryPostD
     </figure>
   ) : (
     <figure className="relative aspect-[4/3] overflow-hidden rounded-[14px] bg-tint">
-      <img src={post.imageUrl} alt={alt} loading="lazy" className="h-full w-full object-cover" />
+      <Image
+        src={post.imageUrl}
+        alt={alt}
+        fill
+        sizes="(max-width: 768px) 50vw, 25vw"
+        className="object-cover"
+      />
       <figcaption className="absolute bottom-2.5 left-2.5 max-w-[calc(100%-20px)] truncate rounded-full bg-white/90 px-2.5 py-1 text-[12px] font-medium">
         {caption}
       </figcaption>

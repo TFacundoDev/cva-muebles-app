@@ -1,6 +1,7 @@
 'use client';
 
 import type { ProductSummaryDto } from '@cva/shared';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Icon } from '@/shared/ui/ui';
@@ -75,12 +76,17 @@ export function HeroCarousel({ products, tagline }: { products: ProductSummaryDt
             className="flex aspect-square w-full max-w-[280px] items-center justify-center rounded-full border border-line bg-white sm:max-w-[380px] lg:max-w-[440px]"
           >
             {product.coverUrl ? (
-              <img
-                key={product.id}
-                src={product.coverUrl}
-                alt={product.name}
-                className="hero-fade h-[78%] w-[78%] object-contain"
-              />
+              <span className="relative block h-[78%] w-[78%]">
+                <Image
+                  key={product.id}
+                  src={product.coverUrl}
+                  alt={product.name}
+                  fill
+                  priority
+                  sizes="(max-width: 640px) 220px, (max-width: 1024px) 300px, 344px"
+                  className="hero-fade object-contain"
+                />
+              </span>
             ) : (
               <Icon name="photo" size={56} className="text-line" />
             )}
