@@ -10,10 +10,10 @@ import {
 } from '@cva/shared';
 import Link from 'next/link';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
-import { errorMessage } from '@/lib/api-client';
-import { useApiData, useAuth } from '@/lib/auth';
-import { LoginPanel } from './login-panel';
-import { Icon, Notice, Spinner } from './ui';
+import { LoginPanel } from '@/modules/auth';
+import { errorMessage } from '@/shared/api/browser-client';
+import { useApiData, useAuth } from '@/shared/auth/auth-context';
+import { Icon, Notice, Spinner } from '@/shared/ui/ui';
 
 /** Formulario para que un cliente suba la foto de su mueble a la galería. */
 export function UploadPhotoForm() {

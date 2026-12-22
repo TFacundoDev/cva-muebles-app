@@ -13,9 +13,9 @@ import {
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
-import { errorMessage } from '@/lib/api-client';
-import { useApiData, useAuth } from '@/lib/auth';
-import { Icon, Notice, Spinner } from '../ui';
+import { errorMessage } from '@/shared/api/browser-client';
+import { useApiData, useAuth } from '@/shared/auth/auth-context';
+import { Icon, Notice, Spinner } from '@/shared/ui/ui';
 import { ModelBadge } from './model-badge';
 import { ModelStep } from './model-step';
 

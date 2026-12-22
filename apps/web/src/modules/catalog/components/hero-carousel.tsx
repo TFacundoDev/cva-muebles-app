@@ -3,8 +3,8 @@
 import type { ProductSummaryDto } from '@cva/shared';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { Icon } from '@/shared/ui/ui';
 import { productHref } from './product-card';
-import { Icon } from './ui';
 
 const AUTOPLAY_MS = 6000;
 

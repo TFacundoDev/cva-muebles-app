@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { type CatalogSearch, CatalogView } from '@/components/catalog-view';
-import { getCategories } from '@/lib/api';
+import { getCategories } from '@/modules/catalog/services/catalog.server';
+import { type CatalogSearch, CatalogView } from '@/modules/catalog/views/catalog-view';
 
 interface Props {
   params: Promise<{ categoria: string }>;

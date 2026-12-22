@@ -4,11 +4,11 @@ import type { GalleryCountsDto } from '@cva/shared';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect } from 'react';
-import { useApiData, useAuth } from '@/lib/auth';
-import { Notice, Spinner } from '../ui';
+import { useApiData, useAuth } from '@/shared/auth/auth-context';
+import { Notice, Spinner } from '@/shared/ui/ui';
+import { GALLERY_CHANGED } from '../constants/events';
 
-/** Otras pantallas avisan con este evento cuando cambian las fotos pendientes. */
-export const GALLERY_CHANGED = 'cva:gallery-changed';
+export { GALLERY_CHANGED };
 
 const TABS = [
   { href: '/admin', label: 'Resumen' },

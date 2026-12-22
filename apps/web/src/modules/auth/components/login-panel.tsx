@@ -1,9 +1,9 @@
 'use client';
 
 import { type FormEvent, useState } from 'react';
-import { errorMessage } from '@/lib/api-client';
-import { useAuth } from '@/lib/auth';
-import { Notice } from './ui';
+import { errorMessage } from '@/shared/api/browser-client';
+import { useAuth } from '@/shared/auth/auth-context';
+import { Notice } from '@/shared/ui/ui';
 
 /**
  * Pantalla de ingreso. En producción es un solo botón de Google; en modo

@@ -11,11 +11,11 @@ import {
   type ProductAdminDto,
 } from '@cva/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { errorMessage } from '@/lib/api-client';
-import { useApiData, useAuth } from '@/lib/auth';
-import { loadModelViewer } from '@/lib/model-viewer';
+import { errorMessage } from '@/shared/api/browser-client';
+import { useApiData, useAuth } from '@/shared/auth/auth-context';
+import { loadModelViewer } from '@/shared/lib/model-viewer';
+import { Icon, Notice } from '@/shared/ui/ui';
 import type { ModelViewerElement } from '@/types/model-viewer';
-import { Icon, Notice } from '../ui';
 
 const TABS: { id: ModelSourceKind; label: string }[] = [
   { id: 'upload', label: 'Subir archivo' },

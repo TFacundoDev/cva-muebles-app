@@ -12,9 +12,9 @@ import {
   useRef,
   useState,
 } from 'react';
-import { loadModelViewer } from '@/lib/model-viewer';
+import { loadModelViewer } from '@/shared/lib/model-viewer';
+import { Icon } from '@/shared/ui/ui';
 import type { ModelViewerElement } from '@/types/model-viewer';
-import { Icon } from './ui';
 
 // La ficha tiene dos piezas que necesitan hablarse: el visor (columna izquierda)
 // y el botón "Ver en mi casa" (columna derecha). Comparten este contexto.

@@ -1,9 +1,9 @@
 import type { CategoryDto } from '@cva/shared';
 import Link from 'next/link';
-import { ProductGrid } from '@/components/product-card';
 import type React from 'react';
-import { Icon } from '@/components/ui';
-import { getCategories, getFacets, getProducts } from '@/lib/api';
+import { Icon } from '@/shared/ui/ui';
+import { ProductGrid } from '../components/product-card';
+import { getCategories, getFacets, getProducts } from '../services/catalog.server';
 
 export interface CatalogSearch {
   madera?: string;

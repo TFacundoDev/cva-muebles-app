@@ -1,9 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useAuth } from '@/lib/auth';
+import { useAuth } from '@/shared/auth/auth-context';
+import { Spinner } from '@/shared/ui/ui';
 import { LoginPanel } from './login-panel';
-import { Spinner } from './ui';
 
 /** Página /ingresar: muestra el login o, si ya entró, a dónde puede ir. */
 export function AccountPanel() {

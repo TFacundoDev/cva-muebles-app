@@ -1,4 +1,4 @@
-import { LoginPanel } from '@/components/login-panel';
+import { LoginPanel } from '@/modules/auth';
 
 export default function AdminLoginPage() {
   return (
