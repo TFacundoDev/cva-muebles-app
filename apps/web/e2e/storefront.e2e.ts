@@ -1,0 +1,69 @@
+import { expect, test } from '@playwright/test';
+import { trackRuntimeErrors } from './helpers';
+
+test('Home (/) renderiza estructura principal sin errores', async ({ page }) => {
+  const assertNoErrors = trackRuntimeErrors(page);
+
+  const response = await page.goto('/');
+  expect(response?.status()).toBe(200);
+
+  await expect(page.locator('header')).toContainText('CVA Muebles');
+  await expect(page.locator('nav[aria-label="Principal"]')).toBeVisible();
+  await expect(
+    page.getByRole('heading', {
+      level: 1,
+      name: 'Muebles de madera que podés ver en tu casa antes de elegir',
+    }),
+  ).toBeVisible();
+
+  await expect(page.getByText('Modelo 3D de cada mueble')).toBeVisible();
+  await expect(page.getByText('Probalo en tu casa')).toBeVisible();
+  await expect(page.getByText('Madera maciza')).toBeVisible();
+  await expect(page.getByText('Visitá el local')).toBeVisible();
+  await expect(page.locator('footer')).toBeVisible();
+
+  assertNoErrors();
+});
+
+test('Navegación desde header a Catálogo (/muebles) y búsqueda', async ({ page }) => {
+  const assertNoErrors = trackRuntimeErrors(page);
+
+  await page.goto('/');
+  await page.locator('nav[aria-label="Principal"]').getByRole('link', { name: 'Catálogo' }).click();
+
+  await expect(page).toHaveURL(/\/muebles$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Catálogo' })).toBeVisible();
+  await expect(page.locator('nav[aria-label="Ruta"]')).toBeVisible();
+  const filters = page.getByRole('complementary', { name: 'Filtros' });
+  await expect(filters.getByRole('link', { name: 'Todos' })).toBeVisible();
+  await expect(filters.getByRole('link', { name: 'Solo con modelo 3D' })).toBeVisible();
+
+  await page.locator('#buscar-q').fill('mesa');
+  const submitButton = page.locator('button[aria-label="Buscar"]');
+  if (await submitButton.isVisible()) {
+    await submitButton.click();
+  } else {
+    await page.locator('#buscar-q').press('Enter');
+  }
+
+  await expect(page).toHaveURL(/\/muebles\?q=mesa/);
+
+  assertNoErrors();
+});
+
+test('Galería (/galeria) muestra encabezado, filtros y link para subir foto', async ({ page }) => {
+  const assertNoErrors = trackRuntimeErrors(page);
+
+  await page.goto('/galeria');
+  await expect(page.getByRole('heading', { level: 1, name: 'Galería de clientes' })).toBeVisible();
+
+  const categoryNav = page.locator('nav[aria-label="Filtrar por categoría"]');
+  await expect(categoryNav).toBeVisible();
+  await expect(categoryNav.getByText('Todas', { exact: true })).toBeVisible();
+
+  const uploadLink = page.locator('#contenido').getByRole('link', { name: 'Subir mi foto' });
+  await expect(uploadLink).toBeVisible();
+  await expect(uploadLink).toHaveAttribute('href', '/galeria/subir');
+
+  assertNoErrors();
+});
