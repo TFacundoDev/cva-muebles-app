@@ -35,6 +35,7 @@ vi.mock('../services/admin.client', async () => {
 
 import {
   attachProductModel,
+  deleteProductModel,
   getProductModel,
   uploadProductModelFile,
 } from '../services/admin.client';
@@ -192,5 +193,46 @@ describe('useModelStep', () => {
       await vi.advanceTimersByTimeAsync(6000);
     });
     expect(getProductModel).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses controlled confirmation flow when removing the model', async () => {
+    const readyModel = {
+      source: 'upload',
+      status: 'ready',
+      glbUrl: 'https://cdn/model.glb',
+      posterUrl: null,
+      error: null,
+      warning: null,
+      sizeBytes: 1024,
+    } as ModelAdminDto;
+    vi.mocked(deleteProductModel).mockResolvedValue(undefined);
+
+    const onChange = vi.fn().mockResolvedValue(undefined);
+    const { result } = renderHook(() =>
+      useModelStep({ product: makeProduct(readyModel), onChange }),
+    );
+
+    act(() => {
+      result.current.requestRemoveModel();
+    });
+    expect(result.current.confirmingDelete).toBe(true);
+    expect(deleteProductModel).not.toHaveBeenCalled();
+
+    act(() => {
+      result.current.cancelRemoveModel();
+    });
+    expect(result.current.confirmingDelete).toBe(false);
+    expect(deleteProductModel).not.toHaveBeenCalled();
+
+    act(() => {
+      result.current.requestRemoveModel();
+    });
+    await act(async () => {
+      await result.current.confirmRemoveModel();
+    });
+    expect(deleteProductModel).toHaveBeenCalledWith(mockApi, 'prod-1');
+    expect(result.current.model).toBeNull();
+    expect(result.current.confirmingDelete).toBe(false);
+    expect(onChange).toHaveBeenCalledTimes(1);
   });
 });

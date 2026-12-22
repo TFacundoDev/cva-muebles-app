@@ -22,6 +22,7 @@ export function SiteHeader({ storeName, tagline, categories, whatsappLink }: Pro
   const [open, setOpen] = useState(false);
 
   // Al cambiar de página se cierra el menú del celular.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: pathname dispara el cierre del menú al navegar
   useEffect(() => setOpen(false), [pathname]);
 
   const links = [

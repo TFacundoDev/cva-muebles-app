@@ -142,28 +142,30 @@ export async function CatalogView({ category, search }: { category: CategoryDto 
 
         <div className="flex min-w-0 flex-1 flex-col gap-5 md:gap-6">
           <div id="buscar" className="flex scroll-mt-4 flex-wrap items-center justify-between gap-3">
-            <form action={base} method="get" role="search" className="relative w-full sm:max-w-[380px] sm:flex-1">
-              {search.madera && <input type="hidden" name="madera" value={search.madera} />}
-              {with3d && <input type="hidden" name="con3d" value="1" />}
-              <label htmlFor="buscar-q" className="sr-only">
-                Buscar un mueble
-              </label>
-              <input
-                id="buscar-q"
-                type="search"
-                name="q"
-                defaultValue={search.q ?? ''}
-                placeholder="Buscar un mueble…"
-                className="field !rounded-full !pl-[18px] !pr-12"
-              />
-              <button
-                type="submit"
-                aria-label="Buscar"
-                className="absolute right-0 top-0 flex h-11 w-12 items-center justify-center text-muted hover:text-acc"
-              >
-                <Icon name="search" size={18} />
-              </button>
-            </form>
+            <search className="relative w-full sm:max-w-[380px] sm:flex-1">
+              <form action={base} method="get">
+                {search.madera && <input type="hidden" name="madera" value={search.madera} />}
+                {with3d && <input type="hidden" name="con3d" value="1" />}
+                <label htmlFor="buscar-q" className="sr-only">
+                  Buscar un mueble
+                </label>
+                <input
+                  id="buscar-q"
+                  type="search"
+                  name="q"
+                  defaultValue={search.q ?? ''}
+                  placeholder="Buscar un mueble…"
+                  className="field !rounded-full !pl-[18px] !pr-12"
+                />
+                <button
+                  type="submit"
+                  aria-label="Buscar"
+                  className="absolute right-0 top-0 flex h-11 w-12 items-center justify-center text-muted hover:text-acc"
+                >
+                  <Icon name="search" size={18} />
+                </button>
+              </form>
+            </search>
             <p className="text-[14px] text-muted" aria-live="polite">
               {result.total === 1 ? '1 mueble' : `${result.total} muebles`}
               {hasFilters && (

@@ -1,10 +1,26 @@
 'use client';
 
+import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
 import { Icon, Notice, Spinner } from '@/shared/ui/ui';
 import { useAdminCategories } from '../hooks/use-admin-categories';
 
 export function AdminCategoriesView() {
-  const { categories, name, setName, editing, setEditing, error, create, rename, move, remove } = useAdminCategories();
+  const {
+    categories,
+    name,
+    setName,
+    editing,
+    setEditing,
+    error,
+    create,
+    rename,
+    move,
+    pendingDelete,
+    deleting,
+    requestRemove,
+    cancelRemove,
+    confirmRemove,
+  } = useAdminCategories();
   const list = categories.data ?? [];
 
   return (
@@ -50,6 +66,7 @@ export function AdminCategoriesView() {
                 >
                   <input
                     aria-label="Nombre de la categoría"
+                    // biome-ignore lint/a11y/noAutofocus: enfoque inmediato al abrir la edición en línea
                     autoFocus
                     value={editing.name}
                     maxLength={60}
@@ -96,7 +113,7 @@ export function AdminCategoriesView() {
                     <button
                       type="button"
                       className="hover:underline"
-                      onClick={() => void remove(category)}
+                      onClick={() => requestRemove(category)}
                     >
                       Borrar
                     </button>
@@ -107,6 +124,17 @@ export function AdminCategoriesView() {
           ))}
         </ul>
       )}
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title="Borrar categoría"
+        message={pendingDelete ? `¿Borrar la categoría "${pendingDelete.name}"?` : ''}
+        confirmLabel="Borrar"
+        destructive
+        busy={deleting}
+        onConfirm={confirmRemove}
+        onCancel={cancelRemove}
+      />
     </>
   );
 }

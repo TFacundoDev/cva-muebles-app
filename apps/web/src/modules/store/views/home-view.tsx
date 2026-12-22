@@ -5,6 +5,7 @@ import {
   type ProductSummaryDto,
   type StoreSettings,
 } from '@cva/shared';
+import Image from 'next/image';
 import Link from 'next/link';
 import { HeroCarousel } from '@/modules/catalog/components/hero-carousel';
 import { ProductGrid } from '@/modules/catalog/components/product-card';
@@ -92,13 +93,14 @@ export function HomeView({
                   href={`/muebles/${category.slug}`}
                   className="group flex flex-col items-start gap-2 rounded-2xl bg-tint p-4 transition-colors hover:bg-line md:gap-3 md:p-6"
                 >
-                  <span className="flex h-[110px] w-full items-center justify-center md:h-[150px]">
+                  <span className="relative flex h-[110px] w-full items-center justify-center md:h-[150px]">
                     {cover ? (
-                      <img
+                      <Image
                         src={cover}
                         alt=""
-                        loading="lazy"
-                        className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.04]"
+                        fill
+                        sizes="(max-width: 768px) 45vw, (max-width: 1024px) 42vw, 22vw"
+                        className="object-contain transition-transform duration-300 group-hover:scale-[1.04]"
                       />
                     ) : (
                       <Icon name="cube" size={40} className="text-muted" />

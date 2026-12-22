@@ -13,6 +13,8 @@ export function useAdminProducts() {
   const [query, setQuery] = useState('');
   const products = useApiData<Paginated<ProductAdminSummaryDto>>(ADMIN_PATHS.products(query));
   const [error, setError] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<ProductAdminSummaryDto | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   async function run(action: () => Promise<unknown>) {
     setError(null);
@@ -36,10 +38,37 @@ export function useAdminProducts() {
       }),
     );
 
-  const remove = (product: ProductAdminSummaryDto) => {
-    if (!window.confirm(`¿Borrar "${product.name}"? También se borran sus fotos y su modelo 3D. No se puede deshacer.`)) return;
-    return run(() => deleteAdminProduct(api, product.id));
+  const requestRemove = (product: ProductAdminSummaryDto) => {
+    setPendingDelete(product);
   };
 
-  return { products, search, setSearch, query, error, submitSearch, toggle, remove };
+  const cancelRemove = () => {
+    if (!deleting) setPendingDelete(null);
+  };
+
+  const confirmRemove = async () => {
+    if (!pendingDelete) return;
+    setDeleting(true);
+    try {
+      await run(() => deleteAdminProduct(api, pendingDelete.id));
+    } finally {
+      setDeleting(false);
+      setPendingDelete(null);
+    }
+  };
+
+  return {
+    products,
+    search,
+    setSearch,
+    query,
+    error,
+    submitSearch,
+    toggle,
+    pendingDelete,
+    deleting,
+    requestRemove,
+    cancelRemove,
+    confirmRemove,
+  };
 }

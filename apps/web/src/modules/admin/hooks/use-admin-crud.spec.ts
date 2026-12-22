@@ -95,10 +95,9 @@ describe('admin CRUD hooks', () => {
       expect(reload).toHaveBeenCalledTimes(2);
     });
 
-    it('respects window.confirm when removing a product', async () => {
+    it('uses controlled confirmation flow when removing a product', async () => {
       const del = vi.fn().mockResolvedValue(undefined);
       const reload = vi.fn().mockResolvedValue(undefined);
-      const confirmSpy = vi.spyOn(window, 'confirm');
       mockUseAuth.mockReturnValue({ api: { patch: vi.fn(), del } });
       mockUseApiData.mockReturnValue({
         data: { items: [sampleProduct], total: 1, page: 1, pageSize: 100 },
@@ -109,18 +108,27 @@ describe('admin CRUD hooks', () => {
 
       const { result } = renderHook(() => useAdminProducts());
 
-      confirmSpy.mockReturnValueOnce(false);
-      await act(async () => {
-        await result.current.remove(sampleProduct);
+      act(() => {
+        result.current.requestRemove(sampleProduct);
       });
+      expect(result.current.pendingDelete).toEqual(sampleProduct);
       expect(del).not.toHaveBeenCalled();
 
-      confirmSpy.mockReturnValueOnce(true);
+      act(() => {
+        result.current.cancelRemove();
+      });
+      expect(result.current.pendingDelete).toBeNull();
+      expect(del).not.toHaveBeenCalled();
+
+      act(() => {
+        result.current.requestRemove(sampleProduct);
+      });
       await act(async () => {
-        await result.current.remove(sampleProduct);
+        await result.current.confirmRemove();
       });
       expect(del).toHaveBeenCalledWith('/admin/products/prod-1');
       expect(reload).toHaveBeenCalledTimes(1);
+      expect(result.current.pendingDelete).toBeNull();
     });
   });
 
@@ -130,7 +138,6 @@ describe('admin CRUD hooks', () => {
       const patch = vi.fn().mockResolvedValue({});
       const del = vi.fn().mockResolvedValue(undefined);
       const reload = vi.fn().mockResolvedValue(undefined);
-      vi.spyOn(window, 'confirm').mockReturnValue(true);
 
       mockUseAuth.mockReturnValue({ api: { post, patch, del } });
       mockUseApiData.mockReturnValue({
@@ -170,11 +177,16 @@ describe('admin CRUD hooks', () => {
       expect(patch).toHaveBeenCalledWith('/admin/categories/cat-2', { sortOrder: 0 });
       expect(patch).toHaveBeenCalledWith('/admin/categories/cat-1', { sortOrder: 1 });
 
-      // remove
+      // remove (controlled confirmation)
+      act(() => {
+        result.current.requestRemove(sampleCategories[0]);
+      });
+      expect(result.current.pendingDelete).toEqual(sampleCategories[0]);
       await act(async () => {
-        await result.current.remove(sampleCategories[0]);
+        await result.current.confirmRemove();
       });
       expect(del).toHaveBeenCalledWith('/admin/categories/cat-1');
+      expect(result.current.pendingDelete).toBeNull();
     });
   });
 
@@ -186,7 +198,6 @@ describe('admin CRUD hooks', () => {
       const reloadCounts = vi.fn().mockResolvedValue(undefined);
       const eventSpy = vi.fn();
       window.addEventListener(GALLERY_CHANGED, eventSpy);
-      vi.spyOn(window, 'confirm').mockReturnValue(true);
 
       mockUseAuth.mockReturnValue({ api: { patch, del } });
       mockUseApiData.mockImplementation((path: string | null) => {
@@ -216,13 +227,18 @@ describe('admin CRUD hooks', () => {
       expect(reloadCounts).toHaveBeenCalledTimes(1);
       expect(eventSpy).toHaveBeenCalledTimes(1);
 
+      act(() => {
+        result.current.requestRemove(samplePost);
+      });
+      expect(result.current.pendingDelete).toEqual(samplePost);
       await act(async () => {
-        await result.current.remove(samplePost);
+        await result.current.confirmRemove();
       });
       expect(del).toHaveBeenCalledWith('/admin/gallery/post-1');
       expect(reloadPosts).toHaveBeenCalledTimes(2);
       expect(reloadCounts).toHaveBeenCalledTimes(2);
       expect(eventSpy).toHaveBeenCalledTimes(2);
+      expect(result.current.pendingDelete).toBeNull();
 
       window.removeEventListener(GALLERY_CHANGED, eventSpy);
     });

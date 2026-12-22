@@ -1,4 +1,5 @@
 import { formatPrice, type ProductSummaryDto } from '@cva/shared';
+import Image from 'next/image';
 import Link from 'next/link';
 import { Icon } from '@/shared/ui/ui';
 
@@ -15,13 +16,15 @@ export function ProductCard({ product }: { product: ProductSummaryDto }) {
     >
       <div className="relative flex aspect-square items-center justify-center bg-tint">
         {product.coverUrl ? (
-          // Las fotos ya salen de la API en WebP y con tamaño acotado.
-          <img
-            src={product.coverUrl}
-            alt={product.name}
-            loading="lazy"
-            className="h-[78%] w-[78%] object-contain transition-transform duration-300 group-hover:scale-[1.04]"
-          />
+          <span className="relative block h-[78%] w-[78%]">
+            <Image
+              src={product.coverUrl}
+              alt={product.name}
+              fill
+              sizes="(max-width: 768px) 39vw, (max-width: 1024px) 26vw, 20vw"
+              className="object-contain transition-transform duration-300 group-hover:scale-[1.04]"
+            />
+          </span>
         ) : (
           <Icon name="photo" size={40} className="text-line" />
         )}

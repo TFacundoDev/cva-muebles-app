@@ -40,6 +40,8 @@ export function useModelStep({
   const [progress, setProgress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [aiFiles, setAiFiles] = useState<File[]>([]);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const working = model?.status === 'pending' || model?.status === 'processing';
   const hasDimensions = !!(product.widthCm && product.depthCm && product.heightCm);
 
@@ -104,8 +106,16 @@ export function useModelStep({
       return result;
     });
 
-  const removeModel = async () => {
-    if (!window.confirm('¿Quitar el modelo 3D de este producto?')) return;
+  const requestRemoveModel = () => {
+    setConfirmingDelete(true);
+  };
+
+  const cancelRemoveModel = () => {
+    if (!deleting) setConfirmingDelete(false);
+  };
+
+  const confirmRemoveModel = async () => {
+    setDeleting(true);
     setError(null);
     try {
       await deleteProductModel(api, product.id);
@@ -113,6 +123,9 @@ export function useModelStep({
       await onChange();
     } catch (cause) {
       setError(errorMessage(cause));
+    } finally {
+      setDeleting(false);
+      setConfirmingDelete(false);
     }
   };
 
@@ -137,9 +150,13 @@ export function useModelStep({
     selectAiFiles,
     working,
     hasDimensions,
+    confirmingDelete,
+    deleting,
     uploadModel,
     generateWithAi,
-    removeModel,
+    requestRemoveModel,
+    cancelRemoveModel,
+    confirmRemoveModel,
   };
 }
 
