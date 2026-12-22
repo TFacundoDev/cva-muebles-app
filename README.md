@@ -30,6 +30,21 @@ Así como viene, corre en **modo desarrollo**: el login no pide contraseña y lo
 | El panel del dueño | http://localhost:3000/admin | `dueno@cva.test` (el que figura en `OWNER_EMAILS`) |
 | Subir una foto como cliente | http://localhost:3000/galeria/subir | cualquier otro |
 
+### Modos con Docker
+
+El `docker-compose.yml` usa `name: cva-muebles-next` para aislar contenedores, red y volúmenes respecto de cualquier otro proyecto en Docker Desktop.
+
+| Modo | Comando | Qué levanta |
+|---|---|---|
+| Solo BDD (desarrollo diario) | `docker compose up -d db` + `pnpm dev` | PostgreSQL en Docker; API y web en tu máquina |
+| BDD + API en Docker | `docker compose --profile api up --build` | PostgreSQL y API en Docker (la web corre con `pnpm dev`) |
+| Todo el stack en Docker | `docker compose --profile full up --build` | PostgreSQL, API y web dentro de Docker |
+
+Si alguno de los puertos por defecto (`5433`, `3001`, `3000`) choca con otro contenedor, podés cambiarlos con variables de entorno:
+
+- **PowerShell:** `$env:CVA_DB_PORT=5434; $env:CVA_API_PORT=3002; $env:CVA_WEB_PORT=3003; docker compose --profile full up --build`
+- **Bash / zsh:** `CVA_DB_PORT=5434 CVA_API_PORT=3002 CVA_WEB_PORT=3003 docker compose --profile full up --build`
+
 ## Comandos
 
 | Comando | Qué hace |
