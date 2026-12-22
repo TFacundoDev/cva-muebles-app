@@ -47,24 +47,36 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   const pending = counts.data?.pending ?? 0;
   const account = (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-muted">
-      {me && <span className="truncate">{isOwner ? 'Dueño · ' : ''}{me.displayName}</span>}
-      <Link href="/" className="font-semibold text-acc hover:underline">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-white/70">
+      {me && (
+        <span className="truncate text-white/85">
+          {isOwner ? 'Dueño · ' : ''}
+          {me.displayName}
+        </span>
+      )}
+      <Link href="/" className="font-semibold text-tint transition-colors hover:text-white hover:underline">
         Ver la tienda
       </Link>
       {status === 'user' && (
-        <button type="button" onClick={() => void signOut()} className="font-semibold text-acc hover:underline">
+        <button
+          type="button"
+          onClick={() => void signOut()}
+          className="font-semibold text-tint transition-colors hover:text-white hover:underline"
+        >
           Salir
         </button>
       )}
     </div>
   );
 
+  if (isLogin) {
+    if (isOwner) return null;
+    return <>{children}</>;
+  }
+
   let body: ReactNode;
   if (status === 'loading') {
     body = <Spinner label="Comprobando tu sesión…" />;
-  } else if (isLogin) {
-    body = status === 'guest' ? children : null;
   } else if (status === 'guest') {
     body = <Spinner label="Redirigiendo al ingreso…" />;
   } else if (!isOwner) {
@@ -86,18 +98,18 @@ export function AdminShell({ children }: { children: ReactNode }) {
     body = children;
   }
 
-  // En escritorio la navegación es una columna fija; en el celular, una fila que se desliza.
+  // En escritorio la navegación es una columna fija en nogal oscuro; en el celular, una fila que se desliza.
   return (
     <div className="flex min-h-screen flex-col bg-panel lg:flex-row">
-      <aside className="flex flex-none flex-col gap-3 bg-tint px-4 py-4 lg:sticky lg:top-0 lg:h-screen lg:w-[240px] lg:gap-1.5 lg:py-6">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 lg:pb-4">
-          <Link href="/admin" className="px-1 font-serif text-[22px] font-bold lg:px-3.5">
+      <aside className="flex flex-none flex-col gap-3 bg-ink px-4 py-4 text-white lg:sticky lg:top-0 lg:h-screen lg:w-[240px] lg:gap-1.5 lg:py-6">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 lg:border-b lg:border-white/12 lg:pb-4">
+          <Link href="/admin" className="px-1 font-serif text-[22px] font-bold text-white lg:px-3.5">
             CVA · Panel
           </Link>
           <div className="lg:hidden">{account}</div>
         </div>
         {isOwner && !isLogin && (
-          <nav aria-label="Secciones del panel" className="hscroll !gap-1.5 lg:!flex-col lg:!flex-nowrap">
+          <nav aria-label="Secciones del panel" className="hscroll !gap-1.5 lg:!flex-col lg:!flex-nowrap lg:pt-2">
             {TABS.map((tab) => {
               const active = tab.href === '/admin' ? pathname === '/admin' : pathname.startsWith(tab.href);
               return (
@@ -106,7 +118,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   href={tab.href}
                   aria-current={active ? 'page' : undefined}
                   className={`flex min-h-11 flex-none items-center justify-between gap-2.5 whitespace-nowrap rounded-[10px] px-3.5 text-[15px] transition-colors ${
-                    active ? 'bg-white font-semibold' : 'font-medium hover:bg-white/60'
+                    active ? 'bg-white/14 font-semibold text-white' : 'font-medium text-white/80 hover:bg-white/8 hover:text-white'
                   }`}
                 >
                   {tab.label}
@@ -121,7 +133,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             })}
           </nav>
         )}
-        <div className="mt-auto hidden px-3.5 lg:block">{account}</div>
+        <div className="mt-auto hidden border-t border-white/12 px-3.5 pt-4 lg:block">{account}</div>
       </aside>
       <main className="flex min-w-0 flex-1 flex-col gap-6 px-4 pb-20 pt-6 md:px-9 md:pt-9">{body}</main>
     </div>
