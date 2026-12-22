@@ -2,12 +2,26 @@
 
 import { PRODUCT_STATUS_LABELS } from '@cva/shared';
 import Link from 'next/link';
+import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
 import { Icon, Notice, Spinner } from '@/shared/ui/ui';
 import { ModelBadge } from '../components/model-badge';
 import { useAdminProducts } from '../hooks/use-admin-products';
 
 export function AdminProductsView() {
-  const { products, search, setSearch, query, error, submitSearch, toggle, remove } = useAdminProducts();
+  const {
+    products,
+    search,
+    setSearch,
+    query,
+    error,
+    submitSearch,
+    toggle,
+    pendingDelete,
+    deleting,
+    requestRemove,
+    cancelRemove,
+    confirmRemove,
+  } = useAdminProducts();
 
   return (
     <>
@@ -87,7 +101,7 @@ export function AdminProductsView() {
                       <button type="button" onClick={() => void toggle(product)} className="hover:underline">
                         {product.status === 'published' ? 'Ocultar' : 'Publicar'}
                       </button>
-                      <button type="button" onClick={() => remove(product)} className="hover:underline">
+                      <button type="button" onClick={() => requestRemove(product)} className="hover:underline">
                         Borrar
                       </button>
                     </div>
@@ -98,6 +112,21 @@ export function AdminProductsView() {
           </table>
         </div>
       )}
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title="Borrar producto"
+        message={
+          pendingDelete
+            ? `¿Borrar "${pendingDelete.name}"? También se borran sus fotos y su modelo 3D. No se puede deshacer.`
+            : ''
+        }
+        confirmLabel="Borrar"
+        destructive
+        busy={deleting}
+        onConfirm={confirmRemove}
+        onCancel={cancelRemove}
+      />
     </>
   );
 }

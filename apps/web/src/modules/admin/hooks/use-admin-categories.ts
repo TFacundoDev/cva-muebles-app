@@ -18,6 +18,8 @@ export function useAdminCategories() {
   const [name, setName] = useState('');
   const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<CategoryDto | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   async function run(action: () => Promise<unknown>) {
     setError(null);
@@ -65,10 +67,39 @@ export function useAdminCategories() {
     );
   };
 
-  const remove = (category: CategoryDto) => {
-    if (!window.confirm(`¿Borrar la categoría "${category.name}"?`)) return;
-    return run(() => deleteAdminCategory(api, category.id));
+  const requestRemove = (category: CategoryDto) => {
+    setPendingDelete(category);
   };
 
-  return { categories, name, setName, editing, setEditing, error, create, rename, move, remove };
+  const cancelRemove = () => {
+    if (!deleting) setPendingDelete(null);
+  };
+
+  const confirmRemove = async () => {
+    if (!pendingDelete) return;
+    setDeleting(true);
+    try {
+      await run(() => deleteAdminCategory(api, pendingDelete.id));
+    } finally {
+      setDeleting(false);
+      setPendingDelete(null);
+    }
+  };
+
+  return {
+    categories,
+    name,
+    setName,
+    editing,
+    setEditing,
+    error,
+    create,
+    rename,
+    move,
+    pendingDelete,
+    deleting,
+    requestRemove,
+    cancelRemove,
+    confirmRemove,
+  };
 }

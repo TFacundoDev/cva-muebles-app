@@ -1,6 +1,7 @@
 'use client';
 
 import { GALLERY_STATUSES, type GalleryStatus } from '@cva/shared';
+import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
 import { Icon, Notice, Spinner } from '@/shared/ui/ui';
 import { useAdminGallery } from '../hooks/use-admin-gallery';
 
@@ -21,7 +22,19 @@ function timeAgo(iso: string): string {
 
 /** Moderación: nada se publica en la galería hasta que el dueño lo aprueba. */
 export function AdminGalleryView() {
-  const { status, setStatus, posts, counts, error, moderate, remove } = useAdminGallery();
+  const {
+    status,
+    setStatus,
+    posts,
+    counts,
+    error,
+    moderate,
+    pendingDelete,
+    deleting,
+    requestRemove,
+    cancelRemove,
+    confirmRemove,
+  } = useAdminGallery();
 
   return (
     <>
@@ -84,7 +97,7 @@ export function AdminGalleryView() {
                   <button
                     type="button"
                     className="btn btn-outline"
-                    onClick={() => void remove(post)}
+                    onClick={() => requestRemove(post)}
                   >
                     <Icon name="trash" size={18} /> Borrar
                   </button>
@@ -94,6 +107,17 @@ export function AdminGalleryView() {
           ))}
         </ul>
       )}
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title="Borrar foto"
+        message="¿Borrar esta foto para siempre?"
+        confirmLabel="Borrar"
+        destructive
+        busy={deleting}
+        onConfirm={confirmRemove}
+        onCancel={cancelRemove}
+      />
     </>
   );
 }
