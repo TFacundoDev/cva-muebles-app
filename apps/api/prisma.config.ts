@@ -9,7 +9,7 @@ if (existsSync('.env')) process.loadEnvFile('.env');
 const url =
   process.env.DIRECT_URL ??
   process.env.DATABASE_URL ??
-  'postgresql://postgres:postgres@localhost:5432/cva_muebles';
+  'postgresql://postgres:postgres@localhost:5433/cva_muebles';
 
 export default defineConfig({
   schema: 'prisma/schema.prisma',

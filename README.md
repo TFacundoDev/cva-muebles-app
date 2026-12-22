@@ -16,7 +16,7 @@ Hace falta Node 22.12 o más nuevo, pnpm 10 y Docker (solo para la base de datos
 pnpm bootstrap                                # instala, compila el paquete compartido y genera el cliente de Prisma
 cp apps/api/.env.example apps/api/.env
 cp apps/web/.env.example apps/web/.env.local
-docker compose up -d db                      # PostgreSQL en el puerto 5432
+docker compose up -d db                      # PostgreSQL en el puerto 5433
 pnpm db:migrate                              # crea las tablas
 pnpm db:seed                                 # 4 categorías, 10 muebles y 4 fotos de galería de ejemplo
 pnpm dev                                     # web en http://localhost:3000 y API en http://localhost:3001
