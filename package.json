@@ -15,8 +15,14 @@
     "build:web": "pnpm --filter @cva/shared build && pnpm --filter @cva/web build",
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
+    "lint": "biome lint .",
+    "format": "biome format --write .",
+    "check": "biome check .",
     "db:generate": "pnpm --filter @cva/api db:generate",
     "db:migrate": "pnpm --filter @cva/api db:migrate",
     "db:seed": "pnpm --filter @cva/api db:seed"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11"
   }
 }

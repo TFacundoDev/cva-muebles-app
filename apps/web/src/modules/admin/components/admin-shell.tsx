@@ -111,11 +111,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 >
                   {tab.label}
                   {tab.href === '/admin/galeria' && pending > 0 && (
-                    <span
-                      className="rounded-full bg-acc px-2 py-0.5 text-[12px] font-semibold text-white"
-                      aria-label={`${pending} pendientes`}
-                    >
+                    <span className="rounded-full bg-acc px-2 py-0.5 text-[12px] font-semibold text-white">
                       {pending}
+                      <span className="sr-only"> pendientes</span>
                     </span>
                   )}
                 </Link>

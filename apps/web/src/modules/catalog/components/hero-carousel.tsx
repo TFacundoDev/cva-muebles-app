@@ -54,6 +54,7 @@ export function HeroCarousel({ products, tagline }: { products: ProductSummaryDt
         </div>
       </div>
 
+      {/* biome-ignore lint/a11y/useSemanticElements: patrón WAI-ARIA de carrusel */}
       <div
         className="flex flex-1 flex-col items-center gap-4"
         role="group"
