@@ -1,6 +1,10 @@
-# Desarrollo local.
-#   docker compose up -d db             -> solo la base (lo habitual: la API y la web corren con pnpm dev)
-#   docker compose --profile api up     -> además levanta la API dentro de Docker, igual que en producción
+name: cva-muebles-next
+
+# Desarrollo local (100% aislado de otros proyectos en Docker Desktop).
+#   docker compose up -d db                     -> solo la base (desarrollo diario con pnpm dev)
+#   docker compose --profile api up --build     -> base + API dentro de Docker
+#   docker compose --profile full up --build    -> todo el stack (db + api + web) en Docker
+# Si algún puerto choca con otro contenedor: CVA_DB_PORT=5434 CVA_API_PORT=3002 CVA_WEB_PORT=3003 docker compose --profile full up --build
 services:
   db:
     image: postgres:16-alpine
@@ -9,7 +13,7 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: cva_muebles
     ports:
-      - "5433:5432"
+      - "${CVA_DB_PORT:-5433}:5432"
     volumes:
       - cva_pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -19,7 +23,7 @@ services:
       retries: 10
 
   api:
-    profiles: ["api"]
+    profiles: ["api", "full"]
     build:
       context: .
       dockerfile: apps/api/Dockerfile
@@ -29,19 +33,40 @@ services:
     environment:
       NODE_ENV: development
       PORT: 3001
-      PUBLIC_API_URL: http://localhost:3001
+      PUBLIC_API_URL: http://localhost:${CVA_API_PORT:-3001}
       DATABASE_URL: postgresql://postgres:postgres@db:5432/cva_muebles
-      CORS_ORIGINS: http://localhost:3000
-      WEB_URLS: http://host.docker.internal:3000
+      CORS_ORIGINS: http://localhost:${CVA_WEB_PORT:-3000}
+      WEB_URLS: http://web:3000,http://host.docker.internal:${CVA_WEB_PORT:-3000}
       REVALIDATE_SECRET: secreto-local
       AUTH_MODE: dev
       OWNER_EMAILS: dueno@cva.test
       STORAGE_DRIVER: local
       STORAGE_LOCAL_DIR: /data/storage
     ports:
-      - "3001:3001"
+      - "${CVA_API_PORT:-3001}:3001"
     volumes:
       - cva_storage:/data
+
+  web:
+    profiles: ["full"]
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:${CVA_API_PORT:-3001}
+        NEXT_PUBLIC_SITE_URL: http://localhost:${CVA_WEB_PORT:-3000}
+        NEXT_PUBLIC_AUTH_MODE: dev
+    depends_on:
+      api:
+        condition: service_started
+    environment:
+      API_URL: http://api:3001
+      NEXT_PUBLIC_API_URL: http://localhost:${CVA_API_PORT:-3001}
+      NEXT_PUBLIC_SITE_URL: http://localhost:${CVA_WEB_PORT:-3000}
+      NEXT_PUBLIC_AUTH_MODE: dev
+      REVALIDATE_SECRET: secreto-local
+    ports:
+      - "${CVA_WEB_PORT:-3000}:3000"
 
 volumes:
   cva_pgdata:
