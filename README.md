@@ -51,17 +51,19 @@ Si alguno de los puertos por defecto (`5433`, `3001`, `3000`) choca con otro con
 |---|---|
 | `pnpm dev` | Web, API y paquete compartido, recargando al guardar |
 | `pnpm build` | Compila todo para producción |
-| `pnpm test` | Pruebas unitarias (26: compartido y API) |
+| `pnpm test` | Pruebas unitarias (compartido, API y web) |
+| `pnpm --filter @cva/web test:e2e` | Pruebas de navegador. Necesitan Google Chrome y `pnpm build:web` hecho antes con `NEXT_PUBLIC_AUTH_MODE=dev`. Usan los puertos 3100 y 3141; no hace falta levantar la API |
 | `pnpm typecheck` | Revisa los tipos de los tres paquetes |
 | `pnpm db:migrate` | Aplica las migraciones pendientes |
 | `pnpm db:seed` | Carga los datos de ejemplo (`-- --force` borra y recarga) |
+| `pnpm db:restore <archivo.json.gz>` | Restaura un backup en la base de `DATABASE_URL`. Se niega si ya tiene datos (`--force` los borra antes) |
 | `node apps/api/scripts/smoke.mjs` | Prueba de punta a punta contra la API levantada en modo desarrollo |
 
 ## Arquitectura
 
 Es una arquitectura **mixta**, en tres niveles. Cada uno resuelve un problema distinto:
 
-1. **Módulos por tema** (`apps/api/src/modules`): `products`, `categories`, `gallery`, `models3d`, `media`, `users`, `auth` y `store`. Un módulo no lee las tablas de otro: le pide los datos a su service.
+1. **Módulos por tema** (`apps/api/src/modules`): `products`, `categories`, `gallery`, `models3d`, `media`, `users`, `favorites`, `auth` y `store`. Un módulo no lee las tablas de otro: le pide los datos a su service.
 2. **Capas adentro de cada módulo:** controller → service → repository. El controller no sabe de la base; el service no sabe de HTTP; el repository es lo único que usa Prisma.
 3. **Puertos y adaptadores solo en el borde con lo externo.** El service depende de una clase abstracta (el puerto) y el `.env` decide qué adaptador se enchufa:
 
@@ -74,7 +76,7 @@ Es una arquitectura **mixta**, en tres niveles. Cada uno resuelve un problema di
 
 La base de datos no lleva puerto a propósito: no va a cambiar, y Prisma queda directo en los repositories.
 
-Dependencias entre módulos, sin círculos: `gallery → products → categories, media, models3d → media`.
+Dependencias entre módulos, sin círculos: `gallery, favorites → products → categories, media, models3d → media`.
 
 ```
 apps/
@@ -88,10 +90,9 @@ apps/
 │       └── config/             lectura y validación del .env
 └── web/
     └── src/
-        ├── app/(tienda)/       inicio, catálogo, ficha y galería
-        ├── app/admin/          panel del dueño
-        ├── components/         piezas de la interfaz (diseño "variante A")
-        └── lib/                cliente de la API y sesión
+        ├── app/                rutas: (tienda) para el público y admin para el dueño
+        ├── modules/            un módulo por tema (account, admin, auth, catalog, gallery, store)
+        └── shared/             cliente de la API, sesión, favoritos y piezas de interfaz comunes
 packages/shared/                tipos, esquemas Zod y utilidades
 ```
 
@@ -99,9 +100,25 @@ packages/shared/                tipos, esquemas Zod y utilidades
 
 - **Subida de archivos.** El navegador le pide a la API una URL firmada, sube el archivo directo al almacenamiento y después avisa. La API valida lo subido, convierte las fotos a WebP (eso también les quita los datos de ubicación) y las deja en su carpeta definitiva. Los archivos pesados nunca pasan por la API.
 - **Modelos 3D.** Cualquier origen termina en un `.glb` que la API procesa en segundo plano: lo valida, lo apoya en el piso, lo escala al alto real del producto y lo comprime. El estado avanza de pendiente a procesando y termina en listo o error. Si un reemplazo falla, sigue publicado el modelo anterior.
-- **Caché de la tienda.** Las páginas públicas quedan cacheadas 5 minutos. Cuando el dueño cambia algo, la API le avisa a la web (`/api/revalidate`) y la próxima visita ya ve el dato nuevo.
+- **Caché de la tienda.** Las páginas públicas quedan cacheadas 5 minutos. Cuando el dueño cambia algo, la API le avisa a la web (`/api/revalidate`): la primera visita a cada página puede ver todavía la versión anterior y la siguiente ya ve el cambio. Si la API se cae, la tienda sigue mostrando la última versión buena y se actualiza sola cuando vuelve.
 - **Galería.** Toda foto entra como pendiente y solo se publica si el dueño la aprueba. Hay un tope de 5 fotos pendientes por persona.
-- **Roles.** Es dueño quien figura en `OWNER_EMAILS` de la API. El resto de las cuentas son clientes.
+- **Roles.** Es dueño quien figura en `OWNER_EMAILS` de la API. El resto de las cuentas son clientes. Solo se aceptan cuentas creadas con Google: si alguien se registró antes con email y contraseña, borrá ese usuario en Supabase y que vuelva a entrar con Google.
+- **Seguridad de la base.** Todas las tablas tienen RLS activado y ninguna política: la API pública de Supabase no devuelve nada, y la nuestra funciona porque se conecta como dueña de las tablas. Toda tabla nueva necesita `ALTER TABLE "..." ENABLE ROW LEVEL SECURITY;` en su migración; una prueba lo controla.
+
+### Integración continua
+
+En cada push o PR a `main` y `develop` corren dos trabajos en paralelo:
+
+- **verify:** linter, tipos, pruebas unitarias, compilación de la API y la web, y pruebas de navegador. Si estas fallan, el informe queda como artefacto `playwright-report`.
+- **api-e2e:** aplica las migraciones en un PostgreSQL 16 vacío, verifica que coincidan con `schema.prisma`, levanta la API y corre `smoke.mjs`.
+
+### Restaurar un backup
+
+1. Descargá el `.json.gz` del bucket privado y frená la API.
+2. Apuntá `DATABASE_URL` a la base de destino (con `DATABASE_SSL=true` si es de Supabase). Tiene que tener las migraciones aplicadas.
+3. Desde la raíz, corré `pnpm db:restore ruta/al/archivo.json.gz` y revisá el destino que imprime.
+
+Entra todo o no cambia nada. Si la base ya tiene datos se niega; con `--force` los borra y deja solo los del backup. No restaura las fotos ni los modelos 3D (siguen en R2) ni las cuentas de Supabase Auth.
 
 ## Despliegue
 
@@ -120,7 +137,7 @@ Cuesta unos US$4 por mes (la API en Fly) más el dominio. El resto entra en plan
 ### 1. Supabase (base y login)
 
 1. Creá el proyecto. En **Connect** copiá dos cadenas de conexión: *Transaction pooler* (puerto 6543) para `DATABASE_URL` y *Session pooler* (puerto 5432) para `DIRECT_URL`.
-2. En **Authentication → Providers** activá Google (pide crear credenciales OAuth en Google Cloud).
+2. En **Authentication → Providers** activá Google (pide crear credenciales OAuth en Google Cloud) y dejalo como único proveedor. No apagues *Confirm email*. Desactivá también la Data API: la app no la usa.
 3. En **Authentication → URL Configuration** poné tu dominio como *Site URL* y agregá `https://tudominio.com.ar/**` a las *Redirect URLs* (y la URL de Netlify, para el plan B).
 4. Anotá la URL del proyecto y la clave pública (*publishable* o *anon*).
 
@@ -170,11 +187,14 @@ Importá el repositorio y elegí `apps/web` como *Root Directory* (los comandos 
 ```
 NEXT_PUBLIC_API_URL=https://api.tudominio.com.ar
 NEXT_PUBLIC_SITE_URL=https://tudominio.com.ar
+NEXT_PUBLIC_FILES_URL=https://archivos.tudominio.com.ar
 NEXT_PUBLIC_AUTH_MODE=supabase
 NEXT_PUBLIC_SUPABASE_URL=https://xxxx.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=<clave pública>
 REVALIDATE_SECRET=<el mismo de la API>
 ```
+
+`NEXT_PUBLIC_FILES_URL` es el mismo valor que `R2_PUBLIC_URL`; sin ella la compilación de producción falla. Publicá la API antes que la web, así las páginas ya salen armadas.
 
 ### 5. DNS en Cloudflare
 
@@ -190,14 +210,14 @@ Apuntá `tudominio.com.ar` a Vercel, `api.tudominio.com.ar` a Fly y `archivos.tu
 - [ ] Probar la etapa 0 del plan: escanear tres muebles reales y verlos en 3D y en AR desde un iPhone y un Android.
 - [ ] Borrar los productos y las fotos de ejemplo desde el panel (o no correr `db:seed` contra la base real).
 - [ ] Cargar WhatsApp, dirección, horarios y mapa en **Ajustes del local**.
-- [ ] Confirmar que `AUTH_MODE=supabase` y `STORAGE_DRIVER=r2` en la API. Con `NODE_ENV=production` la API se niega a arrancar en modo `dev`.
+- [ ] Confirmar que `AUTH_MODE=supabase` y `STORAGE_DRIVER=r2` en la API. Con `NODE_ENV=production` la API se niega a arrancar en modo `dev`, y también si falta `CORS_ORIGINS`, `OWNER_EMAILS` o `REVALIDATE_SECRET`.
 - [ ] Pedir un backup manual desde Ajustes y verificar que aparece en el bucket privado.
 
 ## Qué está probado y qué no
 
 Probado en esta entrega, sobre PostgreSQL 16 real y en modo desarrollo:
 
-- 26 pruebas unitarias y la prueba de punta a punta de la API (`smoke.mjs`).
+- Las pruebas unitarias y la prueba de punta a punta de la API (`smoke.mjs`).
 - Un recorrido con navegador automático: visor 3D, menú del celular, crear un producto con foto y modelo desde el panel, publicar, subir una foto como cliente, aprobarla y verla publicada.
 - La compilación de producción de la web y de la API, y el arranque de la API instalada solo con dependencias de producción.
 
@@ -213,7 +233,7 @@ Probado en esta entrega, sobre PostgreSQL 16 real y en modo desarrollo:
 ## Notas
 
 - Prisma está fijado en la versión 7.10: la 8 todavía es *release candidate*.
-- El backup es una exportación de todas las tablas a JSON comprimido, no un `pg_dump`. Alcanza para recuperar los datos; no incluye los archivos de R2.
+- El backup es una exportación de todas las tablas a JSON comprimido, no un `pg_dump`. Alcanza para recuperar los datos; no incluye los archivos de R2. Se restaura con `pnpm db:restore`.
 - Si cambiás las medidas de un producto, volvé a subir su modelo: la escala se calcula al procesarlo.
 - Al borrar un producto, las fotos de clientes de ese mueble quedan en la galería, sin el link.
 - La pantalla de usuarios es de solo lectura.
