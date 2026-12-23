@@ -35,8 +35,8 @@ export function SiteHeader({ storeName, tagline, categories, whatsappLink }: Pro
 
   return (
     <header className="sticky top-0 z-30 border-b border-white/10 bg-ink text-[#faf8f5]">
-      <div className="wrap flex h-14 min-h-[56px] items-center justify-between gap-4">
-        <Link href="/" className="flex min-w-0 items-center gap-2.5">
+      <div className="wrap flex h-14 min-h-[56px] items-center justify-between gap-4 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:items-center">
+        <Link href="/" className="flex min-w-0 items-center gap-2.5 lg:justify-self-start">
           <CvaLogo />
           <span className="flex min-w-0 flex-col leading-none">
             <span className="truncate font-serif text-[20px] font-bold tracking-tight text-[#faf8f5]">
@@ -51,7 +51,7 @@ export function SiteHeader({ storeName, tagline, categories, whatsappLink }: Pro
         </Link>
 
         {/* Escritorio */}
-        <nav aria-label="Principal" className="hidden items-center gap-7 lg:flex">
+        <nav aria-label="Principal" className="hidden items-center gap-7 lg:flex lg:justify-self-center">
           {links.map((link) => (
             <Link
               key={link.href}
@@ -65,7 +65,7 @@ export function SiteHeader({ storeName, tagline, categories, whatsappLink }: Pro
             </Link>
           ))}
         </nav>
-        <div className="hidden items-center gap-4 lg:flex">
+        <div className="hidden items-center gap-4 lg:flex lg:justify-self-end">
           <Link href="/ingresar" className="text-[14px] font-medium text-[#d6cec5] transition-colors hover:text-white">
             Ingresar
           </Link>

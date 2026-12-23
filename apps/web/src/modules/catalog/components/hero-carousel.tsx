@@ -9,21 +9,26 @@ import { productHref } from './product-card';
 
 const AUTOPLAY_MS = 6000;
 
+type StageMode = 'photo' | '3d' | 'ar';
+
 /**
- * Portada del inicio: propuesta de valor fija a la izquierda y carrusel circular
- * con los muebles destacados a la derecha. Mantiene el bundle liviano sin cargar
+ * Portada del inicio: propuesta de valor fija a la izquierda y carrusel con escenario
+ * rectangular para los muebles destacados a la derecha. Mantiene el bundle liviano sin cargar
  * `@google/model-viewer` en la portada.
  */
-export function HeroCarousel({ products, tagline }: { products: ProductSummaryDto[]; tagline: string }) {
+export function HeroCarousel({ products }: { products: ProductSummaryDto[]; tagline?: string }) {
   const [index, setIndex] = useState(0);
   const [auto, setAuto] = useState(true);
+  const [mode, setMode] = useState<StageMode>('photo');
   const current = products[index];
   const many = products.length > 1;
+  const activeMode: StageMode = current.has3d ? mode : 'photo';
 
   useEffect(() => {
     if (!auto || !many) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const timer = setInterval(() => {
+      setMode('photo');
       setIndex((prev) => (prev + 1) % products.length);
     }, AUTOPLAY_MS);
     return () => clearInterval(timer);
@@ -31,13 +36,12 @@ export function HeroCarousel({ products, tagline }: { products: ProductSummaryDt
 
   const go = (next: number) => {
     setAuto(false);
+    setMode('photo');
     setIndex((next + products.length) % products.length);
   };
 
-  const subtitleParts = [current.category.name, ...current.woods].filter(Boolean);
-
   const arrowClass =
-    'flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-white text-ink shadow-sm transition-colors hover:border-ink hover:bg-tint';
+    'absolute top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-ink/75 text-white shadow-sm backdrop-blur transition-colors hover:bg-ink';
 
   return (
     <div className="wrap py-8 md:py-12">
@@ -50,8 +54,8 @@ export function HeroCarousel({ products, tagline }: { products: ProductSummaryDt
         onMouseEnter={() => setAuto(false)}
         onFocus={() => setAuto(false)}
       >
-        <div className="flex flex-col gap-4 md:col-span-6">
-          <span className="eyebrow">{tagline || 'Carpintería artesanal'}</span>
+        <div className="flex flex-col items-center gap-4 text-center md:col-span-5 md:items-start md:text-left">
+          <span className="eyebrow">MADERA MACIZA · HECHO A MANO</span>
 
           <h1 className="font-serif text-[34px] font-bold leading-[1.08] text-ink sm:text-[40px] md:text-[46px]">
             Muebles de madera que podés ver en tu casa antes de elegir
@@ -61,7 +65,7 @@ export function HeroCarousel({ products, tagline }: { products: ProductSummaryDt
             Giralos en 3D, mirá cómo quedan en tu living con realidad aumentada y consultanos por WhatsApp.
           </p>
 
-          <div className="flex flex-wrap items-center gap-3 pt-1">
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-1 md:justify-start">
             <Link href="/muebles" className="btn btn-primary">
               Ver el catálogo
             </Link>
@@ -77,76 +81,152 @@ export function HeroCarousel({ products, tagline }: { products: ProductSummaryDt
           </div>
         </div>
 
-        <div className="flex flex-col items-center gap-4 md:col-span-6">
-          <div className="flex w-full items-center justify-center gap-2 sm:gap-4">
-            {many && (
-              <button
-                type="button"
-                onClick={() => go(index - 1)}
-                aria-label="Mueble anterior"
-                className={arrowClass}
-              >
-                <Icon name="left" size={18} />
-              </button>
-            )}
+        <div className="flex flex-col items-center md:col-span-7">
+          <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-line bg-[#eae1d5] shadow-md">
+            <Link
+              href={productHref(current)}
+              aria-label={`Ver ${current.name}`}
+              className="group flex h-full w-full items-center justify-center"
+            >
+              {current.coverUrl ? (
+                <Image
+                  key={current.id}
+                  src={current.coverUrl}
+                  alt={current.name}
+                  fill
+                  priority={index === 0}
+                  sizes="(max-width: 768px) 100vw, 58vw"
+                  className="hero-fade object-contain p-4 pb-12 transition-transform duration-500 group-hover:scale-[1.03]"
+                />
+              ) : (
+                <Icon name="photo" size={56} className="text-line" />
+              )}
+            </Link>
 
-            <div className="relative aspect-square w-full max-w-[290px] overflow-hidden rounded-full border border-line bg-white shadow-sm sm:max-w-[330px] md:max-w-[350px]">
+            {activeMode === 'photo' && (
               <Link
                 href={productHref(current)}
-                aria-label={`Ver ${current.name}`}
-                className="group flex h-full w-full items-center justify-center"
+                className="absolute right-3.5 top-3.5 z-10 inline-flex items-center gap-1.5 rounded-full border border-line/80 bg-white/92 px-3.5 py-1.5 text-[12.5px] font-semibold text-ink shadow-sm backdrop-blur transition hover:border-ink hover:bg-ink hover:text-white"
               >
-                {current.coverUrl ? (
-                  <Image
-                    key={current.id}
-                    src={current.coverUrl}
-                    alt={current.name}
-                    fill
-                    priority={index === 0}
-                    sizes="(max-width: 640px) 290px, 350px"
-                    className="hero-fade object-contain p-5 transition-transform duration-500 group-hover:scale-[1.04]"
-                  />
-                ) : (
-                  <Icon name="photo" size={56} className="text-line" />
-                )}
+                Ver ficha <span aria-hidden="true">→</span>
               </Link>
-            </div>
-
-            {many && (
-              <button
-                type="button"
-                onClick={() => go(index + 1)}
-                aria-label="Mueble siguiente"
-                className={arrowClass}
-              >
-                <Icon name="right" size={18} />
-              </button>
             )}
-          </div>
 
-          <div className="flex flex-col items-center gap-1 text-center" aria-live="polite">
-            <p className="font-serif text-[19px] font-bold leading-snug text-ink">{current.name}</p>
-            {subtitleParts.length > 0 && <p className="text-[14px] text-muted">{subtitleParts.join(' · ')}</p>}
+            {activeMode !== 'photo' && (
+              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-ink/82 p-6 pb-16 text-center text-[#faf8f5] backdrop-blur-md">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white/10 text-[#faf8f5]">
+                  <Icon name={activeMode === '3d' ? 'cube' : 'home'} size={24} />
+                </div>
+                <div className="flex max-w-[360px] flex-col gap-1">
+                  <p className="font-serif text-[20px] font-bold leading-snug text-white">
+                    {activeMode === '3d' ? 'Vista interactiva 3D' : 'Probalo en tu casa con AR'}
+                  </p>
+                  <p className="text-[14px] leading-relaxed text-[#ded6cc]">
+                    {activeMode === '3d'
+                      ? `Abrí ${current.name} para girarlo en 360° y ver cada terminación de la madera.`
+                      : `Usá la cámara de tu celular para ubicar ${current.name} a escala real en tu ambiente.`}
+                  </p>
+                </div>
+                <Link
+                  href={productHref(current)}
+                  className="btn bg-white !px-5 !py-2 !text-[13.5px] text-ink hover:bg-tint"
+                >
+                  {activeMode === '3d' ? 'Abrir visor 3D' : 'Abrir experiencia AR'}
+                </Link>
+              </div>
+            )}
 
             {many && (
-              <div className="mt-1 flex items-center justify-center gap-1">
-                {products.map((item, i) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => go(i)}
-                    aria-label={`Mostrar ${item.name}`}
-                    aria-current={i === index ? 'true' : undefined}
-                    className="flex h-7 w-7 items-center justify-center"
-                  >
-                    <span
-                      className={`block h-2 rounded-full transition-all ${i === index ? 'w-6 bg-acc' : 'w-2 bg-line'}`}
-                    />
-                  </button>
-                ))}
+              <>
+                <button
+                  type="button"
+                  onClick={() => go(index - 1)}
+                  aria-label="Mueble anterior"
+                  className={`${arrowClass} left-3`}
+                >
+                  <Icon name="left" size={18} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => go(index + 1)}
+                  aria-label="Mueble siguiente"
+                  className={`${arrowClass} right-3`}
+                >
+                  <Icon name="right" size={18} />
+                </button>
+              </>
+            )}
+
+            {current.has3d && (
+              <div
+                role="tablist"
+                aria-label="Modo de visualización"
+                className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 whitespace-nowrap rounded-full bg-ink/82 p-1 text-[12px] font-medium text-[#faf8f5] shadow-md backdrop-blur-md"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeMode === 'photo'}
+                  onClick={() => {
+                    setAuto(false);
+                    setMode('photo');
+                  }}
+                  className={`rounded-full px-3 py-1 transition-colors ${
+                    activeMode === 'photo' ? 'bg-white text-ink shadow-sm' : 'text-[#faf8f5] hover:bg-white/10'
+                  }`}
+                >
+                  Fotos
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeMode === '3d'}
+                  onClick={() => {
+                    setAuto(false);
+                    setMode('3d');
+                  }}
+                  className={`rounded-full px-3 py-1 transition-colors ${
+                    activeMode === '3d' ? 'bg-white text-ink shadow-sm' : 'text-[#faf8f5] hover:bg-white/10'
+                  }`}
+                >
+                  ◈ 3D
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeMode === 'ar'}
+                  onClick={() => {
+                    setAuto(false);
+                    setMode('ar');
+                  }}
+                  className={`rounded-full px-3 py-1 transition-colors ${
+                    activeMode === 'ar' ? 'bg-white text-ink shadow-sm' : 'text-[#faf8f5] hover:bg-white/10'
+                  }`}
+                >
+                  En tu casa AR
+                </button>
               </div>
             )}
           </div>
+
+          {many && (
+            <div className="mt-3 flex items-center justify-center gap-1">
+              {products.map((item, i) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => go(i)}
+                  aria-label={`Mostrar ${item.name}`}
+                  aria-current={i === index ? 'true' : undefined}
+                  className="flex h-7 w-7 items-center justify-center"
+                >
+                  <span
+                    className={`block h-2 rounded-full transition-all ${i === index ? 'w-6 bg-acc' : 'w-2 bg-line'}`}
+                  />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

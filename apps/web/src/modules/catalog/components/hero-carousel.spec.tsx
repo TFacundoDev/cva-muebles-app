@@ -68,7 +68,7 @@ describe('HeroCarousel', () => {
   });
 
   it('renders the hero heading, active slide and links to productHref', () => {
-    render(<HeroCarousel products={slides} tagline="Carpintería artesanal" />);
+    render(<HeroCarousel products={slides} />);
 
     expect(
       screen.getByRole('heading', {
@@ -76,11 +76,30 @@ describe('HeroCarousel', () => {
         name: 'Muebles de madera que podés ver en tu casa antes de elegir',
       }),
     ).toBeInTheDocument();
-    expect(screen.getByText('Carpintería artesanal')).toBeInTheDocument();
-    expect(screen.getByText('Mesa Algarrobo')).toBeInTheDocument();
-    expect(screen.getByText('Mesas · Algarrobo')).toBeInTheDocument();
+    expect(screen.getByText('MADERA MACIZA · HECHO A MANO')).toBeInTheDocument();
+    expect(screen.queryByText('Mesa Algarrobo')).not.toBeInTheDocument();
+    expect(screen.queryByText('Mesas · Algarrobo')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ver ficha' })).toHaveAttribute('href', productHref(slides[0]));
     expect(screen.getByRole('link', { name: 'Ver Mesa Algarrobo' })).toHaveAttribute('href', productHref(slides[0]));
     expect(screen.getByRole('link', { name: /Probar el 3D/ })).toHaveAttribute('href', productHref(slides[0]));
+  });
+
+  it('toggles the 3D and AR preview overlays when the product has a 3D model', async () => {
+    const user = userEvent.setup();
+    render(<HeroCarousel products={slides} />);
+
+    const tab3d = screen.getByRole('tab', { name: '◈ 3D' });
+    await user.click(tab3d);
+    expect(tab3d).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('Vista interactiva 3D')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Abrir visor 3D' })).toHaveAttribute('href', productHref(slides[0]));
+
+    await user.click(screen.getByRole('tab', { name: 'En tu casa AR' }));
+    expect(screen.getByText('Probalo en tu casa con AR')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Abrir experiencia AR' })).toHaveAttribute('href', productHref(slides[0]));
+
+    await user.click(screen.getByRole('tab', { name: 'Fotos' }));
+    expect(screen.queryByText('Probalo en tu casa con AR')).not.toBeInTheDocument();
   });
 
   it('advances and goes back using navigation buttons', async () => {
@@ -88,13 +107,14 @@ describe('HeroCarousel', () => {
     render(<HeroCarousel products={slides} tagline="Carpintería" />);
 
     await user.click(screen.getByRole('button', { name: 'Mueble siguiente' }));
-    expect(screen.getByText('Sillón Lapacho')).toBeInTheDocument();
-    expect(screen.getByText('Sillones · Lapacho')).toBeInTheDocument();
+    expect(screen.queryByText('Sillón Lapacho')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ver ficha' })).toHaveAttribute('href', productHref(slides[1]));
     expect(screen.getByRole('link', { name: 'Ver Sillón Lapacho' })).toHaveAttribute('href', productHref(slides[1]));
     expect(screen.getByRole('link', { name: /Ver este mueble/ })).toHaveAttribute('href', productHref(slides[1]));
 
     await user.click(screen.getByRole('button', { name: 'Mueble anterior' }));
-    expect(screen.getByText('Mesa Algarrobo')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ver ficha' })).toHaveAttribute('href', productHref(slides[0]));
+    expect(screen.getByRole('link', { name: 'Ver Mesa Algarrobo' })).toHaveAttribute('href', productHref(slides[0]));
   });
 
   it('switches slides using dot indicators and marks the active dot', async () => {
@@ -110,7 +130,8 @@ describe('HeroCarousel', () => {
     await user.click(secondDot);
     expect(secondDot).toHaveAttribute('aria-current', 'true');
     expect(firstDot).not.toHaveAttribute('aria-current');
-    expect(screen.getByText('Sillón Lapacho')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ver Sillón Lapacho' })).toHaveAttribute('href', productHref(slides[1]));
+    expect(screen.getByRole('link', { name: 'Ver ficha' })).toHaveAttribute('href', productHref(slides[1]));
   });
 
   it('respects prefers-reduced-motion and does not auto-advance', () => {
@@ -118,14 +139,14 @@ describe('HeroCarousel', () => {
     mockMatchMedia(true);
 
     render(<HeroCarousel products={slides} tagline="Carpintería" />);
-    expect(screen.getByText('Mesa Algarrobo')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ver Mesa Algarrobo' })).toBeInTheDocument();
 
     act(() => {
       vi.advanceTimersByTime(12_000);
     });
 
-    expect(screen.getByText('Mesa Algarrobo')).toBeInTheDocument();
-    expect(screen.queryByText('Sillón Lapacho')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ver Mesa Algarrobo' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ver Sillón Lapacho' })).not.toBeInTheDocument();
   });
 
   it('auto-advances when reduced motion is not preferred', () => {
@@ -133,12 +154,12 @@ describe('HeroCarousel', () => {
     mockMatchMedia(false);
 
     render(<HeroCarousel products={slides} tagline="Carpintería" />);
-    expect(screen.getByText('Mesa Algarrobo')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ver Mesa Algarrobo' })).toBeInTheDocument();
 
     act(() => {
       vi.advanceTimersByTime(6_000);
     });
 
-    expect(screen.getByText('Sillón Lapacho')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ver Sillón Lapacho' })).toBeInTheDocument();
   });
 });

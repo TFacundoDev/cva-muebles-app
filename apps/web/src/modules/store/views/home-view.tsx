@@ -65,7 +65,7 @@ export function HomeView({
           <HeroCarousel products={hero} tagline={settings.tagline} />
         ) : (
           <div className="wrap flex flex-col gap-4 py-10 md:py-14">
-            <span className="eyebrow">{settings.tagline || 'Carpintería artesanal'}</span>
+            <span className="eyebrow">MADERA MACIZA · HECHO A MANO</span>
             <h1 className="max-w-[700px] text-[32px] leading-[1.08] md:text-[48px]">
               Muebles de madera que podés ver en tu casa antes de elegir
             </h1>
@@ -100,22 +100,22 @@ export function HomeView({
             subtitle="Empezá por el lugar de la casa que querés armar."
             size="sm"
           />
-          <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
-            {categories.map((category) => {
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 md:gap-6">
+            {categories.slice(0, 3).map((category) => {
               const cover = categoryCover(category.slug);
               const count = categoryCount(category.slug);
               return (
                 <Link
                   key={category.id}
                   href={`/muebles/${category.slug}`}
-                  className="group relative aspect-[4/3] overflow-hidden rounded-xl border border-line bg-tint"
+                  className="group relative aspect-[4/3] min-h-[200px] overflow-hidden rounded-xl border border-line bg-tint md:min-h-[230px]"
                 >
                   {cover ? (
                     <Image
                       src={cover}
                       alt=""
                       fill
-                      sizes="(max-width: 768px) 50vw, (max-width: 1024px) 50vw, 25vw"
+                      sizes="(max-width: 640px) 100vw, 33vw"
                       className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                     />
                   ) : (
@@ -123,12 +123,12 @@ export function HomeView({
                       <Icon name="cube" size={38} className="text-muted" />
                     </div>
                   )}
-                  <div className="absolute inset-x-0 bottom-0 flex flex-col gap-0.5 bg-gradient-to-t from-ink/80 via-ink/15 to-transparent px-3.5 pb-3 pt-10 text-[#faf8f5]">
-                    <span className="font-serif text-[18px] font-semibold leading-tight md:text-[20px]">
+                  <div className="absolute inset-x-0 bottom-0 flex flex-col gap-0.5 bg-gradient-to-t from-ink/80 via-ink/15 to-transparent px-4 pb-3.5 pt-12 text-[#faf8f5]">
+                    <span className="font-serif text-[20px] font-bold leading-tight md:text-[23px]">
                       {category.name}
                     </span>
                     {complete && (
-                      <span className="text-[12px] text-[#e7e0d7]">
+                      <span className="text-[13.5px] text-[#e7e0d7]">
                         {count === 1 ? '1 mueble' : `${count} muebles`}
                       </span>
                     )}
@@ -209,42 +209,48 @@ export function HomeView({
       )}
 
       {/* Última sección: llega hasta el pie, por eso compensa el margen de arriba del footer. */}
-      <section id="contacto" className="-mb-16 mt-10 scroll-mt-4 border-t border-line bg-tint md:-mb-20 md:mt-12">
-        <div className="wrap grid gap-6 py-9 md:py-11 lg:grid-cols-12 lg:items-center lg:gap-8">
-          <div className="flex flex-col gap-4 lg:col-span-6">
+      <section id="contacto" className="-mb-16 mt-12 scroll-mt-4 border-t border-line bg-tint md:-mb-20 md:mt-16">
+        <div className="wrap grid gap-10 py-14 md:py-20 lg:grid-cols-12 lg:items-center lg:gap-14">
+          <div className="flex flex-col gap-6 lg:col-span-6">
             <SectionTitle
               eyebrow="Showroom"
               title="Visitá el local"
               subtitle="Venite a ver y tocar la madera."
-              size="sm"
+              size="md"
             />
-            <ul className="flex flex-col gap-2.5 text-[15px]">
-              <li className="flex items-center gap-2.5">
-                <Icon name="pin" size={18} className="text-acc" />
+            <ul className="flex flex-col gap-4 text-[16px]">
+              <li className="flex items-center gap-3.5">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-white">
+                  <Icon name="pin" size={18} className="text-acc" />
+                </span>
                 <span>{fullAddress || 'Corrientes, Argentina'}</span>
               </li>
               {settings.hours && (
-                <li className="flex items-center gap-2.5">
-                  <Icon name="clock" size={18} className="text-acc" />
+                <li className="flex items-center gap-3.5">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-white">
+                    <Icon name="clock" size={18} className="text-acc" />
+                  </span>
                   <span>{settings.hours}</span>
                 </li>
               )}
               {whatsappLink && (
-                <li className="flex items-center gap-2.5">
-                  <Icon name="phone" size={18} className="text-acc" />
+                <li className="flex items-center gap-3.5">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-white">
+                    <Icon name="phone" size={18} className="text-acc" />
+                  </span>
                   <span>WhatsApp +{settings.whatsappNumber}</span>
                 </li>
               )}
             </ul>
-            <div className="flex flex-col gap-2.5 pt-1 sm:flex-row sm:flex-wrap">
+            <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap">
               {settings.mapLink && (
                 <a
                   href={settings.mapLink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn btn-primary !px-5 !py-2.5 !text-[14px]"
+                  className="btn btn-primary !px-6 !py-3 !text-[15px]"
                 >
-                  <Icon name="pin" size={17} /> Cómo llegar
+                  <Icon name="pin" size={18} /> Cómo llegar
                 </a>
               )}
               {whatsappLink && (
@@ -252,27 +258,27 @@ export function HomeView({
                   href={whatsappLink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn btn-wa !px-5 !py-2.5 !text-[14px]"
+                  className="btn btn-wa !px-6 !py-3 !text-[15px]"
                 >
-                  <Icon name="phone" size={17} /> Escribinos por WhatsApp
+                  <Icon name="phone" size={18} /> Escribinos por WhatsApp
                 </a>
               )}
             </div>
           </div>
-          <div className="flex min-h-[240px] flex-col items-center justify-center overflow-hidden rounded-xl border border-line bg-white shadow-sm lg:col-span-6">
+          <div className="flex min-h-[320px] flex-col items-center justify-center overflow-hidden rounded-xl border border-line bg-white shadow-sm md:min-h-[380px] lg:col-span-6">
             {settings.mapEmbedUrl ? (
               <iframe
                 src={settings.mapEmbedUrl}
                 title="Mapa con la ubicación del local"
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
-                className="h-full min-h-[240px] w-full border-0 md:min-h-[260px]"
+                className="h-full min-h-[320px] w-full border-0 md:min-h-[380px]"
               />
             ) : (
-              <div className="flex flex-col items-center gap-2 p-6 text-center text-muted">
-                <Icon name="pin" size={40} className="text-acc" />
+              <div className="flex flex-col items-center gap-2 p-8 text-center text-muted">
+                <Icon name="pin" size={44} className="text-acc" />
                 <b className="font-semibold text-ink">{settings.city || 'Corrientes'}</b>
-                {settings.address && <span className="text-[14px]">{settings.address}</span>}
+                {settings.address && <span className="text-[15px]">{settings.address}</span>}
               </div>
             )}
           </div>
