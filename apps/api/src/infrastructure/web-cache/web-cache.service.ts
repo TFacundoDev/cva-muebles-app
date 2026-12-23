@@ -4,7 +4,8 @@ import { AppConfig } from '../../config/app-config.js';
 
 /**
  * Le avisa a la web (Next.js) que regenere las páginas que usan ciertos datos.
- * Así la tienda queda cacheada y rápida, pero un cambio del dueño se ve enseguida.
+ * Así la tienda queda cacheada y rápida, y un cambio del dueño se ve a partir de la
+ * segunda visita (la primera dispara la regeneración).
  */
 @Injectable()
 export class WebCacheService {

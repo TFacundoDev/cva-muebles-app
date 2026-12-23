@@ -25,11 +25,11 @@ describe('POST /api/revalidate', () => {
     vi.clearAllMocks();
   });
 
-  it('marks tags as stale instead of expiring them, so the last good copy survives an API outage', async () => {
+  it('marks tags as stale instead of expiring them, for one day at most, so the last good copy survives an API outage', async () => {
     const response = await call([CACHE_TAGS.products, 'desconocida']);
 
     expect(await response.json()).toEqual({ revalidated: [CACHE_TAGS.products] });
-    expect(vi.mocked(revalidateTag).mock.calls).toEqual([[CACHE_TAGS.products, 'max']]);
+    expect(vi.mocked(revalidateTag).mock.calls).toEqual([[CACHE_TAGS.products, { expire: 86_400 }]]);
   });
 
   it('rejects a wrong secret', async () => {
