@@ -100,25 +100,18 @@ packages/shared/                tipos, esquemas Zod y utilidades
 
 - **Subida de archivos.** El navegador le pide a la API una URL firmada, sube el archivo directo al almacenamiento y después avisa. La API valida lo subido, convierte las fotos a WebP (eso también les quita los datos de ubicación) y las deja en su carpeta definitiva. Los archivos pesados nunca pasan por la API.
 - **Modelos 3D.** Cualquier origen termina en un `.glb` que la API procesa en segundo plano: lo valida, lo apoya en el piso, lo escala al alto real del producto y lo comprime. El estado avanza de pendiente a procesando y termina en listo o error. Si un reemplazo falla, sigue publicado el modelo anterior.
-- **Caché de la tienda.** Las páginas públicas quedan cacheadas 5 minutos. Cuando el dueño cambia algo, la API le avisa a la web (`/api/revalidate`): la primera visita a cada página puede ver todavía la versión anterior y la siguiente ya ve el cambio. Si la API se cae, la tienda sigue mostrando la última versión buena y se actualiza sola cuando vuelve.
+- **Caché de la tienda.** Las páginas públicas quedan cacheadas 5 minutos. Cuando el dueño cambia algo, la API le avisa a la web (`/api/revalidate`): la primera visita a cada página puede ver todavía la versión anterior (hasta un día después del cambio, como máximo) y la siguiente ya ve el dato nuevo. Si la API se cae, la tienda sigue mostrando la última versión buena y se actualiza sola cuando vuelve.
 - **Galería.** Toda foto entra como pendiente y solo se publica si el dueño la aprueba. Hay un tope de 5 fotos pendientes por persona.
 - **Roles.** Es dueño quien figura en `OWNER_EMAILS` de la API. El resto de las cuentas son clientes. Solo se aceptan cuentas creadas con Google: si alguien se registró antes con email y contraseña, borrá ese usuario en Supabase y que vuelva a entrar con Google.
 - **Seguridad de la base.** Todas las tablas tienen RLS activado y ninguna política: la API pública de Supabase no devuelve nada, y la nuestra funciona porque se conecta como dueña de las tablas. Toda tabla nueva necesita `ALTER TABLE "..." ENABLE ROW LEVEL SECURITY;` en su migración; una prueba lo controla.
 
-### Integración continua
-
-En cada push o PR a `main` y `develop` corren dos trabajos en paralelo:
-
-- **verify:** linter, tipos, pruebas unitarias, compilación de la API y la web, y pruebas de navegador. Si estas fallan, el informe queda como artefacto `playwright-report`.
-- **api-e2e:** aplica las migraciones en un PostgreSQL 16 vacío, verifica que coincidan con `schema.prisma`, levanta la API y corre `smoke.mjs`.
-
 ### Restaurar un backup
 
-1. Descargá el `.json.gz` del bucket privado y frená la API.
+1. Descargá el `.json.gz` del bucket privado y frená la API. En una máquina nueva, copiá antes `apps/api/.env.example` como `apps/api/.env`.
 2. Apuntá `DATABASE_URL` a la base de destino (con `DATABASE_SSL=true` si es de Supabase). Tiene que tener las migraciones aplicadas.
 3. Desde la raíz, corré `pnpm db:restore ruta/al/archivo.json.gz` y revisá el destino que imprime.
 
-Entra todo o no cambia nada. Si la base ya tiene datos se niega; con `--force` los borra y deja solo los del backup. No restaura las fotos ni los modelos 3D (siguen en R2) ni las cuentas de Supabase Auth.
+Entra todo o no cambia nada. Si la base ya tiene datos se niega; con `--force` los borra y deja solo los del backup. El backup no incluye las fotos, los modelos 3D ni las cuentas de Supabase Auth. Lo que se borró desde el panel también se borró de R2: si restaurás un mueble eliminado, vuelve sin sus archivos.
 
 ## Despliegue
 

@@ -65,7 +65,7 @@ async function main(): Promise<void> {
     const restored = await restoreBackup(prisma, dump, { force });
     for (const [table, count] of Object.entries(restored)) console.log(`  ✓ ${table}: ${count}`);
     console.log('Listo: base restaurada.');
-    console.log('Ojo: el backup no incluye los archivos (fotos y modelos 3D). Esos siguen en el almacenamiento.');
+    console.log('Ojo: el backup no incluye los archivos. Un mueble que se había borrado del panel vuelve sin sus fotos ni su modelo 3D.');
   } finally {
     await prisma.$disconnect();
   }
