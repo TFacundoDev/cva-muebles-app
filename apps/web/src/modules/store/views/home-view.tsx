@@ -11,24 +11,20 @@ import { HeroCarousel } from '@/modules/catalog/components/hero-carousel';
 import { ProductGrid } from '@/modules/catalog/components/product-card';
 import { GalleryTile } from '@/shared/ui/gallery-tile';
 import { Icon, type IconName, SectionTitle } from '@/shared/ui/ui';
-import { StoreMarquee } from '../components/store-marquee';
 
-const BENEFITS: { icon: IconName; tone: 'acc' | 'ink'; title: string; text: string }[] = [
+const BENEFITS: { icon: IconName; title: string; text: string }[] = [
   {
     icon: 'cube',
-    tone: 'acc',
     title: 'Modelo 3D de cada mueble',
     text: 'Rotalo y mirá cada detalle desde todos los ángulos.',
   },
   {
     icon: 'home',
-    tone: 'ink',
     title: 'Probalo en tu casa',
     text: 'Con la cámara del celular, a tamaño real.',
   },
   {
     icon: 'leaf',
-    tone: 'acc',
     title: 'Madera maciza',
     text: 'Trabajada a mano en nuestro taller.',
   },
@@ -82,22 +78,14 @@ export function HomeView({
         )}
       </section>
 
-      <StoreMarquee />
-
-      <section className="border-b border-line bg-white">
-        <ul className="wrap grid gap-3 py-5 md:grid-cols-3 md:gap-4 md:py-6">
+      <section className="border-y border-line bg-white">
+        <ul className="wrap grid gap-5 py-7 md:grid-cols-3 md:gap-8">
           {BENEFITS.map((benefit) => (
-            <li key={benefit.title} className="flex items-center gap-3 rounded-xl border border-line/70 bg-bg p-3.5">
-              <span
-                className={`flex h-9 w-9 flex-none items-center justify-center rounded-lg text-white ${
-                  benefit.tone === 'acc' ? 'bg-acc' : 'bg-ink'
-                }`}
-              >
-                <Icon name={benefit.icon} size={19} />
-              </span>
+            <li key={benefit.title} className="flex items-start gap-3.5">
+              <Icon name={benefit.icon} size={26} className="shrink-0 text-acc" />
               <div className="flex min-w-0 flex-col gap-0.5">
-                <b className="text-[13.5px] font-semibold leading-snug text-ink">{benefit.title}</b>
-                <span className="text-[12px] leading-snug text-muted">{benefit.text}</span>
+                <b className="text-[15px] font-semibold leading-snug text-ink">{benefit.title}</b>
+                <span className="text-[14px] leading-snug text-muted">{benefit.text}</span>
               </div>
             </li>
           ))}

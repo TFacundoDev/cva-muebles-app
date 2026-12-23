@@ -67,11 +67,18 @@ describe('HeroCarousel', () => {
     vi.useRealTimers();
   });
 
-  it('renders the active slide and links to productHref', () => {
+  it('renders the hero heading, active slide and links to productHref', () => {
     render(<HeroCarousel products={slides} tagline="Carpintería artesanal" />);
 
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: 'Muebles de madera que podés ver en tu casa antes de elegir',
+      }),
+    ).toBeInTheDocument();
     expect(screen.getByText('Carpintería artesanal')).toBeInTheDocument();
     expect(screen.getByText('Mesa Algarrobo')).toBeInTheDocument();
+    expect(screen.getByText('Mesas · Algarrobo')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ver Mesa Algarrobo' })).toHaveAttribute('href', productHref(slides[0]));
     expect(screen.getByRole('link', { name: /Probar el 3D/ })).toHaveAttribute('href', productHref(slides[0]));
   });
@@ -82,11 +89,28 @@ describe('HeroCarousel', () => {
 
     await user.click(screen.getByRole('button', { name: 'Mueble siguiente' }));
     expect(screen.getByText('Sillón Lapacho')).toBeInTheDocument();
+    expect(screen.getByText('Sillones · Lapacho')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ver Sillón Lapacho' })).toHaveAttribute('href', productHref(slides[1]));
     expect(screen.getByRole('link', { name: /Ver este mueble/ })).toHaveAttribute('href', productHref(slides[1]));
 
     await user.click(screen.getByRole('button', { name: 'Mueble anterior' }));
     expect(screen.getByText('Mesa Algarrobo')).toBeInTheDocument();
+  });
+
+  it('switches slides using dot indicators and marks the active dot', async () => {
+    const user = userEvent.setup();
+    render(<HeroCarousel products={slides} tagline="Carpintería" />);
+
+    const firstDot = screen.getByRole('button', { name: 'Mostrar Mesa Algarrobo' });
+    const secondDot = screen.getByRole('button', { name: 'Mostrar Sillón Lapacho' });
+
+    expect(firstDot).toHaveAttribute('aria-current', 'true');
+    expect(secondDot).not.toHaveAttribute('aria-current');
+
+    await user.click(secondDot);
+    expect(secondDot).toHaveAttribute('aria-current', 'true');
+    expect(firstDot).not.toHaveAttribute('aria-current');
+    expect(screen.getByText('Sillón Lapacho')).toBeInTheDocument();
   });
 
   it('respects prefers-reduced-motion and does not auto-advance', () => {
@@ -116,13 +140,5 @@ describe('HeroCarousel', () => {
     });
 
     expect(screen.getByText('Sillón Lapacho')).toBeInTheDocument();
-  });
-
-  it('shows the 3D viewer link when switching to 3D mode on a product with 3D', async () => {
-    const user = userEvent.setup();
-    render(<HeroCarousel products={slides} tagline="Carpintería artesanal" />);
-
-    await user.click(screen.getByRole('button', { name: '◈ 3D' }));
-    expect(screen.getByRole('link', { name: 'Abrir visor 3D' })).toHaveAttribute('href', productHref(slides[0]));
   });
 });

@@ -237,42 +237,8 @@ model-viewer {
   animation: hero-fade 0.35s ease-out;
 }
 
-@keyframes marquee {
-  0% {
-    transform: translateX(0);
-  }
-  100% {
-    transform: translateX(-50%);
-  }
-}
-.animate-marquee {
-  display: flex;
-  width: max-content;
-  animation: marquee 28s linear infinite;
-}
-.animate-marquee:hover {
-  animation-play-state: paused;
-}
-
-@keyframes hotspot-pulse {
-  0%,
-  100% {
-    transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(158, 74, 40, 0.55);
-  }
-  50% {
-    transform: scale(1.08);
-    box-shadow: 0 0 0 10px rgba(158, 74, 40, 0);
-  }
-}
-.animate-hotspot {
-  animation: hotspot-pulse 2.4s ease-in-out infinite;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .hero-fade,
-  .animate-marquee,
-  .animate-hotspot {
+  .hero-fade {
     animation: none;
   }
 }
