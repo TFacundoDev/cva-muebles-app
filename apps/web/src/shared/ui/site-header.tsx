@@ -74,9 +74,9 @@ export function SiteHeader({ storeName, tagline, categories, whatsappLink }: Pro
               href={whatsappLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-full bg-acc px-4 py-1.5 text-[14px] font-semibold text-white transition-colors hover:bg-acc-dark"
+              className="inline-flex items-center gap-1.5 rounded-full bg-wa px-4 py-1.5 text-[14px] font-semibold text-white transition-colors hover:bg-wa-dark"
             >
-              <Icon name="phone" size={15} /> WhatsApp
+              <Icon name="phone" size={16} /> WhatsApp
             </a>
           )}
         </div>
@@ -89,7 +89,7 @@ export function SiteHeader({ storeName, tagline, categories, whatsappLink }: Pro
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Escribir por WhatsApp"
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-acc text-white transition-colors hover:bg-acc-dark"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-wa text-white transition-colors hover:bg-wa-dark"
             >
               <Icon name="phone" size={17} />
             </a>
