@@ -213,11 +213,20 @@ const backup = await call('POST', '/admin/backup', { auth: OWNER });
 assert.equal(backup.status, 200);
 assert.match(backup.data.file, /^backups\/cva-.*\.json\.gz$/);
 // En modo local el backup queda en apps/api/storage-backups: se abre para ver que esté completo.
-const { tables } = JSON.parse(gunzipSync(await readFile(new URL(`../storage-backups/${backup.data.file}`, import.meta.url))));
-assert.ok(tables.products.some((p) => p.id === product.id));
-assert.ok(tables.favorites.some((f) => f.productId === product.id));
-assert.ok(tables.profiles.some((p) => p.email === 'cliente.smoke@cva.test' && p.avatarPath));
-ok(`ajustes del local, lista de usuarios y backup manual con favoritos incluidos (${backup.data.file})`);
+// Si la API corre en Docker, el archivo está adentro del contenedor y no se puede mirar desde acá.
+const backupFile = await readFile(new URL(`../storage-backups/${backup.data.file}`, import.meta.url)).catch((error) => {
+  if (error.code === 'ENOENT') return null;
+  throw error;
+});
+assert.ok(backupFile || !process.env.CI, 'En la CI el contenido del backup se tiene que poder revisar');
+if (backupFile) {
+  const { tables } = JSON.parse(gunzipSync(backupFile));
+  assert.ok(tables.products.some((p) => p.id === product.id));
+  assert.ok(tables.favorites.some((f) => f.productId === product.id));
+  assert.ok(tables.profiles.some((p) => p.email === 'cliente.smoke@cva.test' && p.avatarPath));
+}
+const backupCheck = backupFile ? 'con favoritos incluidos' : 'sin revisar el contenido: el archivo no está en esta máquina';
+ok(`ajustes del local, lista de usuarios y backup manual ${backupCheck} (${backup.data.file})`);
 
 // --- Limpieza ---
 assert.equal((await call('DELETE', `/me/favorites/${product.id}`, { auth: CUSTOMER })).status, 200);
