@@ -73,10 +73,10 @@ describe('HeroCarousel', () => {
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: 'Muebles de madera que podés ver en tu casa antes de elegir',
+        name: 'Muebles de madera pensados para tu hogar',
       }),
     ).toBeInTheDocument();
-    expect(screen.getByText('MADERA MACIZA · HECHO A MANO')).toBeInTheDocument();
+    expect(screen.getByText('CARPINTERÍA ARTESANAL')).toBeInTheDocument();
     expect(screen.queryByText('Mesa Algarrobo')).not.toBeInTheDocument();
     expect(screen.queryByText('Mesas · Algarrobo')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ver ficha' })).toHaveAttribute('href', productHref(slides[0]));

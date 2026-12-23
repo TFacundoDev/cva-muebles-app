@@ -55,14 +55,14 @@ export function HeroCarousel({ products }: { products: ProductSummaryDto[]; tagl
         onFocus={() => setAuto(false)}
       >
         <div className="flex flex-col items-center gap-4 text-center md:col-span-5 md:items-start md:text-left">
-          <span className="eyebrow">MADERA MACIZA · HECHO A MANO</span>
+          <span className="eyebrow">CARPINTERÍA ARTESANAL</span>
 
           <h1 className="font-serif text-[34px] font-bold leading-[1.08] text-ink sm:text-[40px] md:text-[46px]">
-            Muebles de madera que podés ver en tu casa antes de elegir
+            Muebles de madera pensados para tu hogar
           </h1>
 
           <p className="max-w-[500px] text-[16px] leading-relaxed text-muted md:text-[17px]">
-            Giralos en 3D, mirá cómo quedan en tu living con realidad aumentada y consultanos por WhatsApp.
+            Diseños artesanales en madera maciza, estándar o a medida.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3 pt-1 md:justify-start">
@@ -96,12 +96,17 @@ export function HeroCarousel({ products }: { products: ProductSummaryDto[]; tagl
                   fill
                   priority={index === 0}
                   sizes="(max-width: 768px) 100vw, 58vw"
-                  className="hero-fade object-contain p-4 pb-12 transition-transform duration-500 group-hover:scale-[1.03]"
+                  className="hero-fade object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                 />
               ) : (
                 <Icon name="photo" size={56} className="text-line" />
               )}
             </Link>
+
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-ink/30 to-transparent"
+            />
 
             {activeMode === 'photo' && (
               <Link

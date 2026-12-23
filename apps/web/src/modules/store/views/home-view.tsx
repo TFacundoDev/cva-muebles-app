@@ -67,7 +67,7 @@ export function HomeView({
           <div className="wrap flex flex-col gap-4 py-10 md:py-14">
             <span className="eyebrow">MADERA MACIZA · HECHO A MANO</span>
             <h1 className="max-w-[700px] text-[32px] leading-[1.08] md:text-[48px]">
-              Muebles de madera que podés ver en tu casa antes de elegir
+              Muebles de madera pensados para tu hogar
             </h1>
             <div className="pt-1">
               <Link href="/muebles" className="btn btn-primary">
