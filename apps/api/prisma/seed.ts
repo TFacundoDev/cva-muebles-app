@@ -168,6 +168,19 @@ async function main(): Promise<void> {
         });
 
   try {
+    const existingWhatsapp = await prisma.setting.findUnique({ where: { key: 'whatsappNumber' } });
+    if (!existingWhatsapp?.value) {
+      const sampleSettings = {
+        whatsappNumber: '5493794000000',
+        address: 'Av. 3 de Abril 1250',
+        hours: 'Lun a Vie 9 a 18 hs · Sáb 9 a 13 hs',
+      };
+      for (const [key, value] of Object.entries(sampleSettings)) {
+        await prisma.setting.upsert({ where: { key }, create: { key, value }, update: { value } });
+      }
+      console.log('Listo: datos de contacto de ejemplo cargados.');
+    }
+
     if ((await prisma.category.count()) > 0) {
       if (!force) {
         console.log('La base ya tiene datos. Usá "pnpm db:seed -- --force" para volver a cargar.');
