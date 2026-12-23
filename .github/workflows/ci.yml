@@ -6,20 +6,98 @@ on:
   pull_request:
     branches: [main, develop]
 
+permissions:
+  contents: read
+
+# Un push nuevo cancela la corrida anterior de la misma rama. En main cada
+# corrida va en su propio grupo, así ninguna se cancela ni queda salteada.
+concurrency:
+  group: ci-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  # Todo lo que no necesita base de datos.
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: 'pnpm'
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @cva/shared build
-      - run: pnpm db:generate
+      - uses: ./.github/actions/setup
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm -r test
+      - run: pnpm --filter @cva/api build
       - run: pnpm build:web
+        env:
+          # Las pruebas de navegador entran con el login de desarrollo.
+          NEXT_PUBLIC_AUTH_MODE: dev
+      # Usa el Google Chrome que ya trae la imagen de GitHub (channel: 'chrome').
+      - name: Pruebas de navegador (Playwright)
+        id: playwright
+        run: pnpm --filter @cva/web test:e2e
+      - name: Subir el informe de Playwright
+        if: failure() && steps.playwright.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          # El informe ya incluye las trazas de los reintentos.
+          path: apps/web/playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # Migraciones y flujos completos de la API contra un PostgreSQL de verdad.
+  api-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: cva_muebles
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d cva_muebles"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cva_muebles
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: pnpm db:migrate
+      # Compara la base recién migrada con schema.prisma. Si difieren (alguien
+      # tocó el esquema y no creó la migración), muestra qué falta y corta.
+      - name: Verificar que las migraciones coincidan con schema.prisma
+        run: >-
+          pnpm --filter @cva/api exec prisma migrate diff
+          --from-config-datasource
+          --to-schema prisma/schema.prisma
+          --exit-code
+      - run: pnpm --filter @cva/api build
+      - name: Levantar la API en modo desarrollo
+        working-directory: apps/api
+        env:
+          NODE_ENV: development
+          PORT: 3001
+          PUBLIC_API_URL: http://localhost:3001
+          AUTH_MODE: dev
+          OWNER_EMAILS: dueno@cva.test
+          STORAGE_DRIVER: local
+        run: |
+          node dist/main.js > "$RUNNER_TEMP/api.log" 2>&1 &
+          pid=$!
+          for _ in $(seq 30); do
+            if curl -fsS --max-time 2 http://localhost:3001/health; then exit 0; fi
+            kill -0 "$pid" || break
+            sleep 1
+          done
+          echo "::error::La API no arrancó o no respondió en /health"
+          exit 1
+      - name: Prueba de punta a punta (smoke.mjs)
+        run: node apps/api/scripts/smoke.mjs http://localhost:3001 dueno@cva.test
+      - name: Mostrar el log de la API
+        if: failure()
+        run: cat "$RUNNER_TEMP/api.log" || true

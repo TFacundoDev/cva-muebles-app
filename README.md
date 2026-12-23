@@ -105,6 +105,13 @@ packages/shared/                tipos, esquemas Zod y utilidades
 - **Roles.** Es dueño quien figura en `OWNER_EMAILS` de la API. El resto de las cuentas son clientes. Solo se aceptan cuentas creadas con Google: si alguien se registró antes con email y contraseña, borrá ese usuario en Supabase y que vuelva a entrar con Google.
 - **Seguridad de la base.** Todas las tablas tienen RLS activado y ninguna política: la API pública de Supabase no devuelve nada, y la nuestra funciona porque se conecta como dueña de las tablas. Toda tabla nueva necesita `ALTER TABLE "..." ENABLE ROW LEVEL SECURITY;` en su migración; una prueba lo controla.
 
+### Integración continua
+
+En cada push o PR a `main` y `develop` corren dos trabajos en paralelo:
+
+- **verify:** linter, tipos, pruebas unitarias, compilación de la API y la web, y pruebas de navegador. Si estas fallan, el informe queda como artefacto `playwright-report`.
+- **api-e2e:** aplica las migraciones en un PostgreSQL 16 vacío, verifica que coincidan con `schema.prisma`, levanta la API y corre `smoke.mjs`.
+
 ### Restaurar un backup
 
 1. Descargá el `.json.gz` del bucket privado y frená la API. En una máquina nueva, copiá antes `apps/api/.env.example` como `apps/api/.env`.
