@@ -6,7 +6,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import express from 'express';
 import helmet from 'helmet';
 import { AppModule } from './app.module.js';
-import { AppConfig } from './config/app-config.js';
+import { AppConfig, corsOrigins } from './config/app-config.js';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
@@ -17,7 +17,7 @@ async function bootstrap(): Promise<void> {
   // Las fotos y modelos se muestran desde otro dominio (la web).
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   app.enableCors({
-    origin: env.CORS_ORIGINS.length ? env.CORS_ORIGINS : true,
+    origin: corsOrigins(env),
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
   });
 

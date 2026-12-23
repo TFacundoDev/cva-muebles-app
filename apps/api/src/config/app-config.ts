@@ -26,7 +26,7 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1, 'Falta DATABASE_URL'),
   DATABASE_SSL: flag,
 
-  // Orígenes de la web que pueden llamar a la API.
+  // Orígenes de la web que pueden llamar a la API. Obligatorio en producción.
   CORS_ORIGINS: list,
   // Webs a las que se les avisa que regeneren páginas (puede haber más de una: Vercel y Netlify).
   WEB_URLS: list,
@@ -60,9 +60,18 @@ const envSchema = z.object({
 
 export type Env = z.infer<typeof envSchema>;
 
+// Valor de ejemplo de .env.example y docker-compose.yml: está publicado en el repo.
+const LOCAL_REVALIDATE_SECRET = 'secreto-local';
+
+/** Lee el .env (si hay) y valida las variables del proceso. */
 export function loadEnv(): Env {
   if (existsSync('.env')) process.loadEnvFile('.env');
-  const parsed = envSchema.safeParse(process.env);
+  return parseEnv(process.env);
+}
+
+/** Valida sin tocar el disco ni process.env, así se puede probar con cualquier combinación. */
+export function parseEnv(source: Record<string, string | undefined>): Env {
+  const parsed = envSchema.safeParse(source);
   if (!parsed.success) {
     throw new Error(`Variables de entorno inválidas:\n${z.prettifyError(parsed.error)}`);
   }
@@ -86,10 +95,49 @@ export function loadEnv(): Env {
   if (env.AI_PROVIDER === 'meshy' && !env.MESHY_API_KEY) {
     problems.push('AI_PROVIDER=meshy necesita MESHY_API_KEY');
   }
+  if (env.NODE_ENV === 'production') problems.push(...productionProblems(env));
   if (problems.length) {
     throw new Error(`Configuración incompleta:\n- ${problems.join('\n- ')}`);
   }
   return env;
+}
+
+/** Lo que en desarrollo es cómodo dejar vacío, pero en producción es un agujero o una falla silenciosa. */
+function productionProblems(env: Env): string[] {
+  const problems: string[] = [];
+  if (!env.CORS_ORIGINS.length) {
+    problems.push('Falta CORS_ORIGINS en producción: indicá los dominios de la web que pueden llamar a la API');
+  }
+  if (!env.OWNER_EMAILS.length) {
+    problems.push('Falta OWNER_EMAILS en producción: sin eso nadie puede entrar al panel');
+  }
+  const secret = env.REVALIDATE_SECRET.trim();
+  if (!secret) {
+    problems.push('Falta REVALIDATE_SECRET en producción: sin eso la web no se entera de los cambios');
+  } else if (secret === LOCAL_REVALIDATE_SECRET) {
+    problems.push('Cambiá REVALIDATE_SECRET en producción: el valor de ejemplo es público');
+  }
+  // Solo se exige con Supabase, que siempre acepta SSL y se conecta por internet.
+  // Una base en la red privada del servidor puede no tener SSL, y es válido.
+  if (!env.DATABASE_SSL && isSupabaseDatabase(env.DATABASE_URL)) {
+    problems.push('La base de Supabase necesita DATABASE_SSL=true: si no, los datos pueden viajar sin cifrar');
+  }
+  return problems;
+}
+
+/** Mira solo el host. No usa new URL() porque una contraseña con símbolos sin escapar lo haría fallar. */
+function isSupabaseDatabase(url: string): boolean {
+  const host = url.slice(url.lastIndexOf('@') + 1).split(/[:/?]/)[0];
+  return /\.supabase\.(co|com)$/i.test(host);
+}
+
+/**
+ * Orígenes que acepta el CORS. Sin lista, en desarrollo se acepta cualquiera;
+ * en producción nunca, aunque la validación de arriba cambie algún día.
+ */
+export function corsOrigins(env: Pick<Env, 'NODE_ENV' | 'CORS_ORIGINS'>): string[] | true {
+  if (env.CORS_ORIGINS.length || env.NODE_ENV === 'production') return env.CORS_ORIGINS;
+  return true;
 }
 
 @Injectable()

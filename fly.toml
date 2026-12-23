@@ -9,6 +9,8 @@ primary_region = "gru"    # São Paulo, la región más cercana a Corrientes
   dockerfile = "apps/api/Dockerfile"
 
 # Lo que no es secreto va acá; lo secreto, con "fly secrets set".
+# Con NODE_ENV=production la API no arranca si faltan CORS_ORIGINS, OWNER_EMAILS
+# o REVALIDATE_SECRET (este último, distinto del valor de ejemplo).
 [env]
   NODE_ENV = "production"
   PORT = "3001"

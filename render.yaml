@@ -26,7 +26,8 @@ services:
       - key: RUN_JOBS
         value: "false"
       # Estos se cargan a mano en el panel de Render (mismos valores que en Fly,
-      # salvo PUBLIC_API_URL, que es la URL de este servicio).
+      # salvo PUBLIC_API_URL, que es la URL de este servicio). La API no arranca si
+      # faltan CORS_ORIGINS, OWNER_EMAILS o REVALIDATE_SECRET.
       - key: PUBLIC_API_URL
         sync: false
       - key: DATABASE_URL
