@@ -35,9 +35,9 @@ export function ProductCard({ product }: { product: ProductSummaryDto }) {
         )}
       </div>
       <div className="flex flex-col gap-0.5 p-3.5">
-        <span className="truncate text-[11px] text-muted">{product.category.name}</span>
-        <span className="truncate font-serif text-[16px] font-bold leading-snug text-ink">{product.name}</span>
-        <span className="text-[13.5px] font-bold tabular-nums text-acc">
+        <span className="truncate text-[12.5px] text-muted">{product.category.name}</span>
+        <span className="truncate font-serif text-[17px] font-bold leading-snug text-ink">{product.name}</span>
+        <span className="text-[15px] font-bold tabular-nums text-acc">
           {formatPrice(product.price) ?? 'Consultar'}
         </span>
       </div>

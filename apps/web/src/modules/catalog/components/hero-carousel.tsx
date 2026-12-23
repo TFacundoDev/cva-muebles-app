@@ -53,11 +53,11 @@ export function HeroCarousel({ products, tagline }: { products: ProductSummaryDt
         <div className="flex flex-col gap-4 md:col-span-6">
           <span className="eyebrow">{tagline || 'Carpintería artesanal'}</span>
 
-          <h1 className="font-serif text-[32px] font-bold leading-[1.08] text-ink sm:text-[38px] md:text-[44px]">
+          <h1 className="font-serif text-[34px] font-bold leading-[1.08] text-ink sm:text-[40px] md:text-[46px]">
             Muebles de madera que podés ver en tu casa antes de elegir
           </h1>
 
-          <p className="max-w-[500px] text-[15px] leading-relaxed text-muted md:text-[16px]">
+          <p className="max-w-[500px] text-[16px] leading-relaxed text-muted md:text-[17px]">
             Giralos en 3D, mirá cómo quedan en tu living con realidad aumentada y consultanos por WhatsApp.
           </p>
 
@@ -125,8 +125,8 @@ export function HeroCarousel({ products, tagline }: { products: ProductSummaryDt
           </div>
 
           <div className="flex flex-col items-center gap-1 text-center" aria-live="polite">
-            <p className="font-serif text-[17px] font-bold leading-snug text-ink">{current.name}</p>
-            {subtitleParts.length > 0 && <p className="text-[13px] text-muted">{subtitleParts.join(' · ')}</p>}
+            <p className="font-serif text-[19px] font-bold leading-snug text-ink">{current.name}</p>
+            {subtitleParts.length > 0 && <p className="text-[14px] text-muted">{subtitleParts.join(' · ')}</p>}
 
             {many && (
               <div className="mt-1 flex items-center justify-center gap-1">

@@ -84,8 +84,8 @@ export function HomeView({
             <li key={benefit.title} className="flex items-start gap-3.5">
               <Icon name={benefit.icon} size={26} className="shrink-0 text-acc" />
               <div className="flex min-w-0 flex-col gap-0.5">
-                <b className="text-[15px] font-semibold leading-snug text-ink">{benefit.title}</b>
-                <span className="text-[14px] leading-snug text-muted">{benefit.text}</span>
+                <b className="text-[16px] font-semibold leading-snug text-ink">{benefit.title}</b>
+                <span className="text-[15px] leading-snug text-muted">{benefit.text}</span>
               </div>
             </li>
           ))}
@@ -188,7 +188,7 @@ export function HomeView({
               <h2 className="font-serif text-[26px] leading-tight text-white md:text-[32px]">
                 {settings.aboutTitle || 'El taller'}
               </h2>
-              <div className="flex flex-col gap-2.5 text-[14.5px] leading-relaxed text-[#d8cfc5]">
+              <div className="flex flex-col gap-2.5 text-[15px] leading-relaxed text-[#d8cfc5]">
                 {settings.aboutText.split(/\n{2,}/).map((paragraph) => (
                   <p key={paragraph.slice(0, 24)}>{paragraph}</p>
                 ))}
@@ -197,11 +197,11 @@ export function HomeView({
             <div className="grid gap-3 sm:grid-cols-2 md:col-span-5 md:grid-cols-1">
               <div className="rounded-xl border border-white/10 bg-white/5 p-3.5">
                 <b className="font-serif text-[20px] font-semibold text-white">100%</b>
-                <p className="text-[13px] text-[#d8cfc5]">Madera maciza</p>
+                <p className="text-[14px] text-[#d8cfc5]">Madera maciza</p>
               </div>
               <div className="rounded-xl border border-white/10 bg-white/5 p-3.5">
                 <b className="font-serif text-[20px] font-semibold text-white">3D + AR</b>
-                <p className="text-[13px] text-[#d8cfc5]">Escala real</p>
+                <p className="text-[14px] text-[#d8cfc5]">Escala real</p>
               </div>
             </div>
           </div>
@@ -218,7 +218,7 @@ export function HomeView({
               subtitle="Venite a ver y tocar la madera."
               size="sm"
             />
-            <ul className="flex flex-col gap-2.5 text-[14.5px]">
+            <ul className="flex flex-col gap-2.5 text-[15px]">
               <li className="flex items-center gap-2.5">
                 <Icon name="pin" size={18} className="text-acc" />
                 <span>{fullAddress || 'Corrientes, Argentina'}</span>

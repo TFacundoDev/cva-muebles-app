@@ -39,11 +39,11 @@ export function SiteHeader({ storeName, tagline, categories, whatsappLink }: Pro
         <Link href="/" className="flex min-w-0 items-center gap-2.5">
           <CvaLogo />
           <span className="flex min-w-0 flex-col leading-none">
-            <span className="truncate font-serif text-[18px] font-bold tracking-tight text-[#faf8f5]">
+            <span className="truncate font-serif text-[20px] font-bold tracking-tight text-[#faf8f5]">
               {storeName}
             </span>
             {tagline && (
-              <span className="mt-1 truncate text-[10px] uppercase tracking-[0.18em] text-[#c9c0b6]">
+              <span className="mt-1 truncate text-[11px] uppercase tracking-[0.18em] text-[#c9c0b6]">
                 {tagline}
               </span>
             )}
@@ -57,7 +57,7 @@ export function SiteHeader({ storeName, tagline, categories, whatsappLink }: Pro
               key={link.href}
               href={link.href}
               aria-current={link.active ? 'page' : undefined}
-              className={`text-[13.5px] transition-colors ${
+              className={`text-[15px] transition-colors ${
                 link.active ? 'font-semibold text-white' : 'font-medium text-[#ded6cc] hover:text-white'
               }`}
             >
@@ -66,7 +66,7 @@ export function SiteHeader({ storeName, tagline, categories, whatsappLink }: Pro
           ))}
         </nav>
         <div className="hidden items-center gap-4 lg:flex">
-          <Link href="/ingresar" className="text-[13px] font-medium text-[#d6cec5] transition-colors hover:text-white">
+          <Link href="/ingresar" className="text-[14px] font-medium text-[#d6cec5] transition-colors hover:text-white">
             Ingresar
           </Link>
           {whatsappLink && (
@@ -74,7 +74,7 @@ export function SiteHeader({ storeName, tagline, categories, whatsappLink }: Pro
               href={whatsappLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-full bg-acc px-4 py-1.5 text-[13px] font-semibold text-white transition-colors hover:bg-acc-dark"
+              className="inline-flex items-center gap-1.5 rounded-full bg-acc px-4 py-1.5 text-[14px] font-semibold text-white transition-colors hover:bg-acc-dark"
             >
               <Icon name="phone" size={15} /> WhatsApp
             </a>
