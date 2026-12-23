@@ -196,3 +196,18 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   aboutTitle: 'Madera trabajada con tiempo',
   aboutText: '',
 };
+
+// ---------- Perfil ----------
+export const profileUpdateSchema = z.object({
+  displayName: z
+    .string()
+    .trim()
+    .min(2, 'Poné un nombre de al menos 2 caracteres')
+    .max(80, 'El nombre no puede superar los 80 caracteres'),
+});
+export type ProfileUpdate = z.infer<typeof profileUpdateSchema>;
+
+export const avatarConfirmSchema = z.object({
+  key: z.string().min(1),
+});
+export type AvatarConfirm = z.infer<typeof avatarConfirmSchema>;

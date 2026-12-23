@@ -9,7 +9,15 @@ import { Notice } from '@/shared/ui/ui';
  * Pantalla de ingreso. En producción es un solo botón de Google; en modo
  * desarrollo deja entrar con cualquier email para probar sin Supabase.
  */
-export function LoginPanel({ ownerHint = false, hideDevInfo = false }: { ownerHint?: boolean; hideDevInfo?: boolean }) {
+export function LoginPanel({
+  ownerHint = false,
+  hideDevInfo = false,
+  redirectTo,
+}: {
+  ownerHint?: boolean;
+  hideDevInfo?: boolean;
+  redirectTo?: string;
+}) {
   const { mode, signInWithGoogle, signInDev, error } = useAuth();
   const [email, setEmail] = useState(ownerHint ? 'dueno@cva.test' : 'cliente@cva.test');
   const [name, setName] = useState(ownerHint ? 'Dueño de prueba' : 'Clienta de prueba');
@@ -37,7 +45,13 @@ export function LoginPanel({ ownerHint = false, hideDevInfo = false }: { ownerHi
         <button
           type="button"
           disabled={busy}
-          onClick={() => void run(signInWithGoogle)}
+          onClick={() =>
+            void run(() =>
+              signInWithGoogle(
+                redirectTo ? new URL(redirectTo, window.location.origin).toString() : undefined,
+              ),
+            )
+          }
           className="btn btn-outline w-full"
         >
           {busy ? 'Abriendo Google…' : 'Continuar con Google'}

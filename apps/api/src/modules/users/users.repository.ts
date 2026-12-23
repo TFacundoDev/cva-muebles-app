@@ -26,4 +26,18 @@ export class UsersRepository {
       update: { email: data.email, role: data.role },
     });
   }
+
+  updateDisplayName(userId: string, displayName: string): Promise<Profile> {
+    return this.prisma.profile.update({
+      where: { userId },
+      data: { displayName },
+    });
+  }
+
+  updateAvatarPath(userId: string, avatarPath: string | null): Promise<Profile> {
+    return this.prisma.profile.update({
+      where: { userId },
+      data: { avatarPath },
+    });
+  }
 }

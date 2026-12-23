@@ -30,7 +30,7 @@ export interface Api {
   post<T>(path: string, body?: unknown): Promise<T>;
   patch<T>(path: string, body: unknown): Promise<T>;
   put<T>(path: string, body: unknown): Promise<T>;
-  del(path: string): Promise<void>;
+  del<T = void>(path: string): Promise<T>;
   /** Sube un archivo en dos pasos: pide la URL firmada y sube directo al almacenamiento. */
   upload(
     ticketPath: string,
@@ -69,7 +69,7 @@ export function createApi(getToken: () => Promise<string | null>): Api {
     post: (path, body) => request('POST', path, body ?? {}),
     patch: (path, body) => request('PATCH', path, body),
     put: (path, body) => request('PUT', path, body),
-    del: (path) => request<void>('DELETE', path),
+    del: (path) => request('DELETE', path),
 
     async upload(ticketPath, file, extra = {}, onProgress) {
       const ticket = await request<UploadTicketDto>('POST', ticketPath, {

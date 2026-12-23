@@ -100,6 +100,13 @@ export class ProductsService {
     return row?.status === 'published';
   }
 
+  async findPublishedSummariesByIds(ids: string[]): Promise<ProductSummaryDto[]> {
+    const unique = [...new Set(ids)];
+    if (unique.length === 0) return [];
+    const rows = await this.repository.findMany({ id: { in: unique }, status: 'published' });
+    return this.toSummaries(rows);
+  }
+
   async dimensions(id: string): Promise<TargetDimensions> {
     const row = await this.getRowOrFail(id);
     return { widthCm: row.widthCm, depthCm: row.depthCm, heightCm: row.heightCm };

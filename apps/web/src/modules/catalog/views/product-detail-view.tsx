@@ -9,6 +9,7 @@ import {
 } from '@cva/shared';
 import Link from 'next/link';
 import { SITE_URL } from '@/shared/config/env';
+import { FavoriteButton } from '@/shared/favorites/favorite-button';
 import { GalleryTile } from '@/shared/ui/gallery-tile';
 import { Icon, SectionTitle } from '@/shared/ui/ui';
 import { ProductGrid } from '../components/product-card';
@@ -81,6 +82,12 @@ export function ProductDetailView({
               </dl>
               <div className="mt-1 flex flex-col gap-3">
                 <ArButton />
+                <FavoriteButton
+                  productId={product.id}
+                  productName={product.name}
+                  variant="inline"
+                  className="w-full"
+                />
                 {whatsappLink ? (
                   <a href={whatsappLink} target="_blank" rel="noopener noreferrer" className="btn btn-wa">
                     <Icon name="phone" size={18} /> Consultar por WhatsApp

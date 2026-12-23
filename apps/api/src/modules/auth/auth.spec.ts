@@ -53,14 +53,20 @@ describe('DevTokenVerifier', () => {
 
 describe('roles', () => {
   it('es dueño solo quien figura en OWNER_EMAILS', () => {
-    const service = new UsersService({} as never, { env: { OWNER_EMAILS: ['papa@cva.com'] } } as never);
+    const service = new UsersService(
+      {} as never,
+      { env: { OWNER_EMAILS: ['papa@cva.com'] } } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
     expect(service.roleFor('Papa@CVA.com')).toBe('owner');
     expect(service.roleFor('cliente@gmail.com')).toBe('customer');
   });
 });
 
 describe('subidas', () => {
-  const user = { id: 'u-1', email: 'a@b.c', displayName: 'A', role: 'customer' as const };
+  const user = { id: 'u-1', email: 'a@b.c', displayName: 'A', avatarUrl: null, role: 'customer' as const };
 
   it('nadie registra un archivo que subió otra persona', () => {
     expect(() => assertOwnUpload(user, 'uploads/u-1/foto.jpg')).not.toThrow();

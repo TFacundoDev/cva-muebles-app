@@ -199,14 +199,18 @@ export class GalleryService {
       this.products.refs(productIds),
       this.users.findByIds(rows.map((row) => row.userId)),
     ]);
-    return rows.map((row) => ({
-      id: row.id,
-      imageUrl: this.media.url(row.imagePath),
-      caption: row.caption,
-      // Solo el primer nombre: no hace falta mostrar el apellido de un cliente.
-      authorName: (authors.get(row.userId)?.displayName ?? 'Cliente').split(' ')[0],
-      product: row.productId ? (products.get(row.productId) ?? null) : null,
-      createdAt: row.createdAt.toISOString(),
-    }));
+    return rows.map((row) => {
+      const author = authors.get(row.userId);
+      return {
+        id: row.id,
+        imageUrl: this.media.url(row.imagePath),
+        caption: row.caption,
+        // Solo el primer nombre: no hace falta mostrar el apellido de un cliente.
+        authorName: (author?.displayName ?? 'Cliente').split(' ')[0],
+        authorAvatarUrl: author?.avatarUrl ?? null,
+        product: row.productId ? (products.get(row.productId) ?? null) : null,
+        createdAt: row.createdAt.toISOString(),
+      };
+    });
   }
 }

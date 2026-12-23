@@ -39,6 +39,7 @@ const samplePost: GalleryAdminDto = {
   id: 'post-1',
   imageUrl: 'https://cdn.example.com/1.jpg',
   authorName: 'Ana',
+  authorAvatarUrl: null,
   authorEmail: 'ana@example.com',
   caption: '',
   status: 'pending',

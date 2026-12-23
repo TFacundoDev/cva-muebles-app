@@ -1,6 +1,7 @@
 import { formatPrice, type ProductSummaryDto } from '@cva/shared';
 import Image from 'next/image';
 import Link from 'next/link';
+import { FavoriteButton } from '@/shared/favorites/favorite-button';
 import { Icon } from '@/shared/ui/ui';
 
 export function productHref(product: { slug: string; category: { slug: string } }): string {
@@ -28,6 +29,12 @@ export function ProductCard({ product }: { product: ProductSummaryDto }) {
             <Icon name="photo" size={40} className="text-line" />
           </div>
         )}
+        <FavoriteButton
+          productId={product.id}
+          productName={product.name}
+          variant="overlay"
+          className="absolute right-2 top-2 z-10"
+        />
         {product.has3d && (
           <span className="absolute bottom-2 right-2 flex items-center gap-1 rounded-full border border-white/15 bg-ink/85 px-2 py-0.5 text-[10px] font-medium text-[#faf8f5] backdrop-blur sm:px-2.5 sm:text-[11px]">
             <span aria-hidden="true">◈</span> 3D<span className="hidden sm:inline"> · AR</span>

@@ -4,8 +4,16 @@ import type { CategoryDto } from '@cva/shared';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { useOptionalAuth } from '@/shared/auth/auth-context';
+import { useOptionalFavorites } from '@/shared/favorites/favorites-context';
 import { CvaLogo } from './cva-logo';
 import { Icon } from './ui';
+import { UserAvatar } from './user-avatar';
+
+function firstName(displayName: string): string {
+  const first = displayName.trim().split(/\s+/)[0];
+  return first || displayName;
+}
 
 interface Props {
   storeName: string;
@@ -21,6 +29,10 @@ interface Props {
 export function SiteHeader({ storeName, tagline, categories, whatsappLink }: Props) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const auth = useOptionalAuth();
+  const favorites = useOptionalFavorites();
+  const user = auth?.status === 'user' ? auth.me : null;
+  const favCount = favorites?.count ?? 0;
 
   // Al cambiar de página se cierra el menú del celular.
   // biome-ignore lint/correctness/useExhaustiveDependencies: pathname dispara el cierre del menú al navegar
@@ -62,9 +74,25 @@ export function SiteHeader({ storeName, tagline, categories, whatsappLink }: Pro
           ))}
         </nav>
         <div className="hidden items-center gap-4 lg:flex lg:justify-self-end">
-          <Link href="/ingresar" className="text-[14px] font-medium text-[#d6cec5] transition-colors hover:text-white">
-            Ingresar
-          </Link>
+          {user ? (
+            <Link
+              href="/mi-cuenta"
+              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 py-1 pl-1 pr-3 text-[14px] font-medium text-[#faf8f5] transition-colors hover:border-white/30 hover:bg-white/10"
+            >
+              <UserAvatar name={user.displayName} avatarUrl={user.avatarUrl} size="xs" />
+              <span className="max-w-[110px] truncate">{firstName(user.displayName)}</span>
+              {favCount > 0 && (
+                <span className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-[#9e4a28] px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
+                  {favCount}
+                  <span className="sr-only"> favoritos</span>
+                </span>
+              )}
+            </Link>
+          ) : (
+            <Link href="/ingresar" className="text-[14px] font-medium text-[#d6cec5] transition-colors hover:text-white">
+              Ingresar
+            </Link>
+          )}
           {whatsappLink && (
             <a
               href={whatsappLink}
@@ -125,9 +153,21 @@ export function SiteHeader({ storeName, tagline, categories, whatsappLink }: Pro
               onNavigate={() => setOpen(false)}
             />
             <div className="mt-5 flex flex-col gap-2.5">
-              <Link href="/ingresar" className="btn border-white/25 text-[#faf8f5] hover:bg-white/10 hover:text-white">
-                Ingresar
-              </Link>
+              {user ? (
+                <Link href="/mi-cuenta" className="btn border-white/25 text-[#faf8f5] hover:bg-white/10 hover:text-white">
+                  <UserAvatar name={user.displayName} avatarUrl={user.avatarUrl} size="xs" />
+                  <span>Mi cuenta</span>
+                  {favCount > 0 && (
+                    <span className="inline-flex min-w-[20px] items-center justify-center rounded-full bg-[#9e4a28] px-1.5 py-0.5 text-[11px] font-bold leading-none text-white">
+                      {favCount}
+                    </span>
+                  )}
+                </Link>
+              ) : (
+                <Link href="/ingresar" className="btn border-white/25 text-[#faf8f5] hover:bg-white/10 hover:text-white">
+                  Ingresar
+                </Link>
+              )}
               {whatsappLink && (
                 <a href={whatsappLink} target="_blank" rel="noopener noreferrer" className="btn btn-wa">
                   <Icon name="phone" size={18} /> Escribir por WhatsApp

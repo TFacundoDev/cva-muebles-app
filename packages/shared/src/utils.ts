@@ -58,3 +58,15 @@ export function formatBytes(bytes: number | null): string {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
+
+/** Arma el texto para consultar por WhatsApp sobre los muebles guardados en favoritos. */
+export function buildFavoritesWhatsAppText(productNames: string[]): string {
+  const cleaned = productNames.map((name) => name.trim()).filter(Boolean);
+  if (cleaned.length === 0) {
+    return 'Hola, quería consultar por muebles del catálogo.';
+  }
+  if (cleaned.length === 1) {
+    return `Hola, me interesa este mueble que guardé en favoritos: ${cleaned[0]}.`;
+  }
+  return `Hola, me interesan estos muebles que guardé en favoritos:\n${cleaned.map((name) => `- ${name}`).join('\n')}`;
+}

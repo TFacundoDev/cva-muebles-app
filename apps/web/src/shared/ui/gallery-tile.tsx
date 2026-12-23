@@ -1,6 +1,7 @@
 import type { GalleryPostDto } from '@cva/shared';
 import Image from 'next/image';
 import Link from 'next/link';
+import { UserAvatar } from '@/shared/ui/user-avatar';
 
 /**
  * Foto de la galería de clientes. Por defecto el nombre va sobre un degradado
@@ -20,11 +21,14 @@ export function GalleryTile({ post, label, below = false }: { post: GalleryPostD
           className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
         />
       </div>
-      <figcaption className="flex min-w-0 flex-col gap-0.5 px-0.5">
+      <figcaption className="flex min-w-0 flex-col gap-1 px-0.5">
         <b className="truncate text-[13.5px] font-semibold leading-snug text-ink">
           {post.product?.name ?? 'Mueble de CVA'}
         </b>
-        <span className="truncate text-[12px] text-muted">{post.authorName}</span>
+        <span className="flex min-w-0 items-center gap-1.5 text-[12px] text-muted">
+          <UserAvatar size="xs" name={post.authorName} avatarUrl={post.authorAvatarUrl} />
+          <span className="truncate">{post.authorName}</span>
+        </span>
       </figcaption>
     </figure>
   ) : (
@@ -36,8 +40,9 @@ export function GalleryTile({ post, label, below = false }: { post: GalleryPostD
         sizes="(max-width: 768px) 50vw, 25vw"
         className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
       />
-      <figcaption className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-ink/80 via-ink/15 to-transparent px-3 py-2.5 text-[12px] font-medium text-[#faf8f5]">
-        {caption}
+      <figcaption className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-gradient-to-t from-ink/80 via-ink/15 to-transparent px-3 py-2.5 text-[12px] font-medium text-[#faf8f5]">
+        <UserAvatar size="xs" name={post.authorName} avatarUrl={post.authorAvatarUrl} className="ring-white/30" />
+        <span className="truncate">{caption}</span>
       </figcaption>
     </figure>
   );

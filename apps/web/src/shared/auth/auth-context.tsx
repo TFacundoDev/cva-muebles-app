@@ -26,7 +26,8 @@ interface AuthContextValue {
   error: string | null;
   mode: 'supabase' | 'dev';
   api: Api;
-  signInWithGoogle(): Promise<void>;
+  refreshMe(): Promise<void>;
+  signInWithGoogle(redirectTo?: string): Promise<void>;
   /** Solo en modo desarrollo: entra con cualquier email, sin contraseña. */
   signInDev(email: string, name: string): Promise<void>;
   signOut(): Promise<void>;
@@ -55,6 +56,25 @@ async function getToken(): Promise<string | null> {
   return data.session?.access_token ?? null;
 }
 
+function hasSupabaseSessionHint(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const key = window.localStorage.key(i);
+      if (key && /^sb-.+-auth-token$/.test(key)) return true;
+    }
+  } catch {
+    // localStorage puede estar bloqueado en navegación privada.
+  }
+  const { search, hash } = window.location;
+  return (
+    search.includes('code=') ||
+    search.includes('access_token=') ||
+    hash.includes('code=') ||
+    hash.includes('access_token=')
+  );
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthContextValue['status']>('loading');
   const [me, setMe] = useState<MeDto | null>(null);
@@ -80,6 +100,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [api]);
 
   useEffect(() => {
+    if (AUTH_MODE === 'supabase' && !hasSupabaseSessionHint()) {
+      setMe(null);
+      setStatus('guest');
+      return;
+    }
     void refresh();
     if (AUTH_MODE !== 'supabase') return;
     let unsubscribe = () => {};
@@ -102,12 +127,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       error,
       mode: AUTH_MODE,
       api,
-      async signInWithGoogle() {
+      refreshMe: refresh,
+      async signInWithGoogle(redirectTo?: string) {
         const supabase = await getSupabase();
-        // Después del login, Google vuelve a la misma página en la que estaba la persona.
+        // Después del login, Google vuelve a la URL indicada o a la misma página.
         const { error: failure } = await supabase.auth.signInWithOAuth({
           provider: 'google',
-          options: { redirectTo: window.location.href },
+          options: { redirectTo: redirectTo ?? window.location.href },
         });
         if (failure) throw failure;
       },
@@ -137,6 +163,10 @@ export function useAuth(): AuthContextValue {
   const value = useContext(AuthContext);
   if (!value) throw new Error('useAuth se usa dentro de <AuthProvider>');
   return value;
+}
+
+export function useOptionalAuth(): AuthContextValue | null {
+  return useContext(AuthContext);
 }
 
 /** Carga datos de la API en un componente del panel. */

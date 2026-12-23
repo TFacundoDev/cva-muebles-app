@@ -3,6 +3,8 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { getCategories } from '@/modules/catalog/services/catalog.server';
 import { getSettings } from '@/modules/store/services/store.server';
+import { AuthProvider } from '@/shared/auth/auth-context';
+import { FavoritesProvider } from '@/shared/favorites/favorites-context';
 import { CvaLogo } from '@/shared/ui/cva-logo';
 import { SiteHeader } from '@/shared/ui/site-header';
 
@@ -12,7 +14,9 @@ export default async function StoreLayout({ children }: { children: ReactNode })
   const whatsappLink = buildWhatsAppLink(settings.whatsappNumber, 'Hola, quería hacer una consulta.');
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <AuthProvider>
+      <FavoritesProvider>
+        <div className="flex min-h-screen flex-col">
       <a href="#contenido" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:bg-bg focus:px-4 focus:py-2">
         Saltar al contenido
       </a>
@@ -68,6 +72,8 @@ export default async function StoreLayout({ children }: { children: ReactNode })
           </div>
         </div>
       </footer>
-    </div>
+        </div>
+      </FavoritesProvider>
+    </AuthProvider>
   );
 }

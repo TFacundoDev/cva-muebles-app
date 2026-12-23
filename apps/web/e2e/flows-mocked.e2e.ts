@@ -131,6 +131,11 @@ test('Subida de galería (/galeria/subir) muestra login sin sesión y formulario
       return;
     }
 
+    if (url.pathname === '/me/favorites') {
+      await fulfillJson(route, { productIds: [], items: [] });
+      return;
+    }
+
     await fulfillJson(route, { message: `Unhandled mock: ${request.method()} ${url.pathname}` }, 404);
   });
 
