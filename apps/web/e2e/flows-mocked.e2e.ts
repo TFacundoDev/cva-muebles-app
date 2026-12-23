@@ -210,7 +210,7 @@ test('Panel Admin (/admin) con sesión de dueño mockeada y ConfirmDialog accesi
 
   await page.goto('/admin');
   await expect(page.getByRole('heading', { level: 1, name: 'Resumen' })).toBeVisible();
-  await expect(page.getByText('Fotos por revisar')).toBeVisible();
+  await expect(page.getByRole('main').getByText('Fotos por revisar')).toBeVisible();
 
   await page.getByRole('navigation', { name: 'Secciones del panel' }).getByRole('link', { name: 'Productos' }).click();
   await expect(page).toHaveURL(/\/admin\/productos$/);
