@@ -1,8 +1,10 @@
 import { CACHE_TAGS } from '@cva/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { REVALIDATE_SECONDS } from '@/shared/api/server-client';
+import { ApiDownError, REVALIDATE_SECONDS } from '@/shared/api/server-client';
 import { SERVER_API_URL } from '@/shared/config/env';
 import { getGallery } from './gallery.server';
+
+vi.mock('next/server', () => ({ connection: vi.fn().mockResolvedValue(undefined) }));
 
 describe('gallery.server', () => {
   afterEach(() => {
@@ -39,12 +41,12 @@ describe('gallery.server', () => {
     expect(result).toEqual(page);
   });
 
-  it('calls /gallery without query string when filters are empty and returns emptyPage fallback on error', async () => {
+  it('calls /gallery without query string when filters are empty and fails when the API fails', async () => {
     const fetchMock = vi.fn().mockRejectedValue(new Error('API down'));
     vi.stubGlobal('fetch', fetchMock);
     vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    const result = await getGallery();
+    await expect(getGallery()).rejects.toThrow(ApiDownError);
 
     expect(fetchMock).toHaveBeenCalledWith(`${SERVER_API_URL}/gallery`, {
       next: {
@@ -52,6 +54,5 @@ describe('gallery.server', () => {
         tags: [CACHE_TAGS.gallery, CACHE_TAGS.products],
       },
     });
-    expect(result).toEqual({ items: [], total: 0, page: 1, pageSize: 24 });
   });
 });

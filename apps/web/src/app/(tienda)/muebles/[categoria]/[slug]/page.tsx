@@ -16,7 +16,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const product = await getProduct(slug).catch(() => null);
+  const product = await getProduct(slug);
   if (!product) return { title: 'Mueble no encontrado' };
   const description =
     product.description || `${product.name}, en ${product.category.name.toLowerCase()}. Miralo en 3D.`;

@@ -4,6 +4,8 @@ import { ApiDownError, REVALIDATE_SECONDS } from '@/shared/api/server-client';
 import { SERVER_API_URL } from '@/shared/config/env';
 import { getCategories, getFacets, getProduct, getProducts } from './catalog.server';
 
+vi.mock('next/server', () => ({ connection: vi.fn().mockResolvedValue(undefined) }));
+
 function mockJson(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -31,13 +33,11 @@ describe('catalog.server', () => {
       expect(result).toEqual(categories);
     });
 
-    it('returns [] fallback when the API fails', async () => {
+    it('fails instead of returning [] when the API fails', async () => {
       vi.stubGlobal('fetch', vi.fn().mockResolvedValue(mockJson(500, { message: 'Error' })));
       vi.spyOn(console, 'error').mockImplementation(() => {});
 
-      const result = await getCategories();
-
-      expect(result).toEqual([]);
+      await expect(getCategories()).rejects.toThrow(ApiDownError);
     });
   });
 
@@ -66,13 +66,11 @@ describe('catalog.server', () => {
       expect(result).toEqual(page);
     });
 
-    it('returns emptyPage fallback when the API fails', async () => {
+    it('fails instead of returning an empty catalog when the API fails', async () => {
       vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Network down')));
       vi.spyOn(console, 'error').mockImplementation(() => {});
 
-      const result = await getProducts();
-
-      expect(result).toEqual({ items: [], total: 0, page: 1, pageSize: 24 });
+      await expect(getProducts()).rejects.toThrow(ApiDownError);
     });
   });
 
@@ -90,13 +88,11 @@ describe('catalog.server', () => {
       expect(result).toEqual(facets);
     });
 
-    it('returns { woods: [] } fallback when the API fails', async () => {
+    it('fails when the API fails', async () => {
       vi.stubGlobal('fetch', vi.fn().mockResolvedValue(mockJson(503, { message: 'Unavailable' })));
       vi.spyOn(console, 'error').mockImplementation(() => {});
 
-      const result = await getFacets();
-
-      expect(result).toEqual({ woods: [] });
+      await expect(getFacets()).rejects.toThrow(ApiDownError);
     });
   });
 
@@ -124,6 +120,7 @@ describe('catalog.server', () => {
 
     it('throws ApiDownError on 500', async () => {
       vi.stubGlobal('fetch', vi.fn().mockResolvedValue(mockJson(500, { message: 'Server error' })));
+      vi.spyOn(console, 'error').mockImplementation(() => {});
 
       await expect(getProduct('mesa-roble')).rejects.toThrow(ApiDownError);
     });
