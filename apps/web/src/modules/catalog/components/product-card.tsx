@@ -29,12 +29,12 @@ export function ProductCard({ product }: { product: ProductSummaryDto }) {
           </div>
         )}
         {product.has3d && (
-          <span className="absolute bottom-2 right-2 flex items-center gap-1 rounded-full border border-white/15 bg-ink/85 px-2.5 py-0.5 text-[11px] font-medium text-[#faf8f5] backdrop-blur">
-            <span aria-hidden="true">◈</span> 3D · AR
+          <span className="absolute bottom-2 right-2 flex items-center gap-1 rounded-full border border-white/15 bg-ink/85 px-2 py-0.5 text-[10px] font-medium text-[#faf8f5] backdrop-blur sm:px-2.5 sm:text-[11px]">
+            <span aria-hidden="true">◈</span> 3D<span className="hidden sm:inline"> · AR</span>
           </span>
         )}
       </div>
-      <div className="flex flex-col gap-0.5 p-3.5">
+      <div className="flex flex-col gap-0.5 p-2.5 sm:p-3.5">
         <span className="truncate text-[12.5px] text-muted">{product.category.name}</span>
         <span className="truncate font-serif text-[17px] font-bold leading-snug text-ink">{product.name}</span>
         <span className="text-[15px] font-bold tabular-nums text-acc">

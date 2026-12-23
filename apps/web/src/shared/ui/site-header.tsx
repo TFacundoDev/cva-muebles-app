@@ -41,7 +41,7 @@ export function SiteHeader({ storeName, tagline, categories, whatsappLink }: Pro
           <span className="flex min-w-0 flex-col leading-none">
             <span className="truncate font-serif text-[20px] font-bold tracking-tight text-[#faf8f5]">{storeName}</span>
             {tagline && (
-              <span className="mt-1 truncate text-[11px] uppercase tracking-[0.18em] text-[#c9c0b6]">{tagline}</span>
+              <span className="mt-1 hidden truncate text-[11px] uppercase tracking-[0.18em] text-[#c9c0b6] sm:block">{tagline}</span>
             )}
           </span>
         </Link>
