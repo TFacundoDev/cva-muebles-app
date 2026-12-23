@@ -93,7 +93,7 @@ export function HomeView({
       </section>
 
       {categories.length > 0 && (
-        <section className="wrap flex flex-col gap-5 pt-9 md:gap-6 md:pt-11">
+        <section className="wrap flex flex-col gap-5 pt-12 md:gap-6 md:pt-16">
           <SectionTitle
             eyebrow="Categorías"
             title="Elegí por ambiente"
@@ -141,7 +141,7 @@ export function HomeView({
       )}
 
       {highlights.length > 0 && (
-        <section className="wrap flex flex-col gap-5 pt-10 md:gap-6 md:pt-12">
+        <section className="wrap flex flex-col gap-5 pt-12 md:gap-6 md:pt-16">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <SectionTitle
               eyebrow="Selección del taller"
@@ -158,7 +158,7 @@ export function HomeView({
       )}
 
       {galleryPosts.length > 0 && (
-        <section className="wrap flex flex-col gap-5 pt-10 md:gap-6 md:pt-12">
+        <section className="wrap flex flex-col gap-5 pt-12 md:gap-6 md:pt-16">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <SectionTitle
               eyebrow="Comunidad"
@@ -179,7 +179,7 @@ export function HomeView({
       )}
 
       {settings.aboutText && (
-        <section className="wrap pt-10 md:pt-12">
+        <section className="wrap pt-12 md:pt-16">
           <div className="grid gap-6 rounded-2xl bg-ink p-6 text-[#faf8f5] shadow-md md:grid-cols-12 md:items-center md:p-8">
             <div className="flex flex-col gap-3 md:col-span-7">
               <span className="text-[11px] font-semibold uppercase tracking-[.14em] text-[#e08c69]">
