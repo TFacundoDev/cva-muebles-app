@@ -1,11 +1,23 @@
 import { Injectable } from '@nestjs/common';
-import type { MeDto, Role } from '@cva/shared';
+import {
+  type AvatarConfirm,
+  CACHE_TAGS,
+  type MeDto,
+  type ProfileUpdate,
+  type Role,
+  type UploadRequest,
+  type UploadTicketDto,
+} from '@cva/shared';
 import { AppConfig } from '../../config/app-config.js';
 import type { Profile } from '../../generated/prisma/client.js';
+import { FileStorage } from '../../infrastructure/storage/file-storage.port.js';
+import { WebCacheService } from '../../infrastructure/web-cache/web-cache.service.js';
 import type { VerifiedIdentity } from '../auth/token-verifier.port.js';
+import { MediaService } from '../media/media.service.js';
 import { UsersRepository } from './users.repository.js';
 
 const CACHE_MS = 60_000;
+const AVATAR_SIZE = 256;
 
 @Injectable()
 export class UsersService {
@@ -16,6 +28,9 @@ export class UsersService {
   constructor(
     private readonly repository: UsersRepository,
     private readonly config: AppConfig,
+    private readonly storage: FileStorage,
+    private readonly media: MediaService,
+    private readonly webCache: WebCacheService,
   ) {}
 
   /** El rol sale de OWNER_EMAILS: quien figure ahí es dueño; el resto, cliente. */
@@ -38,24 +53,67 @@ export class UsersService {
         role,
       });
     }
-    const profile = toMe(row);
+    const profile = this.toMe(row);
     this.cache.set(identity.id, { profile, expires: Date.now() + CACHE_MS });
     return profile;
+  }
+
+  async updateProfile(user: MeDto, dto: ProfileUpdate): Promise<MeDto> {
+    const row = await this.repository.updateDisplayName(user.id, dto.displayName);
+    this.cache.delete(user.id);
+    this.webCache.revalidate(CACHE_TAGS.gallery);
+    return this.toMe(row);
+  }
+
+  createAvatarUpload(user: MeDto, request: UploadRequest): Promise<UploadTicketDto> {
+    return this.media.createImageUpload(user, request);
+  }
+
+  async confirmAvatar(user: MeDto, dto: AvatarConfirm): Promise<MeDto> {
+    const current = await this.repository.findById(user.id);
+    const safeUserId = user.id.replace(/[^a-zA-Z0-9_-]/g, '');
+    const avatarPath = await this.media.ingestImage(user, dto.key, `avatars/${safeUserId}`, {
+      square: AVATAR_SIZE,
+    });
+    const row = await this.repository.updateAvatarPath(user.id, avatarPath);
+    if (current?.avatarPath) {
+      await this.storage.remove(current.avatarPath).catch(() => undefined);
+    }
+    this.cache.delete(user.id);
+    this.webCache.revalidate(CACHE_TAGS.gallery);
+    return this.toMe(row);
+  }
+
+  async removeAvatar(user: MeDto): Promise<MeDto> {
+    const current = await this.repository.findById(user.id);
+    if (current?.avatarPath) {
+      await this.storage.remove(current.avatarPath).catch(() => undefined);
+    }
+    const row = await this.repository.updateAvatarPath(user.id, null);
+    this.cache.delete(user.id);
+    this.webCache.revalidate(CACHE_TAGS.gallery);
+    return this.toMe(row);
   }
 
   async findByIds(userIds: string[]): Promise<Map<string, MeDto>> {
     const unique = [...new Set(userIds)];
     if (unique.length === 0) return new Map();
     const rows = await this.repository.findByIds(unique);
-    return new Map(rows.map((row) => [row.userId, toMe(row)]));
+    return new Map(rows.map((row) => [row.userId, this.toMe(row)]));
   }
 
   async list(): Promise<(MeDto & { createdAt: string })[]> {
     const rows = await this.repository.list();
-    return rows.map((row) => ({ ...toMe(row), createdAt: row.createdAt.toISOString() }));
+    return rows.map((row) => ({ ...this.toMe(row), createdAt: row.createdAt.toISOString() }));
   }
-}
 
-function toMe(row: Profile): MeDto {
-  return { id: row.userId, email: row.email, displayName: row.displayName, role: row.role };
+  private toMe(row: Profile): MeDto {
+    return {
+      id: row.userId,
+      email: row.email,
+      displayName: row.displayName,
+      avatarUrl: row.avatarPath ? this.storage.publicUrl(row.avatarPath) : null,
+      role: row.role,
+    };
+  }
 }

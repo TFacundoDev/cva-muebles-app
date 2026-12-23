@@ -9,7 +9,7 @@ import {
 import type { MeDto } from '@cva/shared';
 import type { Request } from 'express';
 import { UsersService } from '../users/users.service.js';
-import { TokenVerifier } from './token-verifier.port.js';
+import { TokenVerifier, type VerifiedIdentity } from './token-verifier.port.js';
 
 type RequestWithUser = Request & { user?: MeDto };
 
@@ -27,7 +27,7 @@ export class AuthGuard implements CanActivate {
     const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
     if (!token) throw new UnauthorizedException('Tenés que iniciar sesión');
 
-    let identity;
+    let identity: VerifiedIdentity;
     try {
       identity = await this.verifier.verify(token);
     } catch {

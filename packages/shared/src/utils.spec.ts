@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { buildWhatsAppLink, formatDimensions, formatPrice, slugify } from './utils.js';
-import { galleryCreateSchema, registerModelSchema } from './schemas.js';
+import {
+  buildFavoritesWhatsAppText,
+  buildWhatsAppLink,
+  formatDimensions,
+  formatPrice,
+  slugify,
+} from './utils.js';
+import {
+  avatarConfirmSchema,
+  galleryCreateSchema,
+  profileUpdateSchema,
+  registerModelSchema,
+} from './schemas.js';
 
 describe('slugify', () => {
   it('saca tildes, eñes y símbolos', () => {
@@ -66,5 +77,38 @@ describe('esquemas', () => {
     expect(registerModelSchema.safeParse({ source: 'upload', key: 'uploads/u/a.glb' }).success).toBe(true);
     expect(registerModelSchema.safeParse({ source: 'ai', key: 'uploads/u/a.glb' }).success).toBe(false);
     expect(registerModelSchema.safeParse({ source: 'ai', imageKeys: ['uploads/u/a.jpg'] }).success).toBe(true);
+  });
+  it('profileUpdateSchema valida y recorta displayName', () => {
+    expect(profileUpdateSchema.safeParse({ displayName: '  Ana  ' })).toEqual({
+      success: true,
+      data: { displayName: 'Ana' },
+    });
+    expect(profileUpdateSchema.safeParse({ displayName: ' A ' }).success).toBe(false);
+    expect(profileUpdateSchema.safeParse({ displayName: 'a'.repeat(81) }).success).toBe(false);
+  });
+  it('avatarConfirmSchema exige una clave no vacía', () => {
+    expect(avatarConfirmSchema.safeParse({ key: 'avatars/u1/avatar.jpg' }).success).toBe(true);
+    expect(avatarConfirmSchema.safeParse({ key: '' }).success).toBe(false);
+  });
+});
+
+describe('buildFavoritesWhatsAppText', () => {
+  it('devuelve consulta genérica si la lista está vacía o tiene solo espacios', () => {
+    expect(buildFavoritesWhatsAppText([])).toBe('Hola, quería consultar por muebles del catálogo.');
+    expect(buildFavoritesWhatsAppText(['   ', ''])).toBe(
+      'Hola, quería consultar por muebles del catálogo.',
+    );
+  });
+
+  it('arma mensaje singular cuando hay un solo mueble', () => {
+    expect(buildFavoritesWhatsAppText(['  Sillón Algarrobo  '])).toBe(
+      'Hola, me interesa este mueble que guardé en favoritos: Sillón Algarrobo.',
+    );
+  });
+
+  it('arma lista con viñetas cuando hay varios muebles', () => {
+    expect(buildFavoritesWhatsAppText(['Sillón Algarrobo', ' ', 'Mesa Petiribí'])).toBe(
+      'Hola, me interesan estos muebles que guardé en favoritos:\n- Sillón Algarrobo\n- Mesa Petiribí',
+    );
   });
 });

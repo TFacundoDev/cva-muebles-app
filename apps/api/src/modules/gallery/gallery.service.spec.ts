@@ -30,7 +30,11 @@ function setup(overrides: { published?: boolean; pending?: number } = {}) {
       .mockResolvedValue(new Map([['p1', { id: 'p1', name: 'Sillón', slug: 'sillon', categorySlug: 'living' }]])),
   };
   const users = {
-    findByIds: vi.fn().mockResolvedValue(new Map([['u1', { displayName: 'María Gómez', email: 'm@test' }]])),
+    findByIds: vi
+      .fn()
+      .mockResolvedValue(
+        new Map([['u1', { displayName: 'María Gómez', email: 'm@test', avatarUrl: 'https://cdn.test/avatars/u1/a.webp' }]]),
+      ),
   };
   const webCache = { revalidate: vi.fn() };
   const service = new GalleryService(
@@ -43,7 +47,7 @@ function setup(overrides: { published?: boolean; pending?: number } = {}) {
   return { service, repository, media, webCache };
 }
 
-const user: MeDto = { id: 'u1', email: 'm@test', displayName: 'María Gómez', role: 'customer' };
+const user: MeDto = { id: 'u1', email: 'm@test', displayName: 'María Gómez', avatarUrl: null, role: 'customer' };
 const input = { key: 'uploads/u1/foto.jpg', productId: 'p1', caption: '', consent: true as const };
 
 describe('GalleryService', () => {
@@ -52,6 +56,7 @@ describe('GalleryService', () => {
     const post = await service.create(user, input);
     expect(post.status).toBe('pending');
     expect(post.authorName).toBe('María');
+    expect(post.authorAvatarUrl).toBe('https://cdn.test/avatars/u1/a.webp');
     expect(post.imageUrl).toBe('https://cdn.test/gallery/a.webp');
     // Todavía no hay nada público que regenerar.
     expect(webCache.revalidate).not.toHaveBeenCalled();

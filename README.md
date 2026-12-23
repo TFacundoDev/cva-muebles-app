@@ -16,7 +16,7 @@ Hace falta Node 22.12 o más nuevo, pnpm 10 y Docker (solo para la base de datos
 pnpm bootstrap                                # instala, compila el paquete compartido y genera el cliente de Prisma
 cp apps/api/.env.example apps/api/.env
 cp apps/web/.env.example apps/web/.env.local
-docker compose up -d db                      # PostgreSQL en el puerto 5432
+docker compose up -d db                      # PostgreSQL en el puerto 5433
 pnpm db:migrate                              # crea las tablas
 pnpm db:seed                                 # 4 categorías, 10 muebles y 4 fotos de galería de ejemplo
 pnpm dev                                     # web en http://localhost:3000 y API en http://localhost:3001
@@ -29,6 +29,21 @@ Así como viene, corre en **modo desarrollo**: el login no pide contraseña y lo
 | La tienda | http://localhost:3000 | — |
 | El panel del dueño | http://localhost:3000/admin | `dueno@cva.test` (el que figura en `OWNER_EMAILS`) |
 | Subir una foto como cliente | http://localhost:3000/galeria/subir | cualquier otro |
+
+### Modos con Docker
+
+El `docker-compose.yml` usa `name: cva-muebles-next` para aislar contenedores, red y volúmenes respecto de cualquier otro proyecto en Docker Desktop.
+
+| Modo | Comando | Qué levanta |
+|---|---|---|
+| Solo BDD (desarrollo diario) | `docker compose up -d db` + `pnpm dev` | PostgreSQL en Docker; API y web en tu máquina |
+| BDD + API en Docker | `docker compose --profile api up --build` | PostgreSQL y API en Docker (la web corre con `pnpm dev`) |
+| Todo el stack en Docker | `docker compose --profile full up --build` | PostgreSQL, API y web dentro de Docker |
+
+Si alguno de los puertos por defecto (`5433`, `3001`, `3000`) choca con otro contenedor, podés cambiarlos con variables de entorno:
+
+- **PowerShell:** `$env:CVA_DB_PORT=5434; $env:CVA_API_PORT=3002; $env:CVA_WEB_PORT=3003; docker compose --profile full up --build`
+- **Bash / zsh:** `CVA_DB_PORT=5434 CVA_API_PORT=3002 CVA_WEB_PORT=3003 docker compose --profile full up --build`
 
 ## Comandos
 

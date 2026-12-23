@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { AdminShell } from '@/components/admin/admin-shell';
-import { AuthProvider } from '@/lib/auth';
+import { AdminShell } from '@/modules/admin/components/admin-shell';
+import { AuthProvider } from '@/shared/auth/auth-context';
 
 export const metadata: Metadata = {
   title: { default: 'Panel', template: '%s · Panel CVA' },

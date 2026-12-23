@@ -104,7 +104,12 @@ export class MediaService {
    * Paso 2: valida el archivo ya subido, lo convierte a WebP (pesa mucho menos)
    * y lo deja en su carpeta definitiva. Devuelve la clave final.
    */
-  async ingestImage(user: MeDto, tempKey: string, destination: string, maxSide = 1600): Promise<string> {
+  async ingestImage(
+    user: MeDto,
+    tempKey: string,
+    destination: string,
+    options: number | { maxSide?: number; square?: number } = 1600,
+  ): Promise<string> {
     assertOwnUpload(user, tempKey);
     const info = await this.storage.stat(tempKey);
     if (!info) throw new BadRequestException('No encontramos la foto subida. Probá de nuevo');
@@ -114,11 +119,15 @@ export class MediaService {
     }
 
     const original = await this.storage.read(tempKey);
+    const square = typeof options === 'object' ? options.square : undefined;
+    const maxSide = typeof options === 'number' ? options : (options.maxSide ?? 1600);
     let webp: Buffer;
     try {
-      webp = await sharp(original)
-        .rotate() // respeta la orientación con la que se sacó la foto
-        .resize({ width: maxSide, height: maxSide, fit: 'inside', withoutEnlargement: true })
+      const pipeline = sharp(original).rotate(); // respeta la orientación con la que se sacó la foto
+      webp = await (square
+        ? pipeline.resize(square, square, { fit: 'cover', position: 'centre' })
+        : pipeline.resize({ width: maxSide, height: maxSide, fit: 'inside', withoutEnlargement: true })
+      )
         .webp({ quality: 82 })
         .toBuffer();
     } catch {

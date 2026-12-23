@@ -104,6 +104,7 @@ export interface GalleryPostDto {
   imageUrl: string;
   caption: string;
   authorName: string;
+  authorAvatarUrl: string | null;
   product: GalleryProductRef | null;
   createdAt: string;
 }
@@ -131,7 +132,13 @@ export interface MeDto {
   id: string;
   email: string;
   displayName: string;
+  avatarUrl: string | null;
   role: Role;
+}
+
+export interface FavoritesListDto {
+  productIds: string[];
+  items: ProductSummaryDto[];
 }
 
 export interface UserAdminDto extends MeDto {

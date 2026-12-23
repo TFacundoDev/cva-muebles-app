@@ -1,8 +1,12 @@
 import { buildWhatsAppLink } from '@cva/shared';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { SiteHeader } from '@/components/site-header';
-import { getCategories, getSettings } from '@/lib/api';
+import { getCategories } from '@/modules/catalog/services/catalog.server';
+import { getSettings } from '@/modules/store/services/store.server';
+import { AuthProvider } from '@/shared/auth/auth-context';
+import { FavoritesProvider } from '@/shared/favorites/favorites-context';
+import { CvaLogo } from '@/shared/ui/cva-logo';
+import { SiteHeader } from '@/shared/ui/site-header';
 
 /** Marco de la tienda pública: encabezado y pie con los datos del local. */
 export default async function StoreLayout({ children }: { children: ReactNode }) {
@@ -10,7 +14,9 @@ export default async function StoreLayout({ children }: { children: ReactNode })
   const whatsappLink = buildWhatsAppLink(settings.whatsappNumber, 'Hola, quería hacer una consulta.');
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <AuthProvider>
+      <FavoritesProvider>
+        <div className="flex min-h-screen flex-col">
       <a href="#contenido" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:bg-bg focus:px-4 focus:py-2">
         Saltar al contenido
       </a>
@@ -23,10 +29,13 @@ export default async function StoreLayout({ children }: { children: ReactNode })
       <main id="contenido" className="flex-1">
         {children}
       </main>
-      <footer className="mt-16 bg-ink text-footer md:mt-20">
-        <div className="wrap grid gap-8 py-12 text-[14px] sm:grid-cols-2 lg:grid-cols-3">
+      <footer className="mt-16 bg-[#181412] text-footer md:mt-20">
+        <div className="wrap grid gap-8 py-9 text-[14px] sm:grid-cols-2 lg:grid-cols-3 md:py-10">
           <div className="flex flex-col gap-2.5">
-            <span className="font-serif text-[24px] font-bold text-white">{settings.storeName}</span>
+            <div className="flex items-center gap-2.5">
+              <CvaLogo size="sm" />
+              <span className="font-serif text-[22px] font-bold text-white">{settings.storeName}</span>
+            </div>
             <span className="max-w-[320px] leading-relaxed">
               Muebles de madera hechos a mano. Miralos en 3D y probalos en tu casa antes de consultar.
             </span>
@@ -63,6 +72,8 @@ export default async function StoreLayout({ children }: { children: ReactNode })
           </div>
         </div>
       </footer>
-    </div>
+        </div>
+      </FavoritesProvider>
+    </AuthProvider>
   );
 }

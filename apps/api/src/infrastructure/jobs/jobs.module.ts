@@ -1,8 +1,9 @@
 import { promisify } from 'node:util';
 import { gzip } from 'node:zlib';
-import { Controller, Get, HttpCode, Injectable, Logger, Module, Post, UseGuards } from '@nestjs/common';
+import { Controller, Get, HttpCode, HttpStatus, Injectable, Logger, Module, Post, Res, UseGuards } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { SkipThrottle } from '@nestjs/throttler';
+import type { Response } from 'express';
 import { AppConfig } from '../../config/app-config.js';
 import { AuthGuard, OwnerGuard } from '../../modules/auth/auth.guard.js';
 import { PrismaService } from '../database/prisma.service.js';
@@ -99,14 +100,17 @@ export class OpsController {
   /** Para los health checks de Fly, Render y el monitor de caídas. */
   @Get('health')
   @SkipThrottle()
-  async health(): Promise<{ status: 'ok'; database: boolean }> {
+  async health(
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<{ status: 'ok' | 'degraded'; database: boolean }> {
     let database = true;
     try {
       await this.prisma.$queryRaw`SELECT 1`;
     } catch {
       database = false;
     }
-    return { status: 'ok', database };
+    res.status(database ? HttpStatus.OK : HttpStatus.SERVICE_UNAVAILABLE);
+    return { status: database ? 'ok' : 'degraded', database };
   }
 
   /** Backup manual desde el panel. */

@@ -10,6 +10,7 @@ import { StorageModule } from './infrastructure/storage/storage.module.js';
 import { WebCacheModule } from './infrastructure/web-cache/web-cache.service.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CategoriesModule } from './modules/categories/categories.module.js';
+import { FavoritesModule } from './modules/favorites/favorites.module.js';
 import { GalleryModule } from './modules/gallery/gallery.module.js';
 import { MediaModule } from './modules/media/media.module.js';
 import { Models3dModule } from './modules/models3d/models3d.module.js';
@@ -47,6 +48,7 @@ import { UsersModule } from './modules/users/users.module.js';
     MediaModule,
     Models3dModule,
     ProductsModule,
+    FavoritesModule,
     GalleryModule,
     JobsModule,
   ],

@@ -3,7 +3,7 @@ import '@fontsource-variable/inter';
 import './globals.css';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
-import { SITE_URL } from '@/lib/env';
+import { SITE_URL } from '@/shared/config/env';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

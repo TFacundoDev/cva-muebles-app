@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
-import { getCategories, getProducts } from '@/lib/api';
-import { SITE_URL } from '@/lib/env';
+import { getCategories, getProducts } from '@/modules/catalog/services/catalog.server';
+import { SITE_URL } from '@/shared/config/env';
 
 /** Lista de páginas para los buscadores: inicio, catálogo, categorías y fichas. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -9,6 +9,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: SITE_URL, priority: 1 },
     { url: `${SITE_URL}/muebles`, priority: 0.9 },
     { url: `${SITE_URL}/galeria`, priority: 0.6 },
+    { url: `${SITE_URL}/contacto`, changeFrequency: 'monthly', priority: 0.6 },
     ...categories.map((category) => ({ url: `${SITE_URL}/muebles/${category.slug}`, priority: 0.7 })),
     ...products.items.map((product) => ({
       url: `${SITE_URL}/muebles/${product.category.slug}/${product.slug}`,

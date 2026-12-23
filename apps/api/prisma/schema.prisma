@@ -80,6 +80,7 @@ model Product {
   images       ProductImage[]
   model3d      Model3d?
   galleryPosts GalleryPost[]
+  favorites    Favorite[]
 
   @@index([categoryId])
   @@index([status])
@@ -129,9 +130,11 @@ model Profile {
   userId       String        @id @map("user_id")
   email        String
   displayName  String        @map("display_name")
+  avatarPath   String?       @map("avatar_path")
   role         Role          @default(customer)
   createdAt    DateTime      @default(now()) @map("created_at")
   galleryPosts GalleryPost[]
+  favorites    Favorite[]
 
   @@map("profiles")
 }
@@ -161,4 +164,17 @@ model Setting {
   value String
 
   @@map("settings")
+}
+
+// Módulo favorites
+model Favorite {
+  userId    String   @map("user_id")
+  user      Profile  @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  productId String   @map("product_id")
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@id([userId, productId])
+  @@index([userId, createdAt])
+  @@map("favorites")
 }
