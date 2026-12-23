@@ -1,7 +1,11 @@
 import { CACHE_TAGS } from '@cva/shared';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { connection } from 'next/server';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SERVER_API_URL } from '@/shared/config/env';
-import { ApiDownError, emptyPage, REVALIDATE_SECONDS, read, readOr, toQuery } from './server-client';
+import { ApiDownError, orWhenDown, REVALIDATE_SECONDS, read, readExisting, toQuery } from './server-client';
+
+// Como en una visita común: connection() no frena nada.
+vi.mock('next/server', () => ({ connection: vi.fn().mockResolvedValue(undefined) }));
 
 function mockResponse(status: number, body: unknown): Response {
   return new Response(body === undefined ? null : JSON.stringify(body), {
@@ -11,8 +15,13 @@ function mockResponse(status: number, body: unknown): Response {
 }
 
 describe('server-client', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.mocked(connection).mockReset().mockResolvedValue(undefined);
     vi.unstubAllGlobals();
   });
 
@@ -73,40 +82,46 @@ describe('server-client', () => {
     });
   });
 
-  describe('readOr', () => {
-    it('returns data on 200', async () => {
-      const data = [{ id: '1', name: 'Sillas' }];
-      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(mockResponse(200, data)));
+  describe('readExisting', () => {
+    it('returns data on 200, including a genuinely empty list', async () => {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(mockResponse(200, [])));
 
-      const result = await readOr('/categories', [CACHE_TAGS.categories], []);
-
-      expect(result).toEqual(data);
+      expect(await readExisting('/categories', [CACHE_TAGS.categories])).toEqual([]);
+      expect(connection).not.toHaveBeenCalled();
     });
 
-    it('returns fallback on 404 without throwing', async () => {
-      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(mockResponse(404, { message: 'Not found' })));
-      const fallback = [{ id: 'fallback' }];
+    it.each([
+      ['network failure', () => Promise.reject(new TypeError('fetch failed'))],
+      ['500', () => Promise.resolve(mockResponse(500, {}))],
+      ['404', () => Promise.resolve(mockResponse(404, {}))],
+    ])('never turns a failure into an empty list (%s)', async (_name, respond) => {
+      vi.stubGlobal('fetch', vi.fn(respond));
 
-      const result = await readOr('/categories', [CACHE_TAGS.categories], fallback);
-
-      expect(result).toEqual(fallback);
+      await expect(readExisting('/products', [CACHE_TAGS.products])).rejects.toThrow(ApiDownError);
     });
 
-    it('returns fallback and logs error on network failure without throwing', async () => {
-      vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('ECONNREFUSED')));
-      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      const fallback = emptyPage();
+    it('stops static generation before failing, so Next keeps the last good page', async () => {
+      const staticBailout = new Error('DYNAMIC_SERVER_USAGE');
+      vi.mocked(connection).mockRejectedValue(staticBailout);
+      vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('fetch failed')));
 
-      const result = await readOr('/products', [CACHE_TAGS.products], fallback);
-
-      expect(result).toEqual(fallback);
-      expect(errorSpy).toHaveBeenCalledTimes(1);
+      await expect(readExisting('/products', [CACHE_TAGS.products])).rejects.toBe(staticBailout);
     });
   });
 
-  describe('emptyPage', () => {
-    it('returns standard empty paginated structure', () => {
-      expect(emptyPage()).toEqual({ items: [], total: 0, page: 1, pageSize: 24 });
+  describe('orWhenDown', () => {
+    it('returns the data when the read works', async () => {
+      expect(await orWhenDown(Promise.resolve(['a']), [])).toEqual(['a']);
+    });
+
+    it('returns the fallback when the API is down', async () => {
+      expect(await orWhenDown(Promise.reject(new ApiDownError('caída')), ['x'])).toEqual(['x']);
+    });
+
+    it('lets Next internal errors through, so a degraded page is never cached', async () => {
+      const staticBailout = new Error('DYNAMIC_SERVER_USAGE');
+
+      await expect(orWhenDown(Promise.reject(staticBailout), ['x'])).rejects.toBe(staticBailout);
     });
   });
 });

@@ -1,8 +1,9 @@
-import { buildWhatsAppLink } from '@cva/shared';
+import { buildWhatsAppLink, DEFAULT_SETTINGS } from '@cva/shared';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { getCategories } from '@/modules/catalog/services/catalog.server';
 import { getSettings } from '@/modules/store/services/store.server';
+import { orWhenDown } from '@/shared/api/server-client';
 import { AuthProvider } from '@/shared/auth/auth-context';
 import { FavoritesProvider } from '@/shared/favorites/favorites-context';
 import { CvaLogo } from '@/shared/ui/cva-logo';
@@ -10,7 +11,11 @@ import { SiteHeader } from '@/shared/ui/site-header';
 
 /** Marco de la tienda pública: encabezado y pie con los datos del local. */
 export default async function StoreLayout({ children }: { children: ReactNode }) {
-  const [settings, categories] = await Promise.all([getSettings(), getCategories()]);
+  // El marco no puede tirar abajo todo el sitio: sin API ni copia guardada, sale con lo básico.
+  const [settings, categories] = await Promise.all([
+    orWhenDown(getSettings(), DEFAULT_SETTINGS),
+    orWhenDown(getCategories(), []),
+  ]);
   const whatsappLink = buildWhatsAppLink(settings.whatsappNumber, 'Hola, quería hacer una consulta.');
 
   return (

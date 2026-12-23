@@ -1,18 +1,10 @@
 import type { NextConfig } from 'next';
+import { buildImagesConfig } from './src/shared/config/images';
 
 const nextConfig: NextConfig = {
   // El paquete compartido se compila aparte (packages/shared/dist).
   transpilePackages: ['@cva/shared'],
-  images: {
-    unoptimized: process.env.NODE_ENV === 'development',
-    dangerouslyAllowLocalIP: true,
-    remotePatterns: [
-      { protocol: 'http', hostname: 'localhost' },
-      { protocol: 'http', hostname: '127.0.0.1' },
-      { protocol: 'http', hostname: 'api' },
-      { protocol: 'https', hostname: '**' },
-    ],
-  },
+  images: buildImagesConfig(process.env),
   async headers() {
     return [
       {

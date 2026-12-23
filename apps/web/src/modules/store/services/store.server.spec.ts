@@ -1,8 +1,10 @@
 import { CACHE_TAGS, DEFAULT_SETTINGS } from '@cva/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { REVALIDATE_SECONDS } from '@/shared/api/server-client';
+import { ApiDownError, REVALIDATE_SECONDS } from '@/shared/api/server-client';
 import { SERVER_API_URL } from '@/shared/config/env';
 import { getSettings } from './store.server';
+
+vi.mock('next/server', () => ({ connection: vi.fn().mockResolvedValue(undefined) }));
 
 describe('store.server', () => {
   afterEach(() => {
@@ -32,12 +34,10 @@ describe('store.server', () => {
     expect(result).toEqual(customSettings);
   });
 
-  it('returns DEFAULT_SETTINGS when the API fails', async () => {
+  it('fails instead of returning made-up settings when the API fails', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('API down')));
     vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    const result = await getSettings();
-
-    expect(result).toEqual(DEFAULT_SETTINGS);
+    await expect(getSettings()).rejects.toThrow(ApiDownError);
   });
 });

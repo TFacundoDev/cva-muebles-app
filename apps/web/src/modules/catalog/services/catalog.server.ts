@@ -6,10 +6,12 @@ import {
   type ProductFacetsDto,
   type ProductSummaryDto,
 } from '@cva/shared';
-import { emptyPage, read, readOr, toQuery } from '@/shared/api/server-client';
+import { read, readExisting, toQuery } from '@/shared/api/server-client';
+
+// Si la API está caída y no hay nada guardado, todas estas lecturas lanzan el error.
 
 export function getCategories(): Promise<CategoryDto[]> {
-  return readOr('/categories', [CACHE_TAGS.categories], []);
+  return readExisting('/categories', [CACHE_TAGS.categories]);
 }
 
 export interface ProductFilters {
@@ -23,14 +25,14 @@ export interface ProductFilters {
 }
 
 export function getProducts(filters: ProductFilters = {}): Promise<Paginated<ProductSummaryDto>> {
-  return readOr(`/products${toQuery({ ...filters })}`, [CACHE_TAGS.products], emptyPage());
+  return readExisting(`/products${toQuery({ ...filters })}`, [CACHE_TAGS.products]);
 }
 
 export function getFacets(): Promise<ProductFacetsDto> {
-  return readOr('/products/facets', [CACHE_TAGS.products], { woods: [] });
+  return readExisting('/products/facets', [CACHE_TAGS.products]);
 }
 
-/** Devuelve null si el mueble no existe. Si la API está caída, lanza el error. */
+/** Devuelve null si el mueble no existe. */
 export function getProduct(slug: string): Promise<ProductDetailDto | null> {
   return read(`/products/${encodeURIComponent(slug)}`, [CACHE_TAGS.products]);
 }
