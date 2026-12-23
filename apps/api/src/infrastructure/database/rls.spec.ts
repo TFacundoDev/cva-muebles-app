@@ -52,6 +52,10 @@ describe('RLS en las migraciones', () => {
     expect(missing, 'Agregá ALTER TABLE "..." ENABLE ROW LEVEL SECURITY en la migración').toEqual([]);
   });
 
+  it('también protege el historial de migraciones de Prisma, que no figura en el schema', () => {
+    expect(protectedTables(migrations).has('_prisma_migrations')).toBe(true);
+  });
+
   it('ninguna migración usa FORCE: dejaría a la API sin ver sus propios datos', () => {
     for (const sql of migrations) {
       expect(withoutComments(sql)).not.toMatch(/(?<!NO\s+)FORCE\s+ROW\s+LEVEL\s+SECURITY/i);

@@ -34,3 +34,9 @@ ALTER TABLE "settings" ENABLE ROW LEVEL SECURITY;
 
 -- EnableRLS
 ALTER TABLE "favorites" ENABLE ROW LEVEL SECURITY;
+
+-- El historial de migraciones de Prisma también está en "public". Sin RLS, desde
+-- la Data API se podría borrar, y el próximo despliegue fallaría al migrar.
+-- IF EXISTS: no existe en la base temporal que usa "prisma migrate dev".
+-- EnableRLS
+ALTER TABLE IF EXISTS "_prisma_migrations" ENABLE ROW LEVEL SECURITY;
