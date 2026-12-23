@@ -18,7 +18,7 @@ interface Props {
  * Encabezado compacto de la tienda en carbón. En escritorio: logo, navegación y acciones en una fila.
  * En el celular quedan el logo, WhatsApp y un botón que despliega el menú.
  */
-export function SiteHeader({ storeName, categories, whatsappLink }: Props) {
+export function SiteHeader({ storeName, tagline, categories, whatsappLink }: Props) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -38,8 +38,15 @@ export function SiteHeader({ storeName, categories, whatsappLink }: Props) {
       <div className="wrap flex h-14 min-h-[56px] items-center justify-between gap-4">
         <Link href="/" className="flex min-w-0 items-center gap-2.5">
           <CvaLogo />
-          <span className="truncate font-serif text-[18px] font-bold tracking-tight text-[#faf8f5]">
-            {storeName}
+          <span className="flex min-w-0 flex-col leading-none">
+            <span className="truncate font-serif text-[18px] font-bold tracking-tight text-[#faf8f5]">
+              {storeName}
+            </span>
+            {tagline && (
+              <span className="mt-1 truncate text-[10px] uppercase tracking-[0.18em] text-[#c9c0b6]">
+                {tagline}
+              </span>
+            )}
           </span>
         </Link>
 
