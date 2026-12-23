@@ -11,11 +11,27 @@ import { HeroCarousel } from '@/modules/catalog/components/hero-carousel';
 import { ProductGrid } from '@/modules/catalog/components/product-card';
 import { GalleryTile } from '@/shared/ui/gallery-tile';
 import { Icon, type IconName, SectionTitle } from '@/shared/ui/ui';
+import { StoreMarquee } from '../components/store-marquee';
 
-const BENEFITS: { icon: IconName; title: string; text: string }[] = [
-  { icon: 'cube', title: 'Modelo 3D de cada mueble', text: 'Rotalo y mirá cada detalle desde todos los ángulos.' },
-  { icon: 'home', title: 'Probalo en tu casa', text: 'Con la cámara del celular, a tamaño real.' },
-  { icon: 'leaf', title: 'Madera maciza', text: 'Trabajada a mano en nuestro taller.' },
+const BENEFITS: { icon: IconName; tone: 'acc' | 'ink'; title: string; text: string }[] = [
+  {
+    icon: 'cube',
+    tone: 'acc',
+    title: 'Modelo 3D de cada mueble',
+    text: 'Rotalo y mirá cada detalle desde todos los ángulos.',
+  },
+  {
+    icon: 'home',
+    tone: 'ink',
+    title: 'Probalo en tu casa',
+    text: 'Con la cámara del celular, a tamaño real.',
+  },
+  {
+    icon: 'leaf',
+    tone: 'acc',
+    title: 'Madera maciza',
+    text: 'Trabajada a mano en nuestro taller.',
+  },
 ];
 
 export function HomeView({
@@ -52,12 +68,12 @@ export function HomeView({
         {hero.length > 0 ? (
           <HeroCarousel products={hero} tagline={settings.tagline} />
         ) : (
-          <div className="wrap flex flex-col gap-5 py-16">
+          <div className="wrap flex flex-col gap-4 py-10 md:py-14">
             <span className="eyebrow">{settings.tagline || 'Carpintería artesanal'}</span>
-            <h1 className="max-w-[720px] text-[36px] leading-[1.05] md:text-[56px]">
+            <h1 className="max-w-[700px] text-[32px] leading-[1.08] md:text-[48px]">
               Muebles de madera que podés ver en tu casa antes de elegir
             </h1>
-            <div>
+            <div className="pt-1">
               <Link href="/muebles" className="btn btn-primary">
                 Ver el catálogo
               </Link>
@@ -66,14 +82,22 @@ export function HomeView({
         )}
       </section>
 
+      <StoreMarquee />
+
       <section className="border-b border-line bg-white">
-        <ul className="wrap grid gap-5 py-7 md:grid-cols-3 md:gap-6">
+        <ul className="wrap grid gap-3 py-5 md:grid-cols-3 md:gap-4 md:py-6">
           {BENEFITS.map((benefit) => (
-            <li key={benefit.title} className="flex items-start gap-3.5">
-              <Icon name={benefit.icon} size={28} className="text-acc" />
-              <div className="flex flex-col gap-1">
-                <b className="font-semibold">{benefit.title}</b>
-                <span className="text-[14px] text-muted">{benefit.text}</span>
+            <li key={benefit.title} className="flex items-center gap-3 rounded-xl border border-line/70 bg-bg p-3.5">
+              <span
+                className={`flex h-9 w-9 flex-none items-center justify-center rounded-lg text-white ${
+                  benefit.tone === 'acc' ? 'bg-acc' : 'bg-ink'
+                }`}
+              >
+                <Icon name={benefit.icon} size={19} />
+              </span>
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <b className="text-[13.5px] font-semibold leading-snug text-ink">{benefit.title}</b>
+                <span className="text-[12px] leading-snug text-muted">{benefit.text}</span>
               </div>
             </li>
           ))}
@@ -81,9 +105,14 @@ export function HomeView({
       </section>
 
       {categories.length > 0 && (
-        <section className="wrap flex flex-col gap-7 pt-12 md:gap-8 md:pt-16">
-          <SectionTitle title="Elegí por ambiente" subtitle="Empezá por el lugar de la casa que querés armar." />
-          <div className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-4">
+        <section className="wrap flex flex-col gap-5 pt-9 md:gap-6 md:pt-11">
+          <SectionTitle
+            eyebrow="Categorías"
+            title="Elegí por ambiente"
+            subtitle="Empezá por el lugar de la casa que querés armar."
+            size="sm"
+          />
+          <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
             {categories.map((category) => {
               const cover = categoryCover(category.slug);
               const count = categoryCount(category.slug);
@@ -91,27 +120,31 @@ export function HomeView({
                 <Link
                   key={category.id}
                   href={`/muebles/${category.slug}`}
-                  className="group flex flex-col items-start gap-2 rounded-2xl bg-tint p-4 transition-colors hover:bg-line md:gap-3 md:p-6"
+                  className="group relative aspect-[4/3] overflow-hidden rounded-xl border border-line bg-tint"
                 >
-                  <span className="relative flex h-[110px] w-full items-center justify-center md:h-[150px]">
-                    {cover ? (
-                      <Image
-                        src={cover}
-                        alt=""
-                        fill
-                        sizes="(max-width: 768px) 45vw, (max-width: 1024px) 42vw, 22vw"
-                        className="object-contain transition-transform duration-300 group-hover:scale-[1.04]"
-                      />
-                    ) : (
-                      <Icon name="cube" size={40} className="text-muted" />
-                    )}
-                  </span>
-                  <span className="font-serif text-[20px] font-semibold md:text-[24px]">{category.name}</span>
-                  {complete && (
-                    <span className="text-[13px] text-muted md:text-[14px]">
-                      {count === 1 ? '1 mueble' : `${count} muebles`}
-                    </span>
+                  {cover ? (
+                    <Image
+                      src={cover}
+                      alt=""
+                      fill
+                      sizes="(max-width: 768px) 50vw, (max-width: 1024px) 50vw, 25vw"
+                      className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center">
+                      <Icon name="cube" size={38} className="text-muted" />
+                    </div>
                   )}
+                  <div className="absolute inset-x-0 bottom-0 flex flex-col gap-0.5 bg-gradient-to-t from-ink/80 via-ink/15 to-transparent px-3.5 pb-3 pt-10 text-[#faf8f5]">
+                    <span className="font-serif text-[18px] font-semibold leading-tight md:text-[20px]">
+                      {category.name}
+                    </span>
+                    {complete && (
+                      <span className="text-[12px] text-[#e7e0d7]">
+                        {count === 1 ? '1 mueble' : `${count} muebles`}
+                      </span>
+                    )}
+                  </div>
                 </Link>
               );
             })}
@@ -120,13 +153,15 @@ export function HomeView({
       )}
 
       {highlights.length > 0 && (
-        <section className="wrap flex flex-col gap-7 pt-12 md:gap-8 md:pt-16">
-          <div className="flex flex-wrap items-end justify-between gap-4">
+        <section className="wrap flex flex-col gap-5 pt-10 md:gap-6 md:pt-12">
+          <div className="flex flex-wrap items-end justify-between gap-3">
             <SectionTitle
+              eyebrow="Selección del taller"
               title={featured.length > 0 ? 'Destacados' : 'Lo nuevo en el taller'}
               subtitle={featured.length > 0 ? 'Los que más nos piden.' : 'Recién salidos del taller.'}
+              size="sm"
             />
-            <Link href="/muebles" className="btn btn-outline">
+            <Link href="/muebles" className="btn btn-outline !px-4 !py-2 !text-[13px]">
               Ver todo
             </Link>
           </div>
@@ -135,14 +170,19 @@ export function HomeView({
       )}
 
       {galleryPosts.length > 0 && (
-        <section className="wrap flex flex-col gap-7 pt-12 md:gap-8 md:pt-16">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <SectionTitle title="Así quedaron en sus casas" subtitle="Fotos reales que mandan nuestros clientes." />
-            <Link href="/galeria" className="btn btn-outline">
+        <section className="wrap flex flex-col gap-5 pt-10 md:gap-6 md:pt-12">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <SectionTitle
+              eyebrow="Comunidad"
+              title="Así quedaron en sus casas"
+              subtitle="Fotos reales que mandan nuestros clientes."
+              size="sm"
+            />
+            <Link href="/galeria" className="btn btn-outline !px-4 !py-2 !text-[13px]">
               Ver toda la galería
             </Link>
           </div>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
             {galleryPosts.map((post) => (
               <GalleryTile key={post.id} post={post} label={post.authorName} />
             ))}
@@ -151,66 +191,98 @@ export function HomeView({
       )}
 
       {settings.aboutText && (
-        <section className="wrap pt-12 md:pt-16">
-          <div className="card flex flex-col gap-4 p-6 md:p-10">
-            <SectionTitle title={settings.aboutTitle || 'El taller'} />
-            {settings.aboutText.split(/\n{2,}/).map((paragraph) => (
-              <p key={paragraph.slice(0, 24)} className="max-w-[760px] text-muted">
-                {paragraph}
-              </p>
-            ))}
+        <section className="wrap pt-10 md:pt-12">
+          <div className="grid gap-6 rounded-2xl bg-ink p-6 text-[#faf8f5] shadow-md md:grid-cols-12 md:items-center md:p-8">
+            <div className="flex flex-col gap-3 md:col-span-7">
+              <span className="text-[11px] font-semibold uppercase tracking-[.14em] text-[#e08c69]">
+                Sobre nosotros
+              </span>
+              <h2 className="font-serif text-[26px] leading-tight text-white md:text-[32px]">
+                {settings.aboutTitle || 'El taller'}
+              </h2>
+              <div className="flex flex-col gap-2.5 text-[14.5px] leading-relaxed text-[#d8cfc5]">
+                {settings.aboutText.split(/\n{2,}/).map((paragraph) => (
+                  <p key={paragraph.slice(0, 24)}>{paragraph}</p>
+                ))}
+              </div>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 md:col-span-5 md:grid-cols-1">
+              <div className="rounded-xl border border-white/10 bg-white/5 p-3.5">
+                <b className="font-serif text-[20px] font-semibold text-white">100%</b>
+                <p className="text-[13px] text-[#d8cfc5]">Madera maciza</p>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-white/5 p-3.5">
+                <b className="font-serif text-[20px] font-semibold text-white">3D + AR</b>
+                <p className="text-[13px] text-[#d8cfc5]">Escala real</p>
+              </div>
+            </div>
           </div>
         </section>
       )}
 
       {/* Última sección: llega hasta el pie, por eso compensa el margen de arriba del footer. */}
-      <section id="contacto" className="-mb-16 mt-12 scroll-mt-4 bg-tint md:-mb-20 md:mt-16">
-        <div className="wrap flex flex-col gap-8 py-12 md:py-16 lg:flex-row lg:gap-10">
-          <div className="flex flex-1 flex-col gap-6">
-            <SectionTitle title="Visitá el local" subtitle="Venite a ver y tocar la madera." />
-            <ul className="flex flex-col gap-4">
-              <li className="flex items-center gap-3">
-                <Icon name="pin" size={22} />
+      <section id="contacto" className="-mb-16 mt-10 scroll-mt-4 border-t border-line bg-tint md:-mb-20 md:mt-12">
+        <div className="wrap grid gap-6 py-9 md:py-11 lg:grid-cols-12 lg:items-center lg:gap-8">
+          <div className="flex flex-col gap-4 lg:col-span-6">
+            <SectionTitle
+              eyebrow="Showroom"
+              title="Visitá el local"
+              subtitle="Venite a ver y tocar la madera."
+              size="sm"
+            />
+            <ul className="flex flex-col gap-2.5 text-[14.5px]">
+              <li className="flex items-center gap-2.5">
+                <Icon name="pin" size={18} className="text-acc" />
                 <span>{fullAddress || 'Corrientes, Argentina'}</span>
               </li>
               {settings.hours && (
-                <li className="flex items-center gap-3">
-                  <Icon name="clock" size={22} />
+                <li className="flex items-center gap-2.5">
+                  <Icon name="clock" size={18} className="text-acc" />
                   <span>{settings.hours}</span>
                 </li>
               )}
               {whatsappLink && (
-                <li className="flex items-center gap-3">
-                  <Icon name="phone" size={22} />
+                <li className="flex items-center gap-2.5">
+                  <Icon name="phone" size={18} className="text-acc" />
                   <span>WhatsApp +{settings.whatsappNumber}</span>
                 </li>
               )}
             </ul>
-            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <div className="flex flex-col gap-2.5 pt-1 sm:flex-row sm:flex-wrap">
               {settings.mapLink && (
-                <a href={settings.mapLink} target="_blank" rel="noopener noreferrer" className="btn btn-primary">
-                  <Icon name="pin" size={18} /> Cómo llegar
+                <a
+                  href={settings.mapLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-primary !px-5 !py-2.5 !text-[14px]"
+                >
+                  <Icon name="pin" size={17} /> Cómo llegar
                 </a>
               )}
               {whatsappLink && (
-                <a href={whatsappLink} target="_blank" rel="noopener noreferrer" className="btn btn-wa">
-                  <Icon name="phone" size={18} /> Escribinos por WhatsApp
+                <a
+                  href={whatsappLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-wa !px-5 !py-2.5 !text-[14px]"
+                >
+                  <Icon name="phone" size={17} /> Escribinos por WhatsApp
                 </a>
               )}
             </div>
           </div>
-          <div className="card flex min-h-[280px] flex-1 flex-col items-center justify-center overflow-hidden md:min-h-[320px]">
+          <div className="flex min-h-[240px] flex-col items-center justify-center overflow-hidden rounded-xl border border-line bg-white shadow-sm lg:col-span-6">
             {settings.mapEmbedUrl ? (
               <iframe
                 src={settings.mapEmbedUrl}
                 title="Mapa con la ubicación del local"
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
-                className="h-full min-h-[280px] w-full border-0 md:min-h-[320px]"
+                className="h-full min-h-[240px] w-full border-0 md:min-h-[260px]"
               />
             ) : (
               <div className="flex flex-col items-center gap-2 p-6 text-center text-muted">
-                <Icon name="pin" size={44} className="text-acc" />
+                <Icon name="pin" size={40} className="text-acc" />
                 <b className="font-semibold text-ink">{settings.city || 'Corrientes'}</b>
                 {settings.address && <span className="text-[14px]">{settings.address}</span>}
               </div>

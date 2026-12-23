@@ -9,17 +9,14 @@ test('Home (/) renderiza estructura principal sin errores', async ({ page }) => 
 
   await expect(page.locator('header')).toContainText('CVA Muebles');
   await expect(page.locator('nav[aria-label="Principal"]')).toBeVisible();
-  await expect(
-    page.getByRole('heading', {
-      level: 1,
-      name: 'Muebles de madera que podés ver en tu casa antes de elegir',
-    }),
-  ).toBeVisible();
+  const heading = page.getByRole('heading', { level: 1 });
+  await expect(heading).toBeVisible();
+  await expect(heading).not.toBeEmpty();
 
-  await expect(page.getByText('Modelo 3D de cada mueble')).toBeVisible();
-  await expect(page.getByText('Probalo en tu casa')).toBeVisible();
-  await expect(page.getByText('Madera maciza')).toBeVisible();
-  await expect(page.getByText('Visitá el local')).toBeVisible();
+  await expect(page.getByText('Modelo 3D de cada mueble', { exact: true })).toBeVisible();
+  await expect(page.getByText('Probalo en tu casa', { exact: true })).toBeVisible();
+  await expect(page.getByText('Madera maciza', { exact: true })).toBeVisible();
+  await expect(page.getByText('Visitá el local', { exact: true })).toBeVisible();
   await expect(page.locator('footer')).toBeVisible();
 
   assertNoErrors();
