@@ -30,7 +30,7 @@ export function SiteHeader({ storeName, tagline, categories, whatsappLink }: Pro
     { href: '/', label: 'Inicio', active: pathname === '/' },
     { href: '/muebles', label: 'Catálogo', active: pathname.startsWith('/muebles') },
     { href: '/galeria', label: 'Galería', active: pathname.startsWith('/galeria') },
-    { href: '/#contacto', label: 'Contacto', active: false },
+    { href: '/contacto', label: 'Contacto', active: pathname === '/contacto' },
   ];
 
   return (
@@ -39,13 +39,9 @@ export function SiteHeader({ storeName, tagline, categories, whatsappLink }: Pro
         <Link href="/" className="flex min-w-0 items-center gap-2.5 lg:justify-self-start">
           <CvaLogo />
           <span className="flex min-w-0 flex-col leading-none">
-            <span className="truncate font-serif text-[20px] font-bold tracking-tight text-[#faf8f5]">
-              {storeName}
-            </span>
+            <span className="truncate font-serif text-[20px] font-bold tracking-tight text-[#faf8f5]">{storeName}</span>
             {tagline && (
-              <span className="mt-1 truncate text-[11px] uppercase tracking-[0.18em] text-[#c9c0b6]">
-                {tagline}
-              </span>
+              <span className="mt-1 truncate text-[11px] uppercase tracking-[0.18em] text-[#c9c0b6]">{tagline}</span>
             )}
           </span>
         </Link>
@@ -121,12 +117,15 @@ export function SiteHeader({ storeName, tagline, categories, whatsappLink }: Pro
             ))}
             <MenuLink href="/galeria" label="Galería de clientes" big />
             <MenuLink href="/galeria/subir" label="Subir mi foto" />
-            <MenuLink href="/#contacto" label="Contacto" big onNavigate={() => setOpen(false)} />
+            <MenuLink
+              href="/contacto"
+              label="Contacto"
+              big
+              active={pathname === '/contacto'}
+              onNavigate={() => setOpen(false)}
+            />
             <div className="mt-5 flex flex-col gap-2.5">
-              <Link
-                href="/ingresar"
-                className="btn border-white/25 text-[#faf8f5] hover:bg-white/10 hover:text-white"
-              >
+              <Link href="/ingresar" className="btn border-white/25 text-[#faf8f5] hover:bg-white/10 hover:text-white">
                 Ingresar
               </Link>
               {whatsappLink && (
@@ -146,17 +145,20 @@ function MenuLink({
   href,
   label,
   big = false,
+  active = false,
   onNavigate,
 }: {
   href: string;
   label: string;
   big?: boolean;
+  active?: boolean;
   onNavigate?: () => void;
 }) {
   return (
     <Link
       href={href}
       onClick={onNavigate}
+      aria-current={active ? 'page' : undefined}
       className={`flex min-h-[48px] items-center justify-between border-b border-white/10 ${
         big ? 'font-serif text-[20px] font-semibold text-[#f2ece4]' : 'pl-4 text-[15px] text-[#c9c0b6]'
       }`}

@@ -64,3 +64,16 @@ test('Galería (/galeria) muestra encabezado, filtros y link para subir foto', a
 
   assertNoErrors();
 });
+
+test('Navegación desde header a Contacto (/contacto)', async ({ page }) => {
+  const assertNoErrors = trackRuntimeErrors(page);
+
+  await page.goto('/');
+  await page.locator('nav[aria-label="Principal"]').getByRole('link', { name: 'Contacto' }).click();
+
+  await expect(page).toHaveURL(/\/contacto$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Visitá el taller o escribinos' })).toBeVisible();
+  await expect(page.getByText('¿Querés un mueble con tus medidas?', { exact: true })).toBeVisible();
+
+  assertNoErrors();
+});
