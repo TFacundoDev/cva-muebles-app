@@ -9,7 +9,7 @@ import {
 import type { MeDto } from '@cva/shared';
 import type { Request } from 'express';
 import { UsersService } from '../users/users.service.js';
-import { TokenVerifier, type VerifiedIdentity } from './token-verifier.port.js';
+import { LoginMethodNotAllowedError, TokenVerifier, type VerifiedIdentity } from './token-verifier.port.js';
 
 type RequestWithUser = Request & { user?: MeDto };
 
@@ -30,7 +30,9 @@ export class AuthGuard implements CanActivate {
     let identity: VerifiedIdentity;
     try {
       identity = await this.verifier.verify(token);
-    } catch {
+    } catch (error) {
+      // 403 y no 401: la web muestra el motivo en vez de tratarlo como sesión vencida.
+      if (error instanceof LoginMethodNotAllowedError) throw new ForbiddenException(error.message);
       throw new UnauthorizedException('La sesión venció. Volvé a iniciar sesión');
     }
     req.user = await this.users.ensureProfile(identity);
