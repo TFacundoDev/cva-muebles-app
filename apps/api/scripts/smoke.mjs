@@ -3,6 +3,7 @@
 // Uso: node scripts/smoke.mjs [http://localhost:3001] [email-del-dueño]
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { gunzipSync } from 'node:zlib';
 import sharp from 'sharp';
 
 const API = process.argv[2] ?? 'http://localhost:3001';
@@ -170,6 +171,36 @@ assert.equal(publicGallery.data.items[0].product.slug, product.slug);
 assert.equal((await call('GET', '/gallery/mine', { auth: CUSTOMER })).data[0].status, 'approved');
 ok('galería: la foto entra pendiente, no se ve hasta que el dueño la aprueba; exige consentimiento y no deja usar archivos ajenos');
 
+// --- Favoritos ---
+// Cuántas veces aparece el mueble de prueba en los favoritos de esa persona.
+const timesInFavorites = async (auth) =>
+  (await call('GET', '/me/favorites', { auth })).data.productIds.filter((id) => id === product.id).length;
+assert.equal((await call('GET', '/me/favorites')).status, 401);
+assert.equal((await call('PUT', `/me/favorites/${product.id}`, { auth: CUSTOMER })).status, 200);
+assert.equal((await call('PUT', `/me/favorites/${product.id}`, { auth: CUSTOMER })).status, 200);
+assert.equal(await timesInFavorites(CUSTOMER), 1);
+assert.equal(await timesInFavorites(OTHER), 0);
+await call('PATCH', `/admin/products/${product.id}`, { auth: OWNER, body: { status: 'hidden' } });
+assert.equal((await call('PUT', `/me/favorites/${product.id}`, { auth: OTHER })).status, 404);
+assert.equal(await timesInFavorites(CUSTOMER), 0);
+await call('PATCH', `/admin/products/${product.id}`, { auth: OWNER, body: { status: 'published' } });
+assert.equal(await timesInFavorites(CUSTOMER), 1);
+ok('favoritos: se guardan una sola vez y por persona; un mueble oculto no se puede agregar ni se lista');
+
+// --- Foto de perfil ---
+const avatarTicket = await call('POST', '/me/avatar/upload-url', { auth: CUSTOMER, body: { contentType: 'image/jpeg', sizeBytes: jpeg.length } });
+assert.equal(avatarTicket.status, 201);
+await upload(avatarTicket.data, jpeg);
+assert.equal((await call('POST', '/me/avatar', { auth: OTHER, body: { key: avatarTicket.data.key } })).status, 403);
+const avatar = await call('POST', '/me/avatar', { auth: CUSTOMER, body: { key: avatarTicket.data.key } });
+assert.equal(avatar.status, 201);
+assert.equal((await call('GET', '/me', { auth: CUSTOMER })).data.avatarUrl, avatar.data.avatarUrl);
+const avatarRes = await fetch(avatar.data.avatarUrl);
+assert.equal(avatarRes.status, 200);
+const avatarMeta = await sharp(Buffer.from(await avatarRes.arrayBuffer())).metadata();
+assert.deepEqual([avatarMeta.format, avatarMeta.width, avatarMeta.height], ['webp', 256, 256]);
+ok('foto de perfil: subida con URL firmada, recortada a 256×256; no deja confirmar la de otra persona');
+
 // --- Ajustes, usuarios y backup ---
 const before = (await call('GET', '/settings/public')).data;
 const set = await call('PATCH', '/admin/settings', { auth: OWNER, body: { hours: 'Lunes a sábado de 9 a 13' } });
@@ -181,9 +212,20 @@ assert.ok(users.data.some((u) => u.email === 'cliente.smoke@cva.test' && u.galle
 const backup = await call('POST', '/admin/backup', { auth: OWNER });
 assert.equal(backup.status, 200);
 assert.match(backup.data.file, /^backups\/cva-.*\.json\.gz$/);
-ok(`ajustes del local, lista de usuarios y backup manual (${backup.data.file})`);
+// En modo local el backup queda en apps/api/storage-backups: se abre para ver que esté completo.
+const { tables } = JSON.parse(gunzipSync(await readFile(new URL(`../storage-backups/${backup.data.file}`, import.meta.url))));
+assert.ok(tables.products.some((p) => p.id === product.id));
+assert.ok(tables.favorites.some((f) => f.productId === product.id));
+assert.ok(tables.profiles.some((p) => p.email === 'cliente.smoke@cva.test' && p.avatarPath));
+ok(`ajustes del local, lista de usuarios y backup manual con favoritos incluidos (${backup.data.file})`);
 
 // --- Limpieza ---
+assert.equal((await call('DELETE', `/me/favorites/${product.id}`, { auth: CUSTOMER })).status, 200);
+assert.equal(await timesInFavorites(CUSTOMER), 0);
+assert.equal((await call('DELETE', '/me/avatar', { auth: CUSTOMER })).data.avatarUrl, null);
+assert.equal((await call('GET', '/me', { auth: CUSTOMER })).data.avatarUrl, null);
+assert.equal((await fetch(avatar.data.avatarUrl)).status, 404);
+ok('se quitan el favorito y la foto de perfil, con su archivo');
 assert.equal((await call('DELETE', `/admin/categories/${cat.data.id}`, { auth: OWNER })).status, 409);
 assert.equal((await call('DELETE', `/admin/gallery/${post.data.id}`, { auth: OWNER })).status, 204);
 assert.equal((await call('DELETE', `/admin/products/${product.id}`, { auth: OWNER })).status, 204);
