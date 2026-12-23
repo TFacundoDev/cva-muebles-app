@@ -7,39 +7,39 @@ export function productHref(product: { slug: string; category: { slug: string } 
   return `/muebles/${product.category.slug}/${product.slug}`;
 }
 
-/** Tarjeta del catálogo: foto sobre fondo cálido, categoría, nombre y precio. */
+/** Tarjeta del catálogo: foto protagonista, badge 3D/AR discreto, categoría, nombre y precio. */
 export function ProductCard({ product }: { product: ProductSummaryDto }) {
   return (
     <Link
       href={productHref(product)}
-      className="card group flex flex-col overflow-hidden transition-colors hover:border-ink"
+      className="group flex flex-col overflow-hidden rounded-xl border border-line bg-white shadow-sm transition hover:border-ink hover:shadow-md"
     >
-      <div className="relative flex aspect-square items-center justify-center bg-tint">
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-tint">
         {product.coverUrl ? (
-          <span className="relative block h-[78%] w-[78%]">
-            <Image
-              src={product.coverUrl}
-              alt={product.name}
-              fill
-              sizes="(max-width: 768px) 39vw, (max-width: 1024px) 26vw, 20vw"
-              className="object-contain transition-transform duration-300 group-hover:scale-[1.04]"
-            />
-          </span>
+          <Image
+            src={product.coverUrl}
+            alt={product.name}
+            fill
+            sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
+            className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+          />
         ) : (
-          <Icon name="photo" size={40} className="text-line" />
+          <div className="flex h-full w-full items-center justify-center">
+            <Icon name="photo" size={40} className="text-line" />
+          </div>
         )}
         {product.has3d && (
-          <span className="absolute left-2 top-2 inline-flex items-center gap-1.5 rounded-full bg-ink px-2.5 py-1 text-[11px] font-semibold text-white md:left-3 md:top-3 md:text-[12px]">
-            <Icon name="cube" size={14} /> 3D · AR
+          <span className="absolute bottom-2 right-2 flex items-center gap-1 rounded-full border border-white/15 bg-ink/85 px-2.5 py-0.5 text-[11px] font-medium text-[#faf8f5] backdrop-blur">
+            <span aria-hidden="true">◈</span> 3D · AR
           </span>
         )}
       </div>
-      <div className="flex flex-col gap-1 px-3 pb-4 pt-3 md:px-[18px] md:pb-[18px] md:pt-4">
-        <span className="text-[11px] uppercase tracking-[.08em] text-muted md:text-[12px]">
-          {product.category.name}
+      <div className="flex flex-col gap-0.5 p-3.5">
+        <span className="truncate text-[11px] text-muted">{product.category.name}</span>
+        <span className="truncate font-serif text-[16px] font-bold leading-snug text-ink">{product.name}</span>
+        <span className="text-[13.5px] font-bold tabular-nums text-acc">
+          {formatPrice(product.price) ?? 'Consultar'}
         </span>
-        <span className="font-serif text-[16px] font-semibold leading-tight md:text-[20px]">{product.name}</span>
-        <span className="mt-0.5 text-[13px] font-semibold text-acc md:text-[14px]">{formatPrice(product.price)}</span>
       </div>
     </Link>
   );
@@ -48,8 +48,8 @@ export function ProductCard({ product }: { product: ProductSummaryDto }) {
 export function ProductGrid({ products, wide = false }: { products: ProductSummaryDto[]; wide?: boolean }) {
   return (
     <div
-      className={`grid grid-cols-2 gap-3 md:gap-5 ${
-        wide ? 'md:grid-cols-3 xl:grid-cols-3' : 'md:grid-cols-3 lg:grid-cols-4 lg:gap-6'
+      className={`grid grid-cols-2 gap-3 md:gap-4 ${
+        wide ? 'md:grid-cols-3 xl:grid-cols-3' : 'md:grid-cols-3 lg:grid-cols-4'
       }`}
     >
       {products.map((product) => (

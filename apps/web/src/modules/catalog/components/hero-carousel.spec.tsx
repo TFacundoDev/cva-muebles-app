@@ -117,4 +117,12 @@ describe('HeroCarousel', () => {
 
     expect(screen.getByText('Sillón Lapacho')).toBeInTheDocument();
   });
+
+  it('shows the 3D viewer link when switching to 3D mode on a product with 3D', async () => {
+    const user = userEvent.setup();
+    render(<HeroCarousel products={slides} tagline="Carpintería artesanal" />);
+
+    await user.click(screen.getByRole('button', { name: '◈ 3D' }));
+    expect(screen.getByRole('link', { name: 'Abrir visor 3D' })).toHaveAttribute('href', productHref(slides[0]));
+  });
 });
