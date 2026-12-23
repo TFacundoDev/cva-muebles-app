@@ -22,7 +22,8 @@
     "check": "biome check .",
     "db:generate": "pnpm --filter @cva/api db:generate",
     "db:migrate": "pnpm --filter @cva/api db:migrate",
-    "db:seed": "pnpm --filter @cva/api db:seed"
+    "db:seed": "pnpm --filter @cva/api db:seed",
+    "db:restore": "pnpm --filter @cva/api db:restore"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11"

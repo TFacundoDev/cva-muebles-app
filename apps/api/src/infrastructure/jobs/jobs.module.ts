@@ -1,15 +1,13 @@
-import { promisify } from 'node:util';
-import { gzip } from 'node:zlib';
 import { Controller, Get, HttpCode, HttpStatus, Injectable, Logger, Module, Post, Res, UseGuards } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { SkipThrottle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { AppConfig } from '../../config/app-config.js';
 import { AuthGuard, OwnerGuard } from '../../modules/auth/auth.guard.js';
+import { exportBackup, packBackup } from '../backup/backup.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { BackupStorage } from '../storage/file-storage.port.js';
 
-const gzipAsync = promisify(gzip);
 const BACKUPS_TO_KEEP = 8;
 
 /**
@@ -55,30 +53,17 @@ export class JobsService {
   /**
    * Exporta todas las tablas a un JSON comprimido y lo guarda en el
    * almacenamiento privado. Reemplaza los backups automáticos que Supabase
-   * solo da en el plan pago. Devuelve el nombre del archivo, o null si los
-   * backups están apagados.
+   * solo da en el plan pago. Se restaura con "pnpm db:restore". Devuelve el
+   * nombre del archivo, o null si los backups están apagados.
    */
   async backupNow(): Promise<string | null> {
     if (!this.backups.enabled) {
       this.logger.warn('Backups apagados: falta configurar R2_BACKUP_BUCKET');
       return null;
     }
-    const [categories, products, productImages, models3d, profiles, galleryPosts, settings] =
-      await Promise.all([
-        this.prisma.category.findMany(),
-        this.prisma.product.findMany(),
-        this.prisma.productImage.findMany(),
-        this.prisma.model3d.findMany(),
-        this.prisma.profile.findMany(),
-        this.prisma.galleryPost.findMany(),
-        this.prisma.setting.findMany(),
-      ]);
-    const dump = {
-      createdAt: new Date().toISOString(),
-      tables: { categories, products, productImages, models3d, profiles, galleryPosts, settings },
-    };
+    const dump = await exportBackup(this.prisma);
     const key = `backups/cva-${dump.createdAt.replace(/[:.]/g, '-')}.json.gz`;
-    await this.backups.write(key, await gzipAsync(JSON.stringify(dump)), 'application/gzip');
+    await this.backups.write(key, await packBackup(dump), 'application/gzip');
 
     // Se guardan solo los últimos: los nombres llevan la fecha, así que ordenan solos.
     const existing = (await this.backups.list('backups/')).sort();
