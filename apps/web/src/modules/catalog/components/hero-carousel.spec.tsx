@@ -117,19 +117,21 @@ describe('HeroCarousel', () => {
     expect(screen.getByRole('link', { name: 'Ver Mesa Algarrobo' })).toHaveAttribute('href', productHref(slides[0]));
   });
 
-  it('switches slides using dot indicators and marks the active dot', async () => {
+  it('switches slides using in-frame thumbnail buttons and marks the active thumbnail', async () => {
     const user = userEvent.setup();
     render(<HeroCarousel products={slides} tagline="Carpintería" />);
 
-    const firstDot = screen.getByRole('button', { name: 'Mostrar Mesa Algarrobo' });
-    const secondDot = screen.getByRole('button', { name: 'Mostrar Sillón Lapacho' });
+    const firstThumb = screen.getByRole('button', { name: 'Mostrar Mesa Algarrobo' });
+    const secondThumb = screen.getByRole('button', { name: 'Mostrar Sillón Lapacho' });
 
-    expect(firstDot).toHaveAttribute('aria-current', 'true');
-    expect(secondDot).not.toHaveAttribute('aria-current');
+    expect(firstThumb).toHaveAttribute('aria-current', 'true');
+    expect(secondThumb).not.toHaveAttribute('aria-current');
+    expect(firstThumb.querySelector('img')).toBeInTheDocument();
+    expect(secondThumb.querySelector('img')).toBeInTheDocument();
 
-    await user.click(secondDot);
-    expect(secondDot).toHaveAttribute('aria-current', 'true');
-    expect(firstDot).not.toHaveAttribute('aria-current');
+    await user.click(secondThumb);
+    expect(secondThumb).toHaveAttribute('aria-current', 'true');
+    expect(firstThumb).not.toHaveAttribute('aria-current');
     expect(screen.getByRole('link', { name: 'Ver Sillón Lapacho' })).toHaveAttribute('href', productHref(slides[1]));
     expect(screen.getByRole('link', { name: 'Ver ficha' })).toHaveAttribute('href', productHref(slides[1]));
   });

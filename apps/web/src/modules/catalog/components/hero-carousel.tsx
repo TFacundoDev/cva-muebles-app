@@ -82,7 +82,7 @@ export function HeroCarousel({ products }: { products: ProductSummaryDto[]; tagl
         </div>
 
         <div className="flex flex-col items-center md:col-span-7">
-          <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-line bg-[#eae1d5] shadow-md">
+          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-line bg-[#eae1d5] shadow-md md:aspect-[14/10]">
             <Link
               href={productHref(current)}
               aria-label={`Ver ${current.name}`}
@@ -105,7 +105,7 @@ export function HeroCarousel({ products }: { products: ProductSummaryDto[]; tagl
 
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-ink/30 to-transparent"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-ink/55 via-ink/15 to-transparent"
             />
 
             {activeMode === 'photo' && (
@@ -162,76 +162,86 @@ export function HeroCarousel({ products }: { products: ProductSummaryDto[]; tagl
               </>
             )}
 
-            {current.has3d && (
-              <div
-                role="tablist"
-                aria-label="Modo de visualización"
-                className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 whitespace-nowrap rounded-full bg-ink/82 p-1 text-[12px] font-medium text-[#faf8f5] shadow-md backdrop-blur-md"
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeMode === 'photo'}
-                  onClick={() => {
-                    setAuto(false);
-                    setMode('photo');
-                  }}
-                  className={`rounded-full px-3 py-1 transition-colors ${
-                    activeMode === 'photo' ? 'bg-white text-ink shadow-sm' : 'text-[#faf8f5] hover:bg-white/10'
-                  }`}
-                >
-                  Fotos
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeMode === '3d'}
-                  onClick={() => {
-                    setAuto(false);
-                    setMode('3d');
-                  }}
-                  className={`rounded-full px-3 py-1 transition-colors ${
-                    activeMode === '3d' ? 'bg-white text-ink shadow-sm' : 'text-[#faf8f5] hover:bg-white/10'
-                  }`}
-                >
-                  ◈ 3D
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeMode === 'ar'}
-                  onClick={() => {
-                    setAuto(false);
-                    setMode('ar');
-                  }}
-                  className={`rounded-full px-3 py-1 transition-colors ${
-                    activeMode === 'ar' ? 'bg-white text-ink shadow-sm' : 'text-[#faf8f5] hover:bg-white/10'
-                  }`}
-                >
-                  En tu casa AR
-                </button>
+            {(many || current.has3d) && (
+              <div className="absolute inset-x-3 bottom-3 z-20 flex flex-wrap items-center justify-between gap-2">
+                {many && (
+                  <div className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-ink/55 p-1 backdrop-blur-md">
+                    {products.map((item, i) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => go(i)}
+                        aria-label={`Mostrar ${item.name}`}
+                        aria-current={i === index ? 'true' : undefined}
+                        className={`relative flex h-8 w-11 items-center justify-center overflow-hidden rounded-lg border-2 transition sm:h-9 sm:w-12 ${
+                          i === index
+                            ? 'scale-[1.03] border-white opacity-100 ring-1 ring-acc'
+                            : 'border-transparent opacity-70 hover:opacity-100'
+                        }`}
+                      >
+                        {item.coverUrl ? (
+                          <Image src={item.coverUrl} alt="" fill sizes="56px" className="object-cover" />
+                        ) : (
+                          <Icon name="photo" size={14} className="text-white/80" />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {current.has3d && (
+                  <div
+                    role="tablist"
+                    aria-label="Modo de visualización"
+                    className="ml-auto flex items-center gap-0.5 whitespace-nowrap rounded-full border border-white/15 bg-ink/82 p-0.5 text-[11px] font-medium text-[#faf8f5] shadow-md backdrop-blur-md"
+                  >
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={activeMode === 'photo'}
+                      onClick={() => {
+                        setAuto(false);
+                        setMode('photo');
+                      }}
+                      className={`rounded-full px-2.5 py-1 transition-colors ${
+                        activeMode === 'photo' ? 'bg-white text-ink shadow-sm' : 'text-[#faf8f5] hover:bg-white/10'
+                      }`}
+                    >
+                      Fotos
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={activeMode === '3d'}
+                      onClick={() => {
+                        setAuto(false);
+                        setMode('3d');
+                      }}
+                      className={`rounded-full px-2.5 py-1 transition-colors ${
+                        activeMode === '3d' ? 'bg-white text-ink shadow-sm' : 'text-[#faf8f5] hover:bg-white/10'
+                      }`}
+                    >
+                      ◈ 3D
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={activeMode === 'ar'}
+                      onClick={() => {
+                        setAuto(false);
+                        setMode('ar');
+                      }}
+                      className={`rounded-full px-2.5 py-1 transition-colors ${
+                        activeMode === 'ar' ? 'bg-white text-ink shadow-sm' : 'text-[#faf8f5] hover:bg-white/10'
+                      }`}
+                    >
+                      En tu casa AR
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </div>
-
-          {many && (
-            <div className="mt-3 flex items-center justify-center gap-1">
-              {products.map((item, i) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => go(i)}
-                  aria-label={`Mostrar ${item.name}`}
-                  aria-current={i === index ? 'true' : undefined}
-                  className="flex h-7 w-7 items-center justify-center"
-                >
-                  <span
-                    className={`block h-2 rounded-full transition-all ${i === index ? 'w-6 bg-acc' : 'w-2 bg-line'}`}
-                  />
-                </button>
-              ))}
-            </div>
-          )}
         </div>
       </div>
     </div>
