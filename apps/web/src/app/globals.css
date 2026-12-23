@@ -2,17 +2,17 @@
 
 /* Diseño "variante A": fondo arena, títulos en serif con peso, tarjetas blancas redondeadas. */
 @theme {
-  --color-bg: #f5efe6;
-  --color-ink: #2b1d14;
-  --color-muted: #6b5848;
-  --color-tint: #eadfcf;
-  --color-line: #dccdb8;
-  --color-acc: #8a4a28;
-  --color-acc-dark: #6f3a1e;
+  --color-bg: #faf8f5;
+  --color-ink: #1f1b18;
+  --color-muted: #5e544b;
+  --color-tint: #f2ece3;
+  --color-line: #e2d8cc;
+  --color-panel: #f0e8dc;
+  --color-acc: #9e4a28;
+  --color-acc-dark: #7d381d;
   --color-wa: #1f7a4a;
   --color-wa-dark: #18603a;
-  --color-footer: #e9ddcf;
-  --color-panel: #f0e8dc;
+  --color-footer: #c9c0b6;
 
   --font-serif: 'Fraunces Variable', Georgia, serif;
   --font-sans: 'Inter Variable', system-ui, sans-serif;
@@ -56,17 +56,17 @@
 }
 
 @layer components {
-  /* Botones y pastillas: mínimo 44 px de alto para que se puedan tocar bien. */
+  /* Botones y pastillas. */
   .btn {
     display: inline-flex;
-    min-height: 44px;
+    min-height: 40px;
     align-items: center;
     justify-content: center;
     gap: 8px;
     border-radius: 999px;
     border: 1.5px solid var(--color-ink);
-    padding: 0 20px;
-    font-size: 15px;
+    padding: 0 18px;
+    font-size: 14px;
     font-weight: 600;
     text-align: center;
     transition:
@@ -223,7 +223,7 @@ model-viewer {
   height: 100%;
   background: transparent;
   --poster-color: transparent;
-  --progress-bar-color: #8a4a28;
+  --progress-bar-color: #9e4a28;
 }
 
 /* Cambio suave de mueble en el carrusel del inicio. */
@@ -236,8 +236,43 @@ model-viewer {
 .hero-fade {
   animation: hero-fade 0.35s ease-out;
 }
+
+@keyframes marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee 28s linear infinite;
+}
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+@keyframes hotspot-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(158, 74, 40, 0.55);
+  }
+  50% {
+    transform: scale(1.08);
+    box-shadow: 0 0 0 10px rgba(158, 74, 40, 0);
+  }
+}
+.animate-hotspot {
+  animation: hotspot-pulse 2.4s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .hero-fade {
+  .hero-fade,
+  .animate-marquee,
+  .animate-hotspot {
     animation: none;
   }
 }

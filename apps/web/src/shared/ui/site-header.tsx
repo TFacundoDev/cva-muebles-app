@@ -4,6 +4,7 @@ import type { CategoryDto } from '@cva/shared';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { CvaLogo } from './cva-logo';
 import { Icon } from './ui';
 
 interface Props {
@@ -14,10 +15,10 @@ interface Props {
 }
 
 /**
- * Encabezado de la tienda. En escritorio: logo, navegación y botones en una fila.
+ * Encabezado compacto de la tienda en carbón. En escritorio: logo, navegación y acciones en una fila.
  * En el celular quedan el logo, WhatsApp y un botón que despliega el menú.
  */
-export function SiteHeader({ storeName, tagline, categories, whatsappLink }: Props) {
+export function SiteHeader({ storeName, categories, whatsappLink }: Props) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -33,15 +34,13 @@ export function SiteHeader({ storeName, tagline, categories, whatsappLink }: Pro
   ];
 
   return (
-    <header className="relative z-30 border-b border-line bg-bg">
-      <div className="wrap flex items-center justify-between gap-4 py-3.5 lg:py-4">
-        <Link href="/" className="flex min-w-0 flex-col leading-none">
-          <span className="truncate font-serif text-[22px] font-bold md:text-[26px]">{storeName}</span>
-          {tagline && (
-            <span className="mt-1 truncate text-[10px] uppercase tracking-[.18em] text-muted md:text-[11px]">
-              {tagline}
-            </span>
-          )}
+    <header className="sticky top-0 z-30 border-b border-white/10 bg-ink text-[#faf8f5]">
+      <div className="wrap flex h-14 min-h-[56px] items-center justify-between gap-4">
+        <Link href="/" className="flex min-w-0 items-center gap-2.5">
+          <CvaLogo />
+          <span className="truncate font-serif text-[18px] font-bold tracking-tight text-[#faf8f5]">
+            {storeName}
+          </span>
         </Link>
 
         {/* Escritorio */}
@@ -51,38 +50,41 @@ export function SiteHeader({ storeName, tagline, categories, whatsappLink }: Pro
               key={link.href}
               href={link.href}
               aria-current={link.active ? 'page' : undefined}
-              className={`border-b-2 px-1 py-2.5 text-[15px] transition-colors ${
-                link.active
-                  ? 'border-acc font-semibold text-acc'
-                  : 'border-transparent font-medium hover:border-line hover:text-acc'
+              className={`text-[13.5px] transition-colors ${
+                link.active ? 'font-semibold text-white' : 'font-medium text-[#ded6cc] hover:text-white'
               }`}
             >
               {link.label}
             </Link>
           ))}
         </nav>
-        <div className="hidden gap-2.5 lg:flex">
-          <Link href="/ingresar" className="btn btn-outline">
+        <div className="hidden items-center gap-4 lg:flex">
+          <Link href="/ingresar" className="text-[13px] font-medium text-[#d6cec5] transition-colors hover:text-white">
             Ingresar
           </Link>
           {whatsappLink && (
-            <a href={whatsappLink} target="_blank" rel="noopener noreferrer" className="btn btn-wa">
-              <Icon name="phone" size={18} /> WhatsApp
+            <a
+              href={whatsappLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full bg-acc px-4 py-1.5 text-[13px] font-semibold text-white transition-colors hover:bg-acc-dark"
+            >
+              <Icon name="phone" size={15} /> WhatsApp
             </a>
           )}
         </div>
 
         {/* Celular */}
-        <div className="flex flex-none gap-2 lg:hidden">
+        <div className="flex flex-none items-center gap-2 lg:hidden">
           {whatsappLink && (
             <a
               href={whatsappLink}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Escribir por WhatsApp"
-              className="flex h-11 w-11 items-center justify-center rounded-full bg-wa text-white"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-acc text-white transition-colors hover:bg-acc-dark"
             >
-              <Icon name="phone" size={20} />
+              <Icon name="phone" size={17} />
             </a>
           )}
           <button
@@ -91,9 +93,9 @@ export function SiteHeader({ storeName, tagline, categories, whatsappLink }: Pro
             aria-expanded={open}
             aria-controls="menu-movil"
             aria-label={open ? 'Cerrar menú' : 'Abrir menú'}
-            className="flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-ink"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-[#faf8f5] transition-colors hover:bg-white/10"
           >
-            <Icon name={open ? 'x' : 'menu'} size={22} />
+            <Icon name={open ? 'x' : 'menu'} size={19} />
           </button>
         </div>
       </div>
@@ -102,7 +104,7 @@ export function SiteHeader({ storeName, tagline, categories, whatsappLink }: Pro
         <nav
           id="menu-movil"
           aria-label="Menú"
-          className="absolute inset-x-0 top-full max-h-[calc(100dvh-72px)] overflow-y-auto border-b border-line bg-bg shadow-[0_12px_24px_rgba(43,29,20,.12)] lg:hidden"
+          className="absolute inset-x-0 top-full max-h-[calc(100dvh-56px)] overflow-y-auto border-b border-white/10 bg-[#27221e] shadow-[0_12px_24px_rgba(0,0,0,.35)] lg:hidden"
         >
           <div className="wrap flex flex-col pb-5 pt-1">
             <MenuLink href="/" label="Inicio" big />
@@ -114,7 +116,10 @@ export function SiteHeader({ storeName, tagline, categories, whatsappLink }: Pro
             <MenuLink href="/galeria/subir" label="Subir mi foto" />
             <MenuLink href="/#contacto" label="Contacto" big onNavigate={() => setOpen(false)} />
             <div className="mt-5 flex flex-col gap-2.5">
-              <Link href="/ingresar" className="btn btn-outline">
+              <Link
+                href="/ingresar"
+                className="btn border-white/25 text-[#faf8f5] hover:bg-white/10 hover:text-white"
+              >
                 Ingresar
               </Link>
               {whatsappLink && (
@@ -145,8 +150,8 @@ function MenuLink({
     <Link
       href={href}
       onClick={onNavigate}
-      className={`flex min-h-[50px] items-center justify-between border-b border-line ${
-        big ? 'font-serif text-[21px] font-semibold' : 'pl-4 text-[15px] text-muted'
+      className={`flex min-h-[48px] items-center justify-between border-b border-white/10 ${
+        big ? 'font-serif text-[20px] font-semibold text-[#f2ece4]' : 'pl-4 text-[15px] text-[#c9c0b6]'
       }`}
     >
       {label}

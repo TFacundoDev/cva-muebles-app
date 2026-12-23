@@ -3,6 +3,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { getCategories } from '@/modules/catalog/services/catalog.server';
 import { getSettings } from '@/modules/store/services/store.server';
+import { CvaLogo } from '@/shared/ui/cva-logo';
 import { SiteHeader } from '@/shared/ui/site-header';
 
 /** Marco de la tienda pública: encabezado y pie con los datos del local. */
@@ -24,10 +25,13 @@ export default async function StoreLayout({ children }: { children: ReactNode })
       <main id="contenido" className="flex-1">
         {children}
       </main>
-      <footer className="mt-16 bg-ink text-footer md:mt-20">
-        <div className="wrap grid gap-8 py-12 text-[14px] sm:grid-cols-2 lg:grid-cols-3">
+      <footer className="mt-16 bg-[#181412] text-footer md:mt-20">
+        <div className="wrap grid gap-8 py-9 text-[14px] sm:grid-cols-2 lg:grid-cols-3 md:py-10">
           <div className="flex flex-col gap-2.5">
-            <span className="font-serif text-[24px] font-bold text-white">{settings.storeName}</span>
+            <div className="flex items-center gap-2.5">
+              <CvaLogo size="sm" />
+              <span className="font-serif text-[22px] font-bold text-white">{settings.storeName}</span>
+            </div>
             <span className="max-w-[320px] leading-relaxed">
               Muebles de madera hechos a mano. Miralos en 3D y probalos en tu casa antes de consultar.
             </span>
