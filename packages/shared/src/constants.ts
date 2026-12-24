@@ -21,7 +21,7 @@ export const MODEL_CONTENT_TYPES = ['model/gltf-binary', 'application/octet-stre
 
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB por foto
 export const MAX_MODEL_UPLOAD_BYTES = 100 * 1024 * 1024; // 100 MB para el archivo original
-export const TARGET_MODEL_BYTES = 8 * 1024 * 1024; // objetivo del .glb ya optimizado
+export const TARGET_MODEL_BYTES = 2 * 1024 * 1024; // objetivo del .glb ya optimizado (pasarse solo avisa)
 
 export const MAX_PENDING_GALLERY_POSTS = 5; // fotos en espera por cliente
 export const MAX_AI_IMAGES = 4;

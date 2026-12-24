@@ -25,6 +25,9 @@ export interface ProcessedModel {
 /** Cuánto pueden diferir las proporciones del modelo y las medidas cargadas. */
 const PROPORTION_TOLERANCE = 0.15;
 
+/** Tamaño máximo de las texturas: de sobra para ver un mueble en un celular. */
+const TEXTURE_SIZE: [number, number] = [1024, 1024];
+
 /**
  * Convierte cualquier .glb en uno liviano, centrado y a escala real.
  * No sabe nada de HTTP, de la base ni de dónde vino el archivo: recibe bytes
@@ -70,20 +73,32 @@ export class ModelProcessor {
 
     // 3. Optimizar: sacar lo repetido, achicar texturas y comprimir la geometría.
     await document.transform(
-      dedup(),
+      // Dos materiales iguales con distinto nombre (madera e interior) son
+      // piezas distintas para las variantes: no se fusionan.
+      dedup({ keepUniqueNames: true }),
       prune(),
       weld(),
-      textureCompress({ encoder: sharp, resize: [2048, 2048] }),
+      // Las texturas opacas pasan a JPEG, que pesa mucho menos que PNG.
+      // La librería saltea las que están en un slot que necesita alfa (la base
+      // de un material BLEND o MASK, por ejemplo), así no pierden la
+      // transparencia. Los normal maps se excluyen a propósito: el JPEG les
+      // mete artefactos muy visibles en el relieve.
+      textureCompress({
+        encoder: sharp,
+        targetFormat: 'jpeg',
+        quality: 82,
+        resize: TEXTURE_SIZE,
+        slots: /^(?!normalTexture$)/,
+      }),
+      // Las que quedaron afuera (alfa, normal maps) mantienen su formato, pero
+      // igual se achican.
+      textureCompress({ encoder: sharp, formats: /png|webp|avif/, resize: TEXTURE_SIZE }),
       draco(),
     );
-    let glb = Buffer.from(await io.writeBinary(document));
-    if (glb.length > TARGET_MODEL_BYTES) {
-      // Segundo intento con texturas más chicas.
-      await document.transform(textureCompress({ encoder: sharp, resize: [1024, 1024] }));
-      glb = Buffer.from(await io.writeBinary(document));
-    }
+    const glb = Buffer.from(await io.writeBinary(document));
 
     const warnings = [proportionWarning];
+    // Pasarse del objetivo solo avisa: un escaneo puede pesar más y sigue sirviendo.
     if (glb.length > TARGET_MODEL_BYTES) {
       warnings.push(
         `El modelo pesa ${formatBytes(glb.length)} después de comprimirlo; puede tardar en cargar con datos móviles.`,
