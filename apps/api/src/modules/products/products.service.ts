@@ -59,7 +59,7 @@ export class ProductsService {
 
   async detailBySlug(slug: string): Promise<ProductDetailDto> {
     const row = await this.repository.findBySlug(slug);
-    if (!row || row.status !== 'published') throw new NotFoundException('El mueble no existe');
+    if (row?.status !== 'published') throw new NotFoundException('El mueble no existe');
     return this.toDetail(row);
   }
 

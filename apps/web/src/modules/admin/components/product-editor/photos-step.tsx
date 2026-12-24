@@ -1,6 +1,7 @@
 'use client';
 
 import { IMAGE_CONTENT_TYPES, type ProductAdminDto } from '@cva/shared';
+import Image from 'next/image';
 import { Icon, Notice } from '@/shared/ui/ui';
 import { useProductPhotosStep } from '../../hooks/use-product-editor';
 
@@ -28,7 +29,14 @@ export function PhotosStep({
         {product.images.map((image, index) => (
           <li key={image.id} className="card flex flex-col gap-2 !rounded-xl p-2">
             <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-lg bg-tint">
-              <img src={image.url} alt={`Foto ${index + 1}`} className="h-[84%] w-[84%] object-contain" />
+              <Image
+                src={image.url}
+                alt={`Foto ${index + 1}`}
+                width={240}
+                height={240}
+                unoptimized
+                className="h-[84%] w-[84%] object-contain"
+              />
               {index === 0 && <span className="absolute left-2 top-2 rounded-full bg-ink px-2 py-0.5 text-[11px] font-semibold text-white">Portada</span>}
             </div>
             <div className="flex items-center justify-between">

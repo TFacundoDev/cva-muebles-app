@@ -30,6 +30,7 @@ describe('store.server', () => {
 
     expect(fetchMock).toHaveBeenCalledWith(`${SERVER_API_URL}/settings/public`, {
       next: { revalidate: REVALIDATE_SECONDS, tags: [CACHE_TAGS.settings] },
+      signal: expect.any(AbortSignal),
     });
     expect(result).toEqual(customSettings);
   });

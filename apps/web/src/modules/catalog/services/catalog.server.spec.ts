@@ -29,6 +29,7 @@ describe('catalog.server', () => {
 
       expect(fetchMock).toHaveBeenCalledWith(`${SERVER_API_URL}/categories`, {
         next: { revalidate: REVALIDATE_SECONDS, tags: [CACHE_TAGS.categories] },
+        signal: expect.any(AbortSignal),
       });
       expect(result).toEqual(categories);
     });
@@ -61,6 +62,7 @@ describe('catalog.server', () => {
         `${SERVER_API_URL}/products?category=mesas&wood=roble&q=comedor&featured=true&page=2&pageSize=12`,
         {
           next: { revalidate: REVALIDATE_SECONDS, tags: [CACHE_TAGS.products] },
+          signal: expect.any(AbortSignal),
         },
       );
       expect(result).toEqual(page);
@@ -84,6 +86,7 @@ describe('catalog.server', () => {
 
       expect(fetchMock).toHaveBeenCalledWith(`${SERVER_API_URL}/products/facets`, {
         next: { revalidate: REVALIDATE_SECONDS, tags: [CACHE_TAGS.products] },
+        signal: expect.any(AbortSignal),
       });
       expect(result).toEqual(facets);
     });
@@ -106,6 +109,7 @@ describe('catalog.server', () => {
 
       expect(fetchMock).toHaveBeenCalledWith(`${SERVER_API_URL}/products/mesa%20roble%2Fxl`, {
         next: { revalidate: REVALIDATE_SECONDS, tags: [CACHE_TAGS.products] },
+        signal: expect.any(AbortSignal),
       });
       expect(result).toEqual(product);
     });

@@ -13,7 +13,7 @@ export class DevTokenVerifier implements TokenVerifier {
       email?: string;
       name?: string;
     };
-    if (!data.email || !data.email.includes('@')) throw new Error('Token de desarrollo sin email');
+    if (!data.email?.includes('@')) throw new Error('Token de desarrollo sin email');
     const email = data.email.toLowerCase();
     const id = `dev-${createHash('sha1').update(email).digest('hex').slice(0, 16)}`;
     return { id, email, name: data.name?.trim() || email.split('@')[0] };

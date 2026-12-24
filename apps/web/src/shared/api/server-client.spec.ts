@@ -2,7 +2,15 @@ import { CACHE_TAGS } from '@cva/shared';
 import { connection } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SERVER_API_URL } from '@/shared/config/env';
-import { ApiDownError, orWhenDown, REVALIDATE_SECONDS, read, readExisting, toQuery } from './server-client';
+import {
+  API_TIMEOUT_MS,
+  ApiDownError,
+  orWhenDown,
+  REVALIDATE_SECONDS,
+  read,
+  readExisting,
+  toQuery,
+} from './server-client';
 
 // Como en una visita común: connection() no frena nada.
 vi.mock('next/server', () => ({ connection: vi.fn().mockResolvedValue(undefined) }));
@@ -56,6 +64,7 @@ describe('server-client', () => {
       expect(fetchMock).toHaveBeenCalledTimes(1);
       expect(fetchMock).toHaveBeenCalledWith(`${SERVER_API_URL}/products?page=1`, {
         next: { revalidate: REVALIDATE_SECONDS, tags: [CACHE_TAGS.products] },
+        signal: expect.any(AbortSignal),
       });
       expect(REVALIDATE_SECONDS).toBe(300);
       expect(result).toEqual(payload);
@@ -79,6 +88,52 @@ describe('server-client', () => {
       vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('fetch failed')));
 
       await expect(read('/products', [CACHE_TAGS.products])).rejects.toThrow(ApiDownError);
+    });
+  });
+
+  describe('timeout', () => {
+    // AbortSignal.timeout usa relojes internos que vitest no puede adelantar: se reemplaza
+    // por una señal que se corta a mano.
+    function stubTimeout() {
+      const controller = new AbortController();
+      const spy = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(controller.signal);
+      return { spy, expire: () => controller.abort(new DOMException('timeout', 'TimeoutError')) };
+    }
+
+    const hang = (signal: AbortSignal) =>
+      new Promise<never>((_resolve, reject) => {
+        signal.addEventListener('abort', () => reject(signal.reason));
+      });
+
+    it('aborts a hanging fetch and treats it as the API being down', async () => {
+      const { spy, expire } = stubTimeout();
+      const fetchMock = vi.fn((_url: string, init: RequestInit) => hang(init.signal as AbortSignal));
+      vi.stubGlobal('fetch', fetchMock);
+
+      const result = expect(readExisting('/products', [CACHE_TAGS.products])).rejects.toThrow(ApiDownError);
+      expire();
+      await result;
+
+      expect(spy).toHaveBeenCalledWith(API_TIMEOUT_MS);
+      expect(fetchMock.mock.calls[0]?.[1].signal?.aborted).toBe(true);
+      expect(connection).toHaveBeenCalled();
+    });
+
+    it('also covers a response whose body never finishes', async () => {
+      const { expire } = stubTimeout();
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (_url: string, init: RequestInit) => ({
+          status: 200,
+          ok: true,
+          json: () => hang(init.signal as AbortSignal),
+        })),
+      );
+
+      const result = expect(orWhenDown(readExisting('/products', [CACHE_TAGS.products]), [])).resolves.toEqual([]);
+      await Promise.resolve();
+      expire();
+      await result;
     });
   });
 

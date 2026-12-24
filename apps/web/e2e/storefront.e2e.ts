@@ -17,7 +17,7 @@ test('Home (/) renderiza estructura principal sin errores', async ({ page }) => 
   await expect(heading).toBeVisible();
   await expect(heading).not.toBeEmpty();
 
-  await expect(page.getByText('Modelo 3D de cada mueble', { exact: true })).toBeVisible();
+  await expect(page.getByText('Muebles en 3D', { exact: true })).toBeVisible();
   await expect(page.getByText('Probalo en tu casa', { exact: true })).toBeVisible();
   await expect(page.getByText('Madera maciza', { exact: true })).toBeVisible();
   await expect(page.getByText('Visitá el local', { exact: true })).toBeVisible();

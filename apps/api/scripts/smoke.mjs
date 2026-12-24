@@ -111,7 +111,7 @@ assert.equal(ready.status, 'ready', ready.error);
 const glbRes = await fetch(ready.glbUrl);
 assert.equal(glbRes.status, 200);
 assert.equal(Buffer.from(await glbRes.arrayBuffer()).toString('latin1', 0, 4), 'glTF');
-ok(`modelo .glb procesado en segundo plano (${glb.length} → ${ready.sizeBytes} bytes)${ready.warning ? ' · aviso: ' + ready.warning : ''}`);
+ok(`modelo .glb procesado en segundo plano (${glb.length} → ${ready.sizeBytes} bytes)${ready.warning ? ` · aviso: ${ready.warning}` : ''}`);
 
 // Un archivo roto no debe voltear el modelo que ya estaba publicado.
 const brokenTicket = await call('POST', `/admin/products/${product.id}/model/upload-url`, {

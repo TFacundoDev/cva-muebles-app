@@ -1,5 +1,6 @@
 import type { CacheTag } from '@cva/shared';
 import { connection } from 'next/server';
+import { cache } from 'react';
 import { SERVER_API_URL } from '@/shared/config/env';
 
 // Lecturas de la API desde el servidor de Next, para la tienda pública.
@@ -12,6 +13,10 @@ import { SERVER_API_URL } from '@/shared/config/env';
 // Si la API está caída, la lectura falla (nunca se inventa una lista vacía):
 // así Next descarta esa regeneración y sigue sirviendo la última versión buena.
 export const REVALIDATE_SECONDS = 300;
+
+// Si la API queda colgada sin contestar, la página no puede esperar para siempre:
+// pasado este tiempo la lectura se corta y se trata igual que una API caída.
+export const API_TIMEOUT_MS = 8000;
 
 export class ApiDownError extends Error {}
 
@@ -28,19 +33,29 @@ async function failRead(message: string): Promise<never> {
   throw new ApiDownError(message);
 }
 
+// Con `signal`, fetch ya no junta las lecturas repetidas de una misma visita (el
+// layout y la página piden lo mismo); `cache` lo repone. Las etiquetas van como
+// texto porque `cache` compara los argumentos por identidad.
+const request = cache(async (path: string, tags: string) => {
+  const response = await fetch(`${SERVER_API_URL}${path}`, {
+    next: { revalidate: REVALIDATE_SECONDS, tags: tags.split(',') },
+    signal: AbortSignal.timeout(API_TIMEOUT_MS),
+  });
+  // El cuerpo se lee acá adentro: también puede quedar colgado a mitad de camino.
+  return { status: response.status, ok: response.ok, body: response.ok ? await response.json() : null };
+});
+
 /** Devuelve null si la API responde 404. Si no responde o falla, lanza ApiDownError. */
 export async function read<T>(path: string, tags: CacheTag[]): Promise<T | null> {
-  let response: Response;
+  let response: Awaited<ReturnType<typeof request>>;
   try {
-    response = await fetch(`${SERVER_API_URL}${path}`, {
-      next: { revalidate: REVALIDATE_SECONDS, tags },
-    });
+    response = await request(path, tags.join(','));
   } catch {
     return failRead(`La API no responde (${path})`);
   }
   if (response.status === 404) return null;
   if (!response.ok) return failRead(`La API respondió ${response.status} (${path})`);
-  return (await response.json()) as T;
+  return response.body as T;
 }
 
 /** Para lo que siempre existe (listas, ajustes): ahí un 404 también es una falla, no "no hay nada". */

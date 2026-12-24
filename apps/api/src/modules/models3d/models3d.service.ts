@@ -131,14 +131,16 @@ export class Models3dService implements OnApplicationBootstrap {
     }
 
     let originalPath: string | null = null;
-    let sourceImages: string[] = [];
+    const sourceImages: string[] = [];
     if (input.source === 'ai') {
       if (!this.ai.enabled) throw new BadRequestException('La generación con IA no está configurada');
       for (const key of input.imageKeys ?? []) {
         sourceImages.push(await this.media.ingestImage(user, key, `models/${productId}/ia`, 1536));
       }
     } else {
-      originalPath = input.key!;
+      // El esquema ya lo exige; esto solo se lo asegura al compilador.
+      if (!input.key) throw new BadRequestException('Falta el archivo del modelo');
+      originalPath = input.key;
       assertOwnUpload(user, originalPath);
       if (!(await this.storage.stat(originalPath))) {
         throw new BadRequestException('No encontramos el archivo subido. Probá de nuevo');
@@ -172,7 +174,7 @@ export class Models3dService implements OnApplicationBootstrap {
 
   private async process(productId: string): Promise<void> {
     const row = await this.repository.findByProduct(productId);
-    if (!row || row.status !== 'pending') return;
+    if (row?.status !== 'pending') return;
     await this.repository.update(productId, { status: 'processing' });
 
     try {

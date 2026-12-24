@@ -36,6 +36,7 @@ describe('gallery.server', () => {
           revalidate: REVALIDATE_SECONDS,
           tags: [CACHE_TAGS.gallery, CACHE_TAGS.products],
         },
+        signal: expect.any(AbortSignal),
       },
     );
     expect(result).toEqual(page);
@@ -53,6 +54,7 @@ describe('gallery.server', () => {
         revalidate: REVALIDATE_SECONDS,
         tags: [CACHE_TAGS.gallery, CACHE_TAGS.products],
       },
+      signal: expect.any(AbortSignal),
     });
   });
 });

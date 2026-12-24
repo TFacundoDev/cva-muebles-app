@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useState } from 'react';
 
 type AvatarSize = 'xs' | 'sm' | 'md' | 'lg';
@@ -41,10 +42,13 @@ export function UserAvatar({
       className={`inline-flex flex-none items-center justify-center overflow-hidden rounded-full bg-[#f0e3d9] font-serif font-bold text-[#9e4a28] ring-1 ring-black/5 ${SIZE_CLASSES[size]} ${className}`}
     >
       {showImage && trimmedUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+        // Sin optimizar: las fotos vienen de dominios que no conocemos de antemano.
+        <Image
           src={trimmedUrl}
           alt={name}
+          width={64}
+          height={64}
+          unoptimized
           onError={() => setFailedUrl(trimmedUrl)}
           className="h-full w-full object-cover"
         />
