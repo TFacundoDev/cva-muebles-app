@@ -54,3 +54,5 @@ services:
         sync: false
       - key: R2_PUBLIC_URL
         sync: false
+      - key: R2_BACKUP_BUCKET
+        sync: false

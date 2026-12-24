@@ -1,13 +1,15 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import type { UploadTicketDto } from '@cva/shared';
-import { assertSafeKey, type BackupStorage, type FileStorage } from './file-storage.port.js';
+import { assertSafeKey, type BackupStorage, type FileStorage, isPrivateKey } from './file-storage.port.js';
 
 export interface LocalOptions {
   dir: string;
   publicApiUrl: string;
   signingSecret: string;
+  /** Por defecto, una carpeta hermana de `dir` llamada storage-private. */
+  privateDir?: string;
 }
 
 /**
@@ -18,14 +20,21 @@ export interface LocalOptions {
 export class LocalStorage implements FileStorage, BackupStorage {
   readonly enabled = true;
   readonly root: string;
+  /** Fuera de `root`, que es lo único que se sirve por HTTP sin firma. */
+  readonly privateRoot: string;
 
   constructor(private readonly options: LocalOptions) {
     this.root = resolve(options.dir);
+    this.privateRoot = resolve(options.privateDir ?? join(options.dir, '..', 'storage-private'));
+  }
+
+  private rootFor(key: string): string {
+    return isPrivateKey(key) ? this.privateRoot : this.root;
   }
 
   private path(key: string): string {
     assertSafeKey(key);
-    return join(this.root, key);
+    return join(this.rootFor(key), key);
   }
 
   sign(key: string, contentType: string, expires: number): string {
@@ -35,8 +44,21 @@ export class LocalStorage implements FileStorage, BackupStorage {
   }
 
   verify(key: string, contentType: string, expires: number, signature: string): boolean {
+    return this.matches(this.sign(key, contentType, expires), expires, signature);
+  }
+
+  // El "read" adelante evita que una firma de subida sirva para leer, y al revés.
+  private signRead(key: string, expires: number): string {
+    return createHmac('sha256', this.options.signingSecret).update(`read\n${key}\n${expires}`).digest('hex');
+  }
+
+  verifyRead(key: string, expires: number, signature: string): boolean {
+    return this.matches(this.signRead(key, expires), expires, signature);
+  }
+
+  private matches(expectedHex: string, expires: number, signature: string): boolean {
     if (!Number.isFinite(expires) || expires < Date.now()) return false;
-    const expected = Buffer.from(this.sign(key, contentType, expires));
+    const expected = Buffer.from(expectedHex);
     const given = Buffer.from(signature);
     return expected.length === given.length && timingSafeEqual(expected, given);
   }
@@ -77,12 +99,18 @@ export class LocalStorage implements FileStorage, BackupStorage {
     await writeFile(file, data);
   }
 
+  async copy(from: string, to: string): Promise<void> {
+    const target = this.path(to);
+    await mkdir(dirname(target), { recursive: true });
+    await copyFile(this.path(from), target);
+  }
+
   async remove(key: string): Promise<void> {
     await rm(this.path(key), { force: true });
   }
 
   async list(prefix: string): Promise<string[]> {
-    const dir = dirname(join(this.root, `${prefix}x`));
+    const dir = dirname(join(this.rootFor(prefix), `${prefix}x`));
     try {
       const names = await readdir(dir);
       const base = prefix.includes('/') ? prefix.slice(0, prefix.lastIndexOf('/') + 1) : '';
@@ -93,6 +121,14 @@ export class LocalStorage implements FileStorage, BackupStorage {
   }
 
   publicUrl(key: string): string {
+    if (isPrivateKey(key)) throw new Error(`Un archivo privado no tiene URL pública: ${key}`);
     return `${this.options.publicApiUrl}/files/${key}`;
+  }
+
+  async signedReadUrl(key: string, ttlSeconds: number): Promise<string> {
+    assertSafeKey(key);
+    const expires = Date.now() + ttlSeconds * 1000;
+    const params = new URLSearchParams({ key, exp: String(expires), sig: this.signRead(key, expires) });
+    return `${this.options.publicApiUrl}/storage/local/read?${params}`;
   }
 }

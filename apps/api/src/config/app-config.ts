@@ -47,7 +47,7 @@ const envSchema = z.object({
   R2_SECRET_ACCESS_KEY: z.string().default(''),
   R2_BUCKET: z.string().default(''),
   R2_PUBLIC_URL: z.string().default(''),
-  // Bucket privado para los backups. Sin esto, en R2 no se hacen backups.
+  // Bucket privado: backups y fotos de clientes sin aprobar. Obligatorio con R2.
   R2_BACKUP_BUCKET: z.string().default(''),
 
   // Tareas programadas (ping a la base y backup). Solo en el servidor principal.
@@ -87,6 +87,11 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
   if (env.STORAGE_DRIVER === 'r2') {
     for (const key of ['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_BUCKET', 'R2_PUBLIC_URL'] as const) {
       if (!env[key]) problems.push(`STORAGE_DRIVER=r2 necesita ${key}`);
+    }
+    if (!env.R2_BACKUP_BUCKET) {
+      problems.push('STORAGE_DRIVER=r2 necesita R2_BACKUP_BUCKET: ahí se guardan las fotos sin aprobar y los backups');
+    } else if (env.R2_BACKUP_BUCKET === env.R2_BUCKET) {
+      problems.push('R2_BACKUP_BUCKET tiene que ser otro bucket, sin acceso público: R2_BUCKET es público');
     }
   }
   if (env.STORAGE_DRIVER === 'local' && env.NODE_ENV === 'production' && env.UPLOAD_SIGNING_SECRET === 'dev-secret-cambiar') {

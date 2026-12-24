@@ -1,5 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import {
   CACHE_TAGS,
   IMAGE_CONTENT_TYPES,
@@ -12,7 +19,7 @@ import {
 import sharp from 'sharp';
 import type { ProductImage } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../infrastructure/database/prisma.service.js';
-import { FileStorage } from '../../infrastructure/storage/file-storage.port.js';
+import { FileStorage, isPrivateKey } from '../../infrastructure/storage/file-storage.port.js';
 import { WebCacheService } from '../../infrastructure/web-cache/web-cache.service.js';
 
 const EXTENSIONS: Record<string, string> = {
@@ -20,6 +27,9 @@ const EXTENSIONS: Record<string, string> = {
   'image/png': 'png',
   'image/webp': 'webp',
 };
+
+/** Cuánto dura el enlace para ver una foto privada. */
+export const READ_URL_TTL_SECONDS = 15 * 60;
 
 /** Carpeta temporal donde cada persona sube sus archivos antes de registrarlos. */
 export function uploadPrefix(user: MeDto): string {
@@ -75,14 +85,22 @@ export class MediaRepository {
  */
 @Injectable()
 export class MediaService {
+  private readonly logger = new Logger(MediaService.name);
+
   constructor(
     private readonly repository: MediaRepository,
     private readonly storage: FileStorage,
     private readonly webCache: WebCacheService,
   ) {}
 
-  url(key: string): string {
-    return this.storage.publicUrl(key);
+  /** Pública si el archivo es público; si no, un enlace que vence. Solo para quien puede verlo. */
+  async readUrl(key: string): Promise<string> {
+    return isPrivateKey(key) ? this.storage.signedReadUrl(key, READ_URL_TTL_SECONDS) : this.storage.publicUrl(key);
+  }
+
+  /** Copia una foto ya procesada (WebP) entre privado y público. */
+  copyImage(from: string, to: string): Promise<void> {
+    return this.storage.copy(from, to, 'image/webp');
   }
 
   /** Paso 1 de una subida: el navegador pide permiso y sube directo al almacenamiento. */
@@ -142,7 +160,23 @@ export class MediaService {
   }
 
   async removeFile(key: string | null | undefined): Promise<void> {
-    if (key) await this.storage.remove(key).catch(() => undefined);
+    if (!key) return;
+    // No corta la operación: queda anotado para borrarlo a mano.
+    await this.storage.remove(key).catch((error: Error) => {
+      this.logger.warn(`No se pudo borrar el archivo ${key}: ${error.message}`);
+    });
+  }
+
+  /** Como removeFile, pero avisa: una foto que sigue pública no se puede dar por oculta. */
+  async removePublicFile(key: string): Promise<void> {
+    try {
+      await this.storage.remove(key);
+    } catch (error) {
+      this.logger.error(`No se pudo borrar el archivo público ${key}: ${(error as Error).message}`);
+      throw new ServiceUnavailableException(
+        'Se guardó el cambio, pero la foto todavía no se pudo borrar del sitio público. Probá de nuevo.',
+      );
+    }
   }
 
   // ---------- Fotos de productos ----------

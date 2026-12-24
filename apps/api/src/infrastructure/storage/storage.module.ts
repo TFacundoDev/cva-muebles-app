@@ -3,30 +3,26 @@ import {
   BadRequestException,
   Controller,
   ForbiddenException,
+  Get,
   Global,
+  Header,
   Module,
   NotFoundException,
   Put,
   Query,
   Req,
+  StreamableFile,
 } from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { AppConfig } from '../../config/app-config.js';
-import { BackupStorage, FileStorage } from './file-storage.port.js';
+import { BackupStorage, FileStorage, isPrivateKey } from './file-storage.port.js';
 import { LocalStorage } from './local.storage.js';
 import { R2Storage } from './r2.storage.js';
 
-/** Backups apagados: en R2 hace falta un bucket privado aparte. */
-class DisabledBackupStorage implements BackupStorage {
-  readonly enabled = false;
-  async write(): Promise<void> {}
-  async remove(): Promise<void> {}
-  async list(): Promise<string[]> {
-    return [];
-  }
-}
+const CONTENT_TYPES: Record<string, string> = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
 
-/** Recibe las subidas "firmadas" cuando el almacenamiento es el disco local. */
+/** Imita las URLs firmadas (subida y lectura privada) cuando el almacenamiento es el disco local. */
 @Controller('storage/local')
 export class LocalUploadController {
   constructor(private readonly storage: FileStorage) {}
@@ -49,6 +45,30 @@ export class LocalUploadController {
     await this.storage.write(key, req.body);
     return { ok: true };
   }
+
+  // Sin límite de pedidos: el panel muestra muchas fotos juntas y la firma ya protege.
+  @Get('read')
+  @SkipThrottle()
+  @Header('Cache-Control', 'private, no-store')
+  async read(
+    @Query('key') key: string,
+    @Query('exp') exp: string,
+    @Query('sig') sig: string,
+  ): Promise<StreamableFile> {
+    if (!(this.storage instanceof LocalStorage)) throw new NotFoundException();
+    // typeof: un parámetro repetido en la URL llega como lista.
+    if (
+      typeof key !== 'string' ||
+      typeof sig !== 'string' ||
+      !isPrivateKey(key) ||
+      !this.storage.verifyRead(key, Number(exp), sig)
+    ) {
+      throw new ForbiddenException('El enlace no es válido o ya venció');
+    }
+    if (!(await this.storage.stat(key))) throw new NotFoundException('El archivo no existe');
+    const type = CONTENT_TYPES[key.slice(key.lastIndexOf('.') + 1)] ?? 'application/octet-stream';
+    return new StreamableFile(await this.storage.read(key), { type });
+  }
 }
 
 /**
@@ -70,6 +90,7 @@ export class LocalUploadController {
               secretAccessKey: env.R2_SECRET_ACCESS_KEY,
               bucket: env.R2_BUCKET,
               publicUrl: env.R2_PUBLIC_URL,
+              privateBucket: env.R2_BACKUP_BUCKET,
             })
           : new LocalStorage({
               dir: env.STORAGE_LOCAL_DIR,
@@ -89,7 +110,6 @@ export class LocalUploadController {
             signingSecret: env.UPLOAD_SIGNING_SECRET,
           });
         }
-        if (!env.R2_BACKUP_BUCKET) return new DisabledBackupStorage();
         return new R2Storage({
           accountId: env.R2_ACCOUNT_ID,
           accessKeyId: env.R2_ACCESS_KEY_ID,
