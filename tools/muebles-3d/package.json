@@ -1,0 +1,26 @@
+{
+  "name": "@cva/muebles-3d",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Arma por código los .glb de los muebles propios. No se despliega.",
+  "scripts": {
+    "build": "tsx src/construir.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "sharp": "^0.35.5",
+    "three": "^0.183.2"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/three": "^0.183.0",
+    "gltf-validator": "^2.0.0-dev.3.10",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.2",
+    "vitest": "^4.1.12"
+  }
+}

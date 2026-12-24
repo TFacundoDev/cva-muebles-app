@@ -18,6 +18,9 @@ apps/api/src/generated/
 apps/api/storage/
 apps/api/storage-backups/
 
+# Muebles 3D generados (pnpm --filter @cva/muebles-3d build)
+tools/muebles-3d/salida/
+
 .DS_Store
 .vercel
 .netlify
