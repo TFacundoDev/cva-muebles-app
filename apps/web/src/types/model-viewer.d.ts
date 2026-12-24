@@ -6,6 +6,16 @@ export interface ModelViewerElement extends HTMLElement {
   canActivateAR: boolean;
   loaded: boolean;
   activateAR(): Promise<void>;
+  disableTap: boolean;
+  /** Clips agregados que todavía se están moviendo. */
+  readonly appendedAnimations: string[];
+  appendAnimation(name: string, options?: { repetitions?: number; timeScale?: number; time?: number }): void;
+  pause(): void;
+  /** El punto viene en coordenadas de la escena del glb, relativas al modelo. */
+  positionAndNormalFromPoint(
+    clientX: number,
+    clientY: number,
+  ): { position: { x: number; y: number; z: number } } | null;
   toBlob(options?: { mimeType?: string; qualityArgument?: number; idealAspect?: boolean }): Promise<Blob>;
 }
 

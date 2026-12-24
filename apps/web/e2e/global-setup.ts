@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import {
   CACHE_TAGS,
@@ -10,7 +11,7 @@ import {
   type ProductSummaryDto,
   type StoreSettings,
 } from '@cva/shared';
-import { REVALIDATE_SECRET, STUB_API_PORT, WEB_URL } from './env';
+import { REVALIDATE_SECRET, STUB_API_PORT, STUB_API_URL, WEB_URL } from './env';
 
 // API de mentira para lo que lee el servidor de Next (ajustes, catálogo, ficha).
 // Esas lecturas no pasan por el navegador, así que page.route() no las puede
@@ -38,6 +39,20 @@ const PRODUCT: ProductDetailDto = {
   model: null,
 };
 
+// Fichas con modelo 3D: una con puerta y cajón, otra sin ningún movimiento.
+const MODELS = ['mueble', 'sin-movimiento'];
+const WITH_MODEL: ProductDetailDto[] = MODELS.map((name) => ({
+  ...PRODUCT,
+  id: `prod-${name}`,
+  name: `Prueba ${name}`,
+  slug: `prueba-${name}`,
+  has3d: true,
+  model: { glbUrl: `${STUB_API_URL}/modelos/${name}.glb`, posterUrl: null, sizeBytes: null },
+}));
+const FILES = new Map(
+  MODELS.map((name) => [`/modelos/${name}.glb`, readFileSync(`${__dirname}/fixtures/${name}.glb`)]),
+);
+
 const NO_CATEGORIES: CategoryDto[] = [];
 const NO_FACETS: ProductFacetsDto = { woods: [] };
 const EMPTY_PAGE: Paginated<ProductSummaryDto | GalleryPostDto> = { items: [], total: 0, page: 1, pageSize: 24 };
@@ -48,6 +63,7 @@ const RESPONSES = new Map<string, unknown>([
   ['/products', EMPTY_PAGE],
   ['/products/facets', NO_FACETS],
   [`/products/${PRODUCT.slug}`, PRODUCT],
+  ...WITH_MODEL.map((product): [string, unknown] => [`/products/${product.slug}`, product]),
   ['/gallery', EMPTY_PAGE],
 ]);
 
@@ -78,6 +94,13 @@ async function refreshPages(): Promise<void> {
 export default async function globalSetup(): Promise<() => Promise<void>> {
   const server = createServer((request, response) => {
     const { pathname } = new URL(request.url ?? '/', 'http://stub');
+    // El modelo lo baja el navegador desde otro origen: necesita CORS.
+    const file = FILES.get(pathname);
+    if (file) {
+      response.writeHead(200, { 'Content-Type': 'model/gltf-binary', 'Access-Control-Allow-Origin': '*' });
+      response.end(file);
+      return;
+    }
     const body = RESPONSES.get(pathname);
     response.writeHead(body === undefined ? 404 : 200, { 'Content-Type': 'application/json' });
     response.end(JSON.stringify(body ?? { statusCode: 404, message: `Sin respuesta de prueba: ${pathname}` }));
