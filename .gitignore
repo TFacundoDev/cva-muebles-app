@@ -27,3 +27,5 @@ tools/muebles-3d/salida/
 npm-debug.log*
 playwright-report/
 test-results/
+
+.atl
