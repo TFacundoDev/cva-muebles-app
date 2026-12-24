@@ -88,6 +88,12 @@ export function AccountPanel() {
           <h2 className="mt-1 font-serif text-[22px] font-bold leading-tight text-ink">Iniciá sesión</h2>
         </div>
         <LoginPanel hideDevInfo redirectTo={destination} />
+        <p className="mt-3 text-[13px] leading-relaxed text-muted">
+          Al ingresar guardamos tu nombre y tu email.{' '}
+          <Link href="/privacidad" className="text-acc underline">
+            Política de privacidad
+          </Link>
+        </p>
 
         <div className="mt-5 border-t border-line/70 pt-4 md:hidden">
           <Link

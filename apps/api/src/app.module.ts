@@ -8,6 +8,7 @@ import { DatabaseModule } from './infrastructure/database/prisma.service.js';
 import { JobsModule } from './infrastructure/jobs/jobs.module.js';
 import { StorageModule } from './infrastructure/storage/storage.module.js';
 import { WebCacheModule } from './infrastructure/web-cache/web-cache.service.js';
+import { AccountModule } from './modules/account/account.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CategoriesModule } from './modules/categories/categories.module.js';
 import { FavoritesModule } from './modules/favorites/favorites.module.js';
@@ -50,6 +51,7 @@ import { UsersModule } from './modules/users/users.module.js';
     ProductsModule,
     FavoritesModule,
     GalleryModule,
+    AccountModule,
     JobsModule,
   ],
   providers: [

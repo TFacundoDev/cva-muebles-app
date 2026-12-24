@@ -75,6 +75,13 @@ export class GalleryController {
   ): Promise<GalleryMineDto> {
     return this.service.create(user, body);
   }
+
+  @Delete('mine/:id')
+  @UseGuards(AuthGuard)
+  @HttpCode(204)
+  deleteMine(@CurrentUser() user: MeDto, @Param('id') id: string): Promise<void> {
+    return this.service.deleteOwn(user, id);
+  }
 }
 
 @Controller('admin/gallery')

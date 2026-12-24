@@ -2,12 +2,14 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/shared/auth/auth-context';
 import { useFavorites } from '@/shared/favorites/favorites-context';
 import { Icon } from '@/shared/ui/ui';
 import { UserAvatar } from '@/shared/ui/user-avatar';
 import { useMyGallery } from '../hooks/use-my-gallery';
+import { deleteAccount } from '../services/account.client';
+import { DeleteAccountSection } from './delete-account-section';
 import { FavoritesTab } from './favorites-tab';
 import { MyGalleryTab } from './my-gallery-tab';
 import { ProfileTab } from './profile-tab';
@@ -21,14 +23,25 @@ export function AccountView({ whatsappNumber }: { whatsappNumber: string }) {
   const myGallery = useMyGallery();
   const [activeTab, setActiveTab] = useState<AccountTab>('favorites');
 
+  // Tras la baja vamos al inicio: sin esto, quedar deslogueado llevaría a /ingresar.
+  const leaving = useRef(false);
+
   useEffect(() => {
-    if (auth.status === 'guest') {
+    if (auth.status === 'guest' && !leaving.current) {
       router.replace('/ingresar?next=/mi-cuenta');
     }
   }, [auth.status, router]);
 
   async function handleSignOut() {
     await auth.signOut();
+    router.push('/');
+  }
+
+  async function handleDeleteAccount() {
+    await deleteAccount(auth.api);
+    leaving.current = true;
+    // Si el cierre de sesión falla, los datos ya se borraron igual.
+    await auth.signOut().catch(() => undefined);
     router.push('/');
   }
 
@@ -138,13 +151,19 @@ export function AccountView({ whatsappNumber }: { whatsappNumber: string }) {
 
       <div role="tabpanel" id={`panel-${activeTab}`} aria-labelledby={`tab-${activeTab}`}>
         {activeTab === 'favorites' && <FavoritesTab whatsappNumber={whatsappNumber} />}
-        {activeTab === 'profile' && <ProfileTab me={me} />}
+        {activeTab === 'profile' && (
+          <div className="flex flex-col gap-6">
+            <ProfileTab me={me} />
+            <DeleteAccountSection isOwner={me.role === 'owner'} onDelete={handleDeleteAccount} />
+          </div>
+        )}
         {activeTab === 'gallery' && (
           <MyGalleryTab
             posts={myGallery.posts}
             loading={myGallery.loading}
             error={myGallery.error}
             onRetry={() => void myGallery.reload()}
+            onDelete={myGallery.remove}
           />
         )}
       </div>

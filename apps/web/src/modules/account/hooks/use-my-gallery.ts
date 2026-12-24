@@ -4,7 +4,7 @@ import type { GalleryMineDto } from '@cva/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { errorMessage } from '@/shared/api/browser-client';
 import { useAuth } from '@/shared/auth/auth-context';
-import { listMyGallery } from '../services/account.client';
+import { deleteMyPhoto, listMyGallery } from '../services/account.client';
 
 export function useMyGallery() {
   const { status, api } = useAuth();
@@ -32,6 +32,14 @@ export function useMyGallery() {
     }
   }, [status, api]);
 
+  const remove = useCallback(
+    async (id: string) => {
+      await deleteMyPhoto(api, id);
+      setPosts((current) => current.filter((post) => post.id !== id));
+    },
+    [api],
+  );
+
   useEffect(() => {
     if (status !== 'user') {
       setPosts([]);
@@ -42,5 +50,5 @@ export function useMyGallery() {
     void reload();
   }, [status, reload]);
 
-  return { posts, loading, error, reload };
+  return { posts, loading, error, reload, remove };
 }
