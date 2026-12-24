@@ -1,6 +1,7 @@
 packages:
   - apps/*
   - packages/*
+  - tools/*
 
 # pnpm 10 no corre scripts de instalación salvo los de esta lista.
 onlyBuiltDependencies:
