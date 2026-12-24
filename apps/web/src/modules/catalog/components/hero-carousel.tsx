@@ -9,8 +9,6 @@ import { productHref } from './product-card';
 
 const AUTOPLAY_MS = 6000;
 
-type StageMode = 'photo' | '3d' | 'ar';
-
 /**
  * Portada del inicio: propuesta de valor fija a la izquierda y carrusel con escenario
  * rectangular para los muebles destacados a la derecha. Mantiene el bundle liviano sin cargar
@@ -19,16 +17,13 @@ type StageMode = 'photo' | '3d' | 'ar';
 export function HeroCarousel({ products }: { products: ProductSummaryDto[]; tagline?: string }) {
   const [index, setIndex] = useState(0);
   const [auto, setAuto] = useState(true);
-  const [mode, setMode] = useState<StageMode>('photo');
   const current = products[index];
   const many = products.length > 1;
-  const activeMode: StageMode = current.has3d ? mode : 'photo';
 
   useEffect(() => {
     if (!auto || !many) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const timer = setInterval(() => {
-      setMode('photo');
       setIndex((prev) => (prev + 1) % products.length);
     }, AUTOPLAY_MS);
     return () => clearInterval(timer);
@@ -36,7 +31,6 @@ export function HeroCarousel({ products }: { products: ProductSummaryDto[]; tagl
 
   const go = (next: number) => {
     setAuto(false);
-    setMode('photo');
     setIndex((next + products.length) % products.length);
   };
 
@@ -108,38 +102,12 @@ export function HeroCarousel({ products }: { products: ProductSummaryDto[]; tagl
               className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-ink/55 via-ink/15 to-transparent"
             />
 
-            {activeMode === 'photo' && (
-              <Link
-                href={productHref(current)}
-                className="absolute right-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full border border-line/80 bg-white/92 px-3.5 py-1.5 text-[12.5px] font-semibold text-ink shadow-sm backdrop-blur transition hover:border-ink hover:bg-ink hover:text-white sm:right-3.5 sm:top-3.5"
-              >
-                Ver ficha <span aria-hidden="true">→</span>
-              </Link>
-            )}
-
-            {activeMode !== 'photo' && (
-              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-ink/82 p-6 pb-16 text-center text-[#faf8f5] backdrop-blur-md">
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white/10 text-[#faf8f5]">
-                  <Icon name={activeMode === '3d' ? 'cube' : 'home'} size={24} />
-                </div>
-                <div className="flex max-w-[360px] flex-col gap-1">
-                  <p className="font-serif text-[20px] font-bold leading-snug text-white">
-                    {activeMode === '3d' ? 'Vista interactiva 3D' : 'Probalo en tu casa con AR'}
-                  </p>
-                  <p className="text-[14px] leading-relaxed text-[#ded6cc]">
-                    {activeMode === '3d'
-                      ? `Abrí ${current.name} para girarlo en 360° y ver cada terminación de la madera.`
-                      : `Usá la cámara de tu celular para ubicar ${current.name} a escala real en tu ambiente.`}
-                  </p>
-                </div>
-                <Link
-                  href={productHref(current)}
-                  className="btn bg-white !px-5 !py-2 !text-[13.5px] text-ink hover:bg-tint"
-                >
-                  {activeMode === '3d' ? 'Abrir visor 3D' : 'Abrir experiencia AR'}
-                </Link>
-              </div>
-            )}
+            <Link
+              href={productHref(current)}
+              className="absolute right-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full border border-line/80 bg-white/92 px-3.5 py-1.5 text-[12.5px] font-semibold text-ink shadow-sm backdrop-blur transition hover:border-ink hover:bg-ink hover:text-white sm:right-3.5 sm:top-3.5"
+            >
+              Ver ficha <span aria-hidden="true">→</span>
+            </Link>
 
             {many && (
               <>
@@ -186,58 +154,6 @@ export function HeroCarousel({ products }: { products: ProductSummaryDto[]; tagl
                     </button>
                   ))}
                 </div>
-              </div>
-            )}
-
-            {current.has3d && (
-              <div
-                role="tablist"
-                aria-label="Modo de visualización"
-                className="absolute left-3 top-3 z-20 flex items-center gap-0.5 whitespace-nowrap rounded-full border border-white/15 bg-ink/82 p-0.5 text-[11px] font-medium text-[#faf8f5] shadow-md backdrop-blur-md sm:bottom-3 sm:left-auto sm:right-3 sm:top-auto"
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeMode === 'photo'}
-                  onClick={() => {
-                    setAuto(false);
-                    setMode('photo');
-                  }}
-                  className={`rounded-full px-2.5 py-1 transition-colors ${
-                    activeMode === 'photo' ? 'bg-white text-ink shadow-sm' : 'text-[#faf8f5] hover:bg-white/10'
-                  }`}
-                >
-                  Fotos
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeMode === '3d'}
-                  onClick={() => {
-                    setAuto(false);
-                    setMode('3d');
-                  }}
-                  className={`rounded-full px-2.5 py-1 transition-colors ${
-                    activeMode === '3d' ? 'bg-white text-ink shadow-sm' : 'text-[#faf8f5] hover:bg-white/10'
-                  }`}
-                >
-                  ◈ 3D
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-label="En tu casa AR"
-                  aria-selected={activeMode === 'ar'}
-                  onClick={() => {
-                    setAuto(false);
-                    setMode('ar');
-                  }}
-                  className={`rounded-full px-2.5 py-1 transition-colors ${
-                    activeMode === 'ar' ? 'bg-white text-ink shadow-sm' : 'text-[#faf8f5] hover:bg-white/10'
-                  }`}
-                >
-                  <span className="hidden sm:inline">En tu casa </span>AR
-                </button>
               </div>
             )}
           </div>

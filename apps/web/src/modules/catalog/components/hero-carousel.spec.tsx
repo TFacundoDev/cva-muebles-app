@@ -84,22 +84,11 @@ describe('HeroCarousel', () => {
     expect(screen.getByRole('link', { name: /Probar el 3D/ })).toHaveAttribute('href', productHref(slides[0]));
   });
 
-  it('toggles the 3D and AR preview overlays when the product has a 3D model', async () => {
-    const user = userEvent.setup();
+  it('does not offer 3D or AR view tabs on the stage', () => {
     render(<HeroCarousel products={slides} />);
 
-    const tab3d = screen.getByRole('tab', { name: '◈ 3D' });
-    await user.click(tab3d);
-    expect(tab3d).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByText('Vista interactiva 3D')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Abrir visor 3D' })).toHaveAttribute('href', productHref(slides[0]));
-
-    await user.click(screen.getByRole('tab', { name: 'En tu casa AR' }));
-    expect(screen.getByText('Probalo en tu casa con AR')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Abrir experiencia AR' })).toHaveAttribute('href', productHref(slides[0]));
-
-    await user.click(screen.getByRole('tab', { name: 'Fotos' }));
-    expect(screen.queryByText('Probalo en tu casa con AR')).not.toBeInTheDocument();
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
   });
 
   it('advances and goes back using navigation buttons', async () => {

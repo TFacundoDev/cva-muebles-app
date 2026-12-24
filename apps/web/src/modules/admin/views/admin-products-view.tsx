@@ -1,6 +1,7 @@
 'use client';
 
 import { PRODUCT_STATUS_LABELS } from '@cva/shared';
+import Image from 'next/image';
 import Link from 'next/link';
 import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
 import { Icon, Notice, Spinner } from '@/shared/ui/ui';
@@ -77,7 +78,14 @@ export function AdminProductsView() {
                     <Link href={`/admin/productos/${product.id}`} className="flex items-center gap-3.5 hover:underline">
                       <span className="flex h-[52px] w-[52px] flex-none items-center justify-center rounded-[10px] bg-tint">
                         {product.coverUrl ? (
-                          <img src={product.coverUrl} alt="" className="h-[80%] w-[80%] object-contain" />
+                          <Image
+                            src={product.coverUrl}
+                            alt=""
+                            width={52}
+                            height={52}
+                            unoptimized
+                            className="h-[80%] w-[80%] object-contain"
+                          />
                         ) : (
                           <Icon name="photo" size={20} className="text-line" />
                         )}

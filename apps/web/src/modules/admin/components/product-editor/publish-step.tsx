@@ -5,6 +5,7 @@ import {
   type ProductAdminDto,
   PRODUCT_STATUS_LABELS,
 } from '@cva/shared';
+import Image from 'next/image';
 import { Icon, Notice } from '@/shared/ui/ui';
 import { useProductPublishStep } from '../../hooks/use-product-editor';
 
@@ -25,7 +26,14 @@ export function PublishStep({
         <div className="flex flex-col gap-3">
           <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-lg bg-tint">
             {product.coverUrl ? (
-              <img src={product.coverUrl} alt={product.name} className="h-[76%] w-[76%] object-contain" />
+              <Image
+                src={product.coverUrl}
+                alt={product.name}
+                width={300}
+                height={300}
+                unoptimized
+                className="h-[76%] w-[76%] object-contain"
+              />
             ) : (
               <Icon name="photo" size={40} className="text-line" />
             )}

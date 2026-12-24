@@ -15,13 +15,13 @@ import { Icon, type IconName, SectionTitle } from '@/shared/ui/ui';
 const BENEFITS: { icon: IconName; title: string; text: string }[] = [
   {
     icon: 'cube',
-    title: 'Modelo 3D de cada mueble',
-    text: 'Rotalo y mirá cada detalle desde todos los ángulos.',
+    title: 'Muebles en 3D',
+    text: 'En muchos modelos podés girarlos y mirar cada detalle.',
   },
   {
     icon: 'home',
     title: 'Probalo en tu casa',
-    text: 'Con la cámara del celular, a tamaño real.',
+    text: 'Muchos se ven en tu ambiente, a tamaño real, con la cámara del celu.',
   },
   {
     icon: 'leaf',
@@ -146,7 +146,7 @@ export function HomeView({
             <SectionTitle
               eyebrow="Selección del taller"
               title={featured.length > 0 ? 'Destacados' : 'Lo nuevo en el taller'}
-              subtitle={featured.length > 0 ? 'Los que más nos piden.' : 'Recién salidos del taller.'}
+              subtitle={featured.length > 0 ? 'Una selección para empezar a mirar.' : 'Recién salidos del taller.'}
               size="sm"
             />
             <Link href="/muebles" className="btn btn-outline !px-4 !py-2 !text-[13px]">
@@ -201,7 +201,7 @@ export function HomeView({
               </div>
               <div className="rounded-xl border border-white/10 bg-white/5 p-3.5">
                 <b className="font-serif text-[20px] font-semibold text-white">3D + AR</b>
-                <p className="text-[14px] text-[#d8cfc5]">Escala real</p>
+                <p className="text-[14px] text-[#d8cfc5]">En muchos muebles</p>
               </div>
             </div>
           </div>

@@ -30,16 +30,14 @@ describe('buildWhatsAppLink', () => {
       link: 'https://cva.com.ar/muebles/living/sillon-algarrobo',
     });
     expect(link).toMatch(/^https:\/\/wa\.me\/5493794123456\?text=/);
-    expect(decodeURIComponent(link!.split('text=')[1])).toBe(
+    expect(decodeURIComponent(link?.split('text=')[1] ?? '')).toBe(
       'Hola, me interesa el Sillón Algarrobo (https://cva.com.ar/muebles/living/sillon-algarrobo). ¿Está disponible?',
     );
   });
 
   it('no deja paréntesis vacíos cuando no hay link', () => {
     const link = buildWhatsAppLink('5493794123456', template, { producto: 'un mueble' });
-    expect(decodeURIComponent(link!.split('text=')[1])).toBe(
-      'Hola, me interesa un mueble. ¿Está disponible?',
-    );
+    expect(decodeURIComponent(link?.split('text=')[1] ?? '')).toBe('Hola, me interesa un mueble. ¿Está disponible?');
   });
 
   it('devuelve null si no hay número cargado', () => {

@@ -143,6 +143,12 @@ const GALLERY: [string, string, string][] = [
   ['Biblioteca Paraíso', 'Sofía', 'Justo lo que buscaba para el estudio.'],
 ];
 
+/** Los datos de ejemplo se referencian por nombre: si uno no coincide, mejor cortar diciendo cuál. */
+function required<T>(value: T | undefined, what: string): T {
+  if (value === undefined) throw new Error(`Falta ${what} en los datos de ejemplo`);
+  return value;
+}
+
 async function main(): Promise<void> {
   const env = loadEnv();
   const force = process.argv.includes('--force');
@@ -210,7 +216,7 @@ async function main(): Promise<void> {
       const [widthCm, depthCm, heightCm] = item.size;
       const product = await prisma.product.create({
         data: {
-          categoryId: categoryIds.get(item.category)!,
+          categoryId: required(categoryIds.get(item.category), `la categoría ${item.category}`),
           name: item.name,
           slug: slugify(item.name),
           description: item.description,
@@ -262,13 +268,16 @@ async function main(): Promise<void> {
         create: { userId, email: `cliente${index + 1}@ejemplo.cva`, displayName: author },
         update: {},
       });
-      const asset = PRODUCTS.find((p) => p.name === productName)!.asset;
+      const { asset } = required(
+        PRODUCTS.find((p) => p.name === productName),
+        `el mueble ${productName}`,
+      );
       const imagePath = `gallery/${randomUUID()}.webp`;
       await storage.write(imagePath, await toWebp(asset), 'image/webp');
       await prisma.galleryPost.create({
         data: {
           userId,
-          productId: productIds.get(productName)!,
+          productId: required(productIds.get(productName), `el mueble ${productName}`),
           imagePath,
           caption,
           status: 'approved',
