@@ -14,6 +14,7 @@ import {
   useState,
 } from 'react';
 import { loadModelViewer } from '@/shared/lib/model-viewer';
+import { ModelParts } from '@/shared/ui/model-parts';
 import { Icon } from '@/shared/ui/ui';
 import type { ModelViewerElement } from '@/types/model-viewer';
 
@@ -90,6 +91,14 @@ export function ProductStage({ name, images }: { name: string; images: ImageDto[
   const { model, show3d, setShow3d, register } = useViewer();
   const [photo, setPhoto] = useState(0);
   const [libraryReady, setLibraryReady] = useState(false);
+  const [viewer, setViewer] = useState<ModelViewerElement | null>(null);
+  const attach = useCallback(
+    (element: ModelViewerElement | null) => {
+      register(element);
+      setViewer(element);
+    },
+    [register],
+  );
   const poster = model?.posterUrl ?? images[0]?.url;
 
   // La librería del visor pesa: se baja solo cuando alguien pide ver el 3D.
@@ -111,7 +120,7 @@ export function ProductStage({ name, images }: { name: string; images: ImageDto[
           <>
             {libraryReady ? (
               <model-viewer
-                ref={register}
+                ref={attach}
                 src={model.glbUrl}
                 poster={poster}
                 alt={`Modelo 3D de ${name}`}
@@ -123,7 +132,9 @@ export function ProductStage({ name, images }: { name: string; images: ImageDto[
                 shadow-intensity="1"
                 shadow-softness="0.9"
                 interaction-prompt="none"
-              />
+              >
+                <ModelParts viewer={viewer} src={model.glbUrl} />
+              </model-viewer>
             ) : (
               <span className="text-[14px] text-muted">Cargando el visor…</span>
             )}
