@@ -70,6 +70,31 @@ describe('parseEnv en desarrollo', () => {
   });
 });
 
+describe('parseEnv con R2', () => {
+  const r2 = {
+    ...development,
+    STORAGE_DRIVER: 'r2',
+    R2_ACCOUNT_ID: 'cuenta',
+    R2_ACCESS_KEY_ID: 'id',
+    R2_SECRET_ACCESS_KEY: 'clave',
+    R2_BUCKET: 'publico',
+    R2_PUBLIC_URL: 'https://archivos.tienda.com.ar',
+    R2_BACKUP_BUCKET: 'privado',
+  };
+
+  it('acepta un bucket público y otro privado', () => {
+    expect(() => parseEnv(r2)).not.toThrow();
+  });
+
+  it('exige el bucket privado', () => {
+    expect(() => parseEnv({ ...r2, R2_BACKUP_BUCKET: '' })).toThrow(/necesita R2_BACKUP_BUCKET/);
+  });
+
+  it('no deja usar el bucket público como privado', () => {
+    expect(() => parseEnv({ ...r2, R2_BACKUP_BUCKET: 'publico' })).toThrow(/otro bucket/);
+  });
+});
+
 describe('corsOrigins', () => {
   it('acepta cualquier origen solo fuera de producción', () => {
     expect(corsOrigins({ NODE_ENV: 'development', CORS_ORIGINS: [] })).toBe(true);

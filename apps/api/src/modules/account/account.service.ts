@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { CACHE_TAGS, type MeDto } from '@cva/shared';
-import { FileStorage } from '../../infrastructure/storage/file-storage.port.js';
+import { FileStorage, toPrivateKey, toPublicKey } from '../../infrastructure/storage/file-storage.port.js';
 import { WebCacheService } from '../../infrastructure/web-cache/web-cache.service.js';
 import { uploadPrefix } from '../media/media.service.js';
 import { UsersService } from '../users/users.service.js';
@@ -33,7 +33,9 @@ export class AccountService {
       // Las carpetas propias suman subidas sin terminar y avatares viejos.
       [`avatars/${safeUserId}/`, uploadPrefix(user)].map((prefix) => this.listSafely(prefix)),
     );
-    const keys = new Set([...imagePaths, ...(avatarPath ? [avatarPath] : []), ...leftovers.flat()]);
+    // Las dos variantes: una aprobación simultánea pudo mover la foto después de leer la ruta.
+    const photoKeys = imagePaths.flatMap((path) => [toPublicKey(path), toPrivateKey(path)]);
+    const keys = new Set([...photoKeys, ...(avatarPath ? [avatarPath] : []), ...leftovers.flat()]);
     await Promise.all(
       [...keys].map((key) =>
         this.storage.remove(key).catch((error: Error) => {

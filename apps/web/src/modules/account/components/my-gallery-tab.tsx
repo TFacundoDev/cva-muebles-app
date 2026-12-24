@@ -119,6 +119,9 @@ export function MyGalleryTab({
                     fill
                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                     className="object-cover"
+                    // Sin aprobar llega un enlace firmado que vence: va directo, sin pasar por
+                    // el optimizador (no hay que abrirle más dominios ni dejarle una copia).
+                    unoptimized={post.status !== 'approved'}
                   />
                   <span
                     className={`absolute left-3 top-3 rounded-full border px-2.5 py-0.5 text-[12px] font-semibold shadow-sm ${badge.className}`}

@@ -17,6 +17,7 @@ apps/api/src/generated/
 # Archivos subidos en desarrollo y backups locales
 apps/api/storage/
 apps/api/storage-backups/
+apps/api/storage-private/
 
 # Muebles 3D generados (pnpm --filter @cva/muebles-3d build)
 tools/muebles-3d/salida/

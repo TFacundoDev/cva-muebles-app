@@ -161,6 +161,13 @@ assert.equal(post.data.status, 'pending');
 assert.equal(post.data.authorName, 'Clienta');
 let publicGallery = await call('GET', `/gallery?productId=${product.id}`);
 assert.equal(publicGallery.data.total, 0);
+// Sin aprobar: enlace firmado para quien la subió, y nada en la carpeta pública.
+const privateUrl = new URL(post.data.imageUrl);
+assert.equal(privateUrl.pathname, '/storage/local/read');
+assert.equal((await fetch(privateUrl)).status, 200);
+assert.equal((await fetch(new URL(`/files/${privateUrl.searchParams.get('key')}`, privateUrl))).status, 404);
+privateUrl.searchParams.set('sig', 'x');
+assert.equal((await fetch(privateUrl)).status, 403);
 assert.equal((await call('GET', '/admin/gallery', { auth: CUSTOMER })).status, 403);
 const pendingList = await call('GET', '/admin/gallery?status=pending', { auth: OWNER });
 assert.ok(pendingList.data.items.some((p) => p.id === post.data.id && p.authorEmail === 'cliente.smoke@cva.test'));
@@ -168,6 +175,10 @@ assert.equal((await call('PATCH', `/admin/gallery/${post.data.id}`, { auth: OWNE
 publicGallery = await call('GET', `/gallery?productId=${product.id}`);
 assert.equal(publicGallery.data.total, 1);
 assert.equal(publicGallery.data.items[0].product.slug, product.slug);
+const publicUrl = publicGallery.data.items[0].imageUrl;
+assert.ok(new URL(publicUrl).pathname.startsWith('/files/gallery/'));
+assert.equal((await fetch(publicUrl)).status, 200);
+assert.equal((await fetch(post.data.imageUrl)).status, 404);
 assert.equal((await call('GET', '/gallery/mine', { auth: CUSTOMER })).data[0].status, 'approved');
 ok('galería: la foto entra pendiente, no se ve hasta que el dueño la aprueba; exige consentimiento y no deja usar archivos ajenos');
 
@@ -237,6 +248,7 @@ assert.equal((await fetch(avatar.data.avatarUrl)).status, 404);
 ok('se quitan el favorito y la foto de perfil, con su archivo');
 assert.equal((await call('DELETE', `/admin/categories/${cat.data.id}`, { auth: OWNER })).status, 409);
 assert.equal((await call('DELETE', `/admin/gallery/${post.data.id}`, { auth: OWNER })).status, 204);
+assert.equal((await fetch(publicUrl)).status, 404);
 assert.equal((await call('DELETE', `/admin/products/${product.id}`, { auth: OWNER })).status, 204);
 assert.equal((await fetch(ready.glbUrl)).status, 404);
 assert.equal((await fetch(image.data.url)).status, 404);

@@ -144,7 +144,7 @@ Cuesta unos US$4 por mes (la API en Fly) más el dominio. El resto entra en plan
 ### 2. Cloudflare R2 (archivos)
 
 1. Creá un bucket (por ejemplo `cva-muebles`) y habilitale acceso público con un dominio propio (`archivos.tudominio.com.ar`). Esa URL es `R2_PUBLIC_URL`.
-2. Creá un segundo bucket **sin** acceso público para los backups (`R2_BACKUP_BUCKET`).
+2. Creá un segundo bucket **sin** acceso público (`R2_BACKUP_BUCKET`, obligatorio). Ahí van los backups (`backups/`) y las fotos de clientes que todavía no aprobaste (`private/`). No le actives dominio propio ni la URL `r2.dev`, y no le pongas reglas de ciclo de vida que borren `private/`: una regla para limpiar subidas abandonadas va solo sobre el prefijo `uploads/` del bucket público. No necesita política de CORS.
 3. Creá un token de API con permiso de lectura y escritura sobre los dos buckets.
 4. En el bucket público, cargá esta política de CORS. Sin ella no funcionan ni las subidas ni el visor 3D:
 

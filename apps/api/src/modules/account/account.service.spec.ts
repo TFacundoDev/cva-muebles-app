@@ -89,8 +89,17 @@ describe('AccountService', () => {
       'avatars/u-1/viejo.webp',
       'gallery/1.webp',
       'gallery/2.webp',
+      'private/gallery/1.webp',
+      'private/gallery/2.webp',
       'uploads/u-1/sin-terminar.jpg',
     ]);
+  });
+
+  it('si la ruta leída es la privada, borra también la copia pública de una aprobación simultánea', async () => {
+    const { service, tables, removed } = setup();
+    tables.galleryPost = [{ userId: 'u-1', imagePath: 'private/gallery/9.webp' }];
+    await service.deleteAccount(user);
+    expect(removed()).toEqual(expect.arrayContaining(['gallery/9.webp', 'private/gallery/9.webp']));
   });
 
   it('olvida el perfil en memoria y regenera la galería', async () => {
@@ -106,7 +115,7 @@ describe('AccountService', () => {
     storage.remove.mockRejectedValueOnce(new Error('sin permiso'));
     await expect(service.deleteAccount(user)).resolves.toBeUndefined();
     // Intentó con todos aunque el primero fallara.
-    expect(storage.remove).toHaveBeenCalledTimes(3);
+    expect(storage.remove).toHaveBeenCalledTimes(5);
     expect(Logger.prototype.warn).toHaveBeenCalledWith(expect.stringContaining('sin permiso'));
     expect(tables.profile.map((r) => r.userId)).toEqual(['u-2']);
   });
