@@ -40,3 +40,13 @@ export function deleteAvatar(api: Api): Promise<MeDto> {
 export function listMyGallery(api: Api): Promise<GalleryMineDto[]> {
   return api.get<GalleryMineDto[]>('/gallery/mine');
 }
+
+/** Borra una foto propia de la galería, en cualquier estado. */
+export function deleteMyPhoto(api: Api, id: string): Promise<void> {
+  return api.del(`/gallery/mine/${encodeURIComponent(id)}`);
+}
+
+/** Borra todos los datos de la cuenta en la tienda. */
+export function deleteAccount(api: Api): Promise<void> {
+  return api.del('/me');
+}

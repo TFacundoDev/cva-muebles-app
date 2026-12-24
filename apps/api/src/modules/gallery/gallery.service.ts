@@ -139,6 +139,14 @@ export class GalleryService {
     return dtos.map((dto, index) => ({ ...dto, status: rows[index].status }));
   }
 
+  /** Quien subió la foto la puede borrar, en cualquier estado. */
+  async deleteOwn(user: MeDto, id: string): Promise<void> {
+    const row = await this.getOrFail(id);
+    // 404 y no 403: no hace falta confirmar que existe una foto ajena.
+    if (row.userId !== user.id) throw new NotFoundException('La foto no existe');
+    await this.remove(row);
+  }
+
   // ---------- Dueño ----------
 
   async adminList(query: AdminGalleryQuery): Promise<Paginated<GalleryAdminDto>> {
@@ -173,10 +181,7 @@ export class GalleryService {
   }
 
   async delete(id: string): Promise<void> {
-    const row = await this.getOrFail(id);
-    await this.repository.delete(id);
-    await this.media.removeFile(row.imagePath);
-    this.webCache.revalidate(CACHE_TAGS.gallery);
+    await this.remove(await this.getOrFail(id));
   }
 
   /** Lista de usuarios para el panel, con cuántas fotos subió cada uno. */
@@ -186,6 +191,12 @@ export class GalleryService {
   }
 
   // ---------- Internos ----------
+
+  private async remove(row: GalleryPost): Promise<void> {
+    await this.repository.delete(row.id);
+    await this.media.removeFile(row.imagePath);
+    this.webCache.revalidate(CACHE_TAGS.gallery);
+  }
 
   private async getOrFail(id: string): Promise<GalleryPost> {
     const row = await this.repository.findById(id);

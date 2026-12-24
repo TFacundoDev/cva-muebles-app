@@ -24,6 +24,9 @@ export class UsersService {
   // Evita ir a la base en cada pedido autenticado. Es solo un atajo: si el
   // servidor se reinicia no se pierde nada.
   private readonly cache = new Map<string, { profile: MeDto; expires: number }>();
+  // Cuenta las bajas por usuario: un pedido que empezó antes de una baja no
+  // puede volver a guardar en el atajo un perfil que ya no existe.
+  private readonly generations = new Map<string, number>();
 
   constructor(
     private readonly repository: UsersRepository,
@@ -38,11 +41,16 @@ export class UsersService {
     return this.config.env.OWNER_EMAILS.includes(email.toLowerCase()) ? 'owner' : 'customer';
   }
 
-  /** Crea el perfil la primera vez que alguien entra y mantiene el rol al día. */
+  /**
+   * Crea el perfil la primera vez que alguien entra y mantiene el rol al día.
+   * Por eso, quien borró su cuenta y vuelve a ingresar arranca con una nueva y
+   * vacía: el usuario de Supabase Auth no se elimina.
+   */
   async ensureProfile(identity: VerifiedIdentity): Promise<MeDto> {
     const cached = this.cache.get(identity.id);
     if (cached && cached.expires > Date.now()) return cached.profile;
 
+    const generation = this.generations.get(identity.id) ?? 0;
     const role = this.roleFor(identity.email);
     let row = await this.repository.findById(identity.id);
     if (!row || row.role !== role || row.email !== identity.email) {
@@ -54,8 +62,16 @@ export class UsersService {
       });
     }
     const profile = this.toMe(row);
-    this.cache.set(identity.id, { profile, expires: Date.now() + CACHE_MS });
+    if ((this.generations.get(identity.id) ?? 0) === generation) {
+      this.cache.set(identity.id, { profile, expires: Date.now() + CACHE_MS });
+    }
     return profile;
+  }
+
+  /** Descarta el atajo en memoria: después de una baja ese perfil ya no existe. */
+  forget(userId: string): void {
+    this.cache.delete(userId);
+    this.generations.set(userId, (this.generations.get(userId) ?? 0) + 1);
   }
 
   async updateProfile(user: MeDto, dto: ProfileUpdate): Promise<MeDto> {

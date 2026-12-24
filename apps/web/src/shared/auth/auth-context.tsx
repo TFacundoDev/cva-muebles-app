@@ -148,7 +148,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       async signOut() {
         if (AUTH_MODE === 'dev') window.localStorage.removeItem(DEV_TOKEN_KEY);
-        else await (await getSupabase()).auth.signOut();
+        else {
+          const { auth } = await getSupabase();
+          // Si el cierre en todos los dispositivos falla (red o error del servidor),
+          // Supabase deja la sesión guardada y la cuenta borrada volvería a crearse:
+          // se cierra al menos en este navegador.
+          const { error } = await auth.signOut();
+          if (error) await auth.signOut({ scope: 'local' });
+        }
         setMe(null);
         setStatus('guest');
       },

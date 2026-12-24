@@ -56,6 +56,9 @@ export default async function StoreLayout({ children }: { children: ReactNode })
             <Link href="/galeria/subir" className="py-1 hover:underline">
               Subir mi foto
             </Link>
+            <Link href="/privacidad" className="py-1 hover:underline">
+              Privacidad
+            </Link>
           </nav>
           <div className="flex flex-col gap-2">
             <b className="font-semibold text-white">Contacto</b>

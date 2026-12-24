@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { MAX_PENDING_GALLERY_POSTS, type MeDto } from '@cva/shared';
 import { GalleryService } from './gallery.service.js';
 
@@ -14,7 +14,7 @@ function setup(overrides: { published?: boolean; pending?: number } = {}) {
       createdAt: new Date('2026-11-15T12:00:00Z'),
       moderatedAt: null,
     })),
-    findById: vi.fn().mockResolvedValue({ id: 'post-1', imagePath: 'gallery/a.webp' }),
+    findById: vi.fn().mockResolvedValue({ id: 'post-1', userId: 'u1', imagePath: 'gallery/a.webp' }),
     setStatus: vi.fn().mockResolvedValue(undefined),
     delete: vi.fn().mockResolvedValue(undefined),
   };
@@ -85,5 +85,33 @@ describe('GalleryService', () => {
     const { service, media } = setup();
     await service.delete('post-1');
     expect(media.removeFile).toHaveBeenCalledWith('gallery/a.webp');
+  });
+
+  it.each(['pending', 'approved', 'rejected', 'hidden'])(
+    'quien la subió puede borrar su foto en estado %s, con archivo y todo',
+    async (status) => {
+      const { service, repository, media, webCache } = setup();
+      repository.findById.mockResolvedValue({ id: 'post-1', userId: 'u1', imagePath: 'gallery/a.webp', status });
+      await service.deleteOwn(user, 'post-1');
+      expect(repository.delete).toHaveBeenCalledWith('post-1');
+      expect(media.removeFile).toHaveBeenCalledWith('gallery/a.webp');
+      expect(webCache.revalidate).toHaveBeenCalledWith('gallery');
+    },
+  );
+
+  it.each(['customer', 'owner'] as const)(
+    'otra persona (%s) no puede borrar una foto ajena por la ruta de autor',
+    async (role) => {
+      const { service, repository, media } = setup();
+      await expect(service.deleteOwn({ ...user, id: 'u2', role }, 'post-1')).rejects.toThrow(NotFoundException);
+      expect(repository.delete).not.toHaveBeenCalled();
+      expect(media.removeFile).not.toHaveBeenCalled();
+    },
+  );
+
+  it('borrar una foto que no existe da 404', async () => {
+    const { service, repository } = setup();
+    repository.findById.mockResolvedValue(null);
+    await expect(service.deleteOwn(user, 'nada')).rejects.toThrow(NotFoundException);
   });
 });

@@ -238,4 +238,109 @@ describe('AccountView', () => {
     expect(screen.getByText('No aprobada')).toBeInTheDocument();
     expect(screen.getByText('Oculta')).toBeInTheDocument();
   });
+
+  const someone: MeDto = {
+    id: 'u-1',
+    email: 'ana@example.com',
+    displayName: 'Ana Pérez',
+    avatarUrl: null,
+    role: 'customer',
+  };
+
+  async function openGallery(api: Api) {
+    mockUseAuth.mockReturnValue(makeAuth(someone, api));
+    const user = userEvent.setup();
+    render(<AccountView whatsappNumber="" />);
+    await user.click(await screen.findByRole('tab', { name: /mis fotos \(4\)/i }));
+    return user;
+  }
+
+  it('deletes an own photo only after confirming in the page', async () => {
+    const api = createMockApi();
+    const nativeConfirm = vi.spyOn(window, 'confirm');
+    const user = await openGallery(api);
+
+    await user.click(screen.getAllByRole('button', { name: 'Eliminar' })[1]);
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(api.del).not.toHaveBeenCalled();
+
+    await user.click(screen.getAllByRole('button', { name: 'Eliminar' })[1]);
+    await user.click(screen.getByRole('button', { name: 'Eliminar foto' }));
+
+    expect(api.del).toHaveBeenCalledWith('/gallery/mine/g-2');
+    await waitFor(() => expect(screen.queryByText('Quedó hermosa en el comedor')).not.toBeInTheDocument());
+    expect(screen.getByRole('tab', { name: /mis fotos \(3\)/i })).toBeInTheDocument();
+    expect(nativeConfirm).not.toHaveBeenCalled();
+    nativeConfirm.mockRestore();
+  });
+
+  it('keeps the photo and shows the error when deleting fails', async () => {
+    const api = createMockApi();
+    vi.mocked(api.del).mockRejectedValue(new Error('No se pudo borrar'));
+    const user = await openGallery(api);
+
+    await user.click(screen.getAllByRole('button', { name: 'Eliminar' })[0]);
+    await user.click(screen.getByRole('button', { name: 'Eliminar foto' }));
+
+    expect(await screen.findByText('No se pudo borrar')).toBeInTheDocument();
+    expect(screen.getByText('En el living de casa')).toBeInTheDocument();
+  });
+
+  async function startAccountDeletion(auth: ReturnType<typeof makeAuth>) {
+    mockUseAuth.mockReturnValue(auth);
+    const user = userEvent.setup();
+    const view = render(<AccountView whatsappNumber="" />);
+    await user.click(screen.getByRole('tab', { name: /mi perfil/i }));
+    await user.click(screen.getByRole('button', { name: 'Eliminar mi cuenta' }));
+    return { user, view };
+  }
+
+  it('requires typing ELIMINAR before deleting the account, then signs out and goes home', async () => {
+    const api = createMockApi();
+    const auth = makeAuth(someone, api);
+    const { user } = await startAccountDeletion(auth);
+    const submit = screen.getByRole('button', { name: 'Eliminar definitivamente' });
+
+    expect(submit).toBeDisabled();
+    await user.type(screen.getByLabelText(/escribí eliminar/i), 'ELIMINA');
+    expect(submit).toBeDisabled();
+    expect(api.del).not.toHaveBeenCalled();
+
+    await user.type(screen.getByLabelText(/escribí eliminar/i), 'R');
+    await user.click(submit);
+
+    expect(api.del).toHaveBeenCalledWith('/me');
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/'));
+    expect(auth.signOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not send the user to /ingresar when the session closes after deleting', async () => {
+    const api = createMockApi();
+    const auth = makeAuth(someone, api);
+    const { user, view } = await startAccountDeletion(auth);
+    auth.signOut.mockImplementation(async () => {
+      mockUseAuth.mockReturnValue({ ...auth, status: 'guest', me: null });
+      view.rerender(<AccountView whatsappNumber="" />);
+    });
+
+    await user.type(screen.getByLabelText(/escribí eliminar/i), 'ELIMINAR');
+    await user.click(screen.getByRole('button', { name: 'Eliminar definitivamente' }));
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/'));
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('stays signed in and shows the error when account deletion fails', async () => {
+    const api = createMockApi();
+    vi.mocked(api.del).mockRejectedValue(new Error('No se pudo eliminar la cuenta'));
+    const auth = makeAuth(someone, api);
+    const { user } = await startAccountDeletion(auth);
+
+    await user.type(screen.getByLabelText(/escribí eliminar/i), 'eliminar');
+    await user.click(screen.getByRole('button', { name: 'Eliminar definitivamente' }));
+
+    expect(await screen.findByText('No se pudo eliminar la cuenta')).toBeInTheDocument();
+    expect(auth.signOut).not.toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalled();
+  });
 });

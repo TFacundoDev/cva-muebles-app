@@ -162,4 +162,39 @@ describe('UsersService', () => {
     expect(webCache.revalidate).toHaveBeenCalledWith(CACHE_TAGS.gallery);
     expect(updated.avatarUrl).toBeNull();
   });
+
+  it('forget obliga a volver a la base: tras la baja se crea un perfil nuevo', async () => {
+    const { service, repository } = setup();
+    const row = { userId: 'u-1', email: 'ana@test.com', displayName: 'Ana', avatarPath: null, role: 'customer' };
+    const identity = { id: 'u-1', email: 'ana@test.com', name: 'Ana' };
+    repository.findById.mockResolvedValueOnce(row).mockResolvedValueOnce(null);
+    repository.upsert.mockResolvedValue(row);
+
+    await service.ensureProfile(identity);
+    service.forget('u-1');
+    await service.ensureProfile(identity);
+
+    expect(repository.upsert).toHaveBeenCalledTimes(1);
+  });
+
+  it('un pedido que empezó antes de la baja no deja el perfil viejo en el atajo', async () => {
+    const { service, repository } = setup();
+    const row = { userId: 'u-1', email: 'ana@test.com', displayName: 'Ana', avatarPath: null, role: 'customer' };
+    const identity = { id: 'u-1', email: 'ana@test.com', name: 'Ana' };
+    let release: (value: typeof row) => void = () => undefined;
+    repository.findById
+      .mockReturnValueOnce(new Promise((resolve) => (release = resolve)))
+      .mockResolvedValueOnce(null);
+    repository.upsert.mockResolvedValue(row);
+
+    const inFlight = service.ensureProfile(identity);
+    service.forget('u-1');
+    release(row);
+    await inFlight;
+    await service.ensureProfile(identity);
+
+    // Sin el contador, el segundo pedido saldría del atajo y no iría a la base.
+    expect(repository.findById).toHaveBeenCalledTimes(2);
+    expect(repository.upsert).toHaveBeenCalledTimes(1);
+  });
 });

@@ -10,6 +10,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/muebles`, priority: 0.9 },
     { url: `${SITE_URL}/galeria`, priority: 0.6 },
     { url: `${SITE_URL}/contacto`, changeFrequency: 'monthly', priority: 0.6 },
+    { url: `${SITE_URL}/privacidad`, changeFrequency: 'yearly', priority: 0.3 },
     ...categories.map((category) => ({ url: `${SITE_URL}/muebles/${category.slug}`, priority: 0.7 })),
     ...products.items.map((product) => ({
       url: `${SITE_URL}/muebles/${product.category.slug}/${product.slug}`,
