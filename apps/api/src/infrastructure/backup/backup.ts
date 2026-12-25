@@ -7,12 +7,12 @@ const gzipAsync = promisify(gzip);
 const gunzipAsync = promisify(gunzip);
 
 /**
- * Única lista de tablas del backup: la usan la exportación y la restauración.
- * Modelo de Prisma -> nombre de la tabla dentro del archivo.
+ * Single source of truth for backup tables, used by both export and restore.
+ * Prisma model -> table key inside the archive.
  *
- * El orden importa: cada tabla va después de las que referencia, porque así se
- * insertan (y al revés se vacían). Si se agrega un modelo al esquema y no está
- * acá, no compila y falla backup.spec.ts.
+ * Order matters: each table comes after the ones it references, since rows are
+ * inserted in order (and deleted in reverse). Adding a model to the schema
+ * without listing it here breaks compilation and fails backup.spec.ts.
  */
 export const BACKUP_TABLES = {
   Category: 'categories',
@@ -30,9 +30,9 @@ type Row = Record<string, unknown>;
 
 const TABLES = Object.entries(BACKUP_TABLES) as [Prisma.ModelName, TableName][];
 
-// Postgres acepta un máximo de parámetros por consulta: se inserta de a tandas.
+// Postgres limits parameters per query, so rows are inserted in batches.
 const ROWS_PER_INSERT = 500;
-// Por defecto Prisma corta la transacción a los 5 segundos: contra una base remota no alcanza.
+// Prisma's default 5s transaction timeout is too short for a remote database.
 const TRANSACTION_TIMEOUT_MS = 10 * 60 * 1000;
 
 export interface BackupDump {
@@ -40,10 +40,10 @@ export interface BackupDump {
   tables: Partial<Record<TableName, Row[]>>;
 }
 
-/** Error esperable, con un mensaje para mostrar tal cual (sin stack trace). */
+/** Expected operational error whose message is shown as-is (without a stack trace). */
 export class RestoreError extends Error {}
 
-/** Lo que se usa de cada tabla de Prisma. Los tipos reales no se pueden recorrer en un bucle. */
+/** Common delegate subset used per Prisma table; real model types cannot be iterated in a loop. */
 interface TableDelegate {
   findMany(): Prisma.PrismaPromise<Row[]>;
   count(): Prisma.PrismaPromise<number>;
@@ -57,9 +57,9 @@ function delegate(db: PrismaClient | Prisma.TransactionClient, model: Prisma.Mod
 }
 
 /**
- * Lee todas las tablas en una misma "foto" de la base (RepeatableRead). Sin eso,
- * algo creado en el medio podría quedar apuntando a una fila que no está en el
- * archivo, y ese backup no se podría restaurar.
+ * Reads all tables from a single database snapshot (RepeatableRead). Otherwise,
+ * a record created mid-export could reference a row missing from the dump,
+ * making the backup unrestorable.
  */
 export async function exportBackup(prisma: PrismaClient): Promise<BackupDump> {
   const rows = await prisma.$transaction(
@@ -81,7 +81,7 @@ const dumpSchema = z.object({
   tables: z.record(z.string(), z.array(z.record(z.string(), z.unknown()))),
 });
 
-/** Abre un archivo de backup y valida su forma. `missing`: tablas que ese backup todavía no tenía. */
+/** Opens a backup archive and validates its structure. `missing`: tables that did not exist yet when the backup was created. */
 export async function unpackBackup(file: Buffer): Promise<{ dump: BackupDump; missing: TableName[] }> {
   let content: unknown;
   try {
@@ -95,7 +95,7 @@ export async function unpackBackup(file: Buffer): Promise<{ dump: BackupDump; mi
   }
   const { createdAt, tables } = parsed.data;
 
-  // Ignorar una tabla desconocida sería perder datos sin avisar.
+  // Silently ignoring an unknown table would cause unnoticed data loss.
   const known = new Set<string>(Object.values(BACKUP_TABLES));
   const unknown = Object.keys(tables).filter((table) => !known.has(table));
   if (unknown.length) {
@@ -103,7 +103,7 @@ export async function unpackBackup(file: Buffer): Promise<{ dump: BackupDump; mi
       `El backup tiene tablas que esta versión del código no conoce: ${unknown.join(', ')}. Actualizá el repositorio y probá de nuevo.`,
     );
   }
-  // Con --force, un archivo sin filas solo serviría para borrar la base.
+  // With --force, an empty file would only wipe the database.
   if (Object.values(tables).every((rows) => rows.length === 0)) {
     throw new RestoreError('El backup está vacío: no hay nada para restaurar.');
   }
@@ -114,11 +114,11 @@ export async function unpackBackup(file: Buffer): Promise<{ dump: BackupDump; mi
 }
 
 /**
- * Carga el backup en una sola transacción: entra todo o no cambia nada.
+ * Restores the backup in a single transaction: either everything succeeds or nothing changes.
  *
- * Las filas van como salieron del JSON: Prisma convierte las fechas ISO y los
- * decimales (guardados como texto) según el esquema. Como `updatedAt` viene con
- * valor, @updatedAt no lo pisa.
+ * Rows are passed straight from JSON: Prisma parses ISO dates and decimals
+ * (stored as strings) according to the schema. Because `updatedAt` already
+ * has a value, @updatedAt does not overwrite it.
  */
 export async function restoreBackup(
   prisma: PrismaClient,

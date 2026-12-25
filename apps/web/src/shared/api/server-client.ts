@@ -3,29 +3,29 @@ import { connection } from 'next/server';
 import { cache } from 'react';
 import { SERVER_API_URL } from '@/shared/config/env';
 
-// Lecturas de la API desde el servidor de Next, para la tienda pública.
+// Server-side API reads from Next.js for the public store.
 //
-// Cada respuesta queda en caché con una etiqueta. Cuando el dueño cambia algo,
-// la API llama a /api/revalidate con esa etiqueta: la próxima visita dispara la
-// regeneración y la siguiente ya ve el dato nuevo. Si ese aviso se pierde, la
-// caché igual vence a los 5 minutos.
+// Each response is cached with a tag. When the owner changes data,
+// the API calls /api/revalidate with that tag: the next visit triggers
+// regeneration and the following one sees the new data. If that signal
+// is missed, the cache still expires after 5 minutes.
 //
-// Si la API está caída, la lectura falla (nunca se inventa una lista vacía):
-// así Next descarta esa regeneración y sigue sirviendo la última versión buena.
+// If the API is down, the read fails (never returning a fabricated empty list)
+// so Next.js discards the failed regeneration and keeps serving the last good copy.
 export const REVALIDATE_SECONDS = 300;
 
-// Si la API queda colgada sin contestar, la página no puede esperar para siempre:
-// pasado este tiempo la lectura se corta y se trata igual que una API caída.
+// If the API hangs without responding, the page cannot wait forever:
+// after this timeout, the read is aborted and treated as an API outage.
 export const API_TIMEOUT_MS = 8000;
 
 export class ApiDownError extends Error {}
 
 /**
- * Corta la lectura cuando la API falla. `connection()` va antes del error para
- * que nada armado sin datos quede guardado como página estática:
- * - en `next build` sin API, la página pasa a generarse en cada visita;
- * - al regenerar una página ya publicada, Next conserva la anterior;
- * - en una visita común no hace nada, y el error llega a quien leyó.
+ * Aborts the read when the API fails. `connection()` runs before throwing so
+ * nothing built without data gets persisted as a static page:
+ * - during `next build` without an API, the page falls back to per-request rendering;
+ * - when regenerating an already published page, Next keeps the previous one;
+ * - on a regular visit it does nothing, and the error reaches the caller.
  */
 async function failRead(message: string): Promise<never> {
   console.error(message);
@@ -33,19 +33,19 @@ async function failRead(message: string): Promise<never> {
   throw new ApiDownError(message);
 }
 
-// Con `signal`, fetch ya no junta las lecturas repetidas de una misma visita (el
-// layout y la página piden lo mismo); `cache` lo repone. Las etiquetas van como
-// texto porque `cache` compara los argumentos por identidad.
+// With `signal`, fetch no longer deduplicates repeated reads within one request
+// (layout and page ask for the same data); `cache` restores deduping. Tags are
+// passed as a string because `cache` compares arguments by identity.
 const request = cache(async (path: string, tags: string) => {
   const response = await fetch(`${SERVER_API_URL}${path}`, {
     next: { revalidate: REVALIDATE_SECONDS, tags: tags.split(',') },
     signal: AbortSignal.timeout(API_TIMEOUT_MS),
   });
-  // El cuerpo se lee acá adentro: también puede quedar colgado a mitad de camino.
+  // Read the body inside the timeout scope too: it can also hang mid-stream.
   return { status: response.status, ok: response.ok, body: response.ok ? await response.json() : null };
 });
 
-/** Devuelve null si la API responde 404. Si no responde o falla, lanza ApiDownError. */
+/** Returns null if the API responds with 404. Throws ApiDownError on network or server errors. */
 export async function read<T>(path: string, tags: CacheTag[]): Promise<T | null> {
   let response: Awaited<ReturnType<typeof request>>;
   try {
@@ -58,17 +58,17 @@ export async function read<T>(path: string, tags: CacheTag[]): Promise<T | null>
   return response.body as T;
 }
 
-/** Para lo que siempre existe (listas, ajustes): ahí un 404 también es una falla, no "no hay nada". */
+/** For resources that must always exist (lists, settings): 404 is treated as a failure, not empty. */
 export async function readExisting<T>(path: string, tags: CacheTag[]): Promise<T> {
   return (await read<T>(path, tags)) ?? failRead(`La API respondió 404 (${path})`);
 }
 
-/** Solo para datos accesorios: si la API está caída y no hay copia guardada, usa `fallback`. */
+/** For non-critical data only: returns `fallback` when the API is down and no cached copy exists. */
 export async function orWhenDown<T>(data: Promise<T>, fallback: T): Promise<T> {
   try {
     return await data;
   } catch (error) {
-    // Los errores internos de Next (los que frenan una página estática) tienen que seguir de largo.
+    // Next.js internal errors (used to bail out of static rendering) must propagate untouched.
     if (error instanceof ApiDownError) return fallback;
     throw error;
   }

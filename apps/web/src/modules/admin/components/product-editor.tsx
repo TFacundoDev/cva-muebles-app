@@ -11,7 +11,7 @@ import { DataStep } from './product-editor/data-step';
 import { PhotosStep } from './product-editor/photos-step';
 import { PublishStep } from './product-editor/publish-step';
 
-/** Editor de un producto, en cuatro pasos. Con id "nuevo" crea uno. */
+/** Four-step product editor. An id of "nuevo" creates a new product. */
 export function ProductEditor() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();

@@ -28,15 +28,15 @@ const EXTENSIONS: Record<string, string> = {
   'image/webp': 'webp',
 };
 
-/** Cuánto dura el enlace para ver una foto privada. */
+/** Lifetime of a signed URL to view a private photo. */
 export const READ_URL_TTL_SECONDS = 15 * 60;
 
-/** Carpeta temporal donde cada persona sube sus archivos antes de registrarlos. */
+/** Temporary folder where each user uploads files before registering them. */
 export function uploadPrefix(user: MeDto): string {
   return `uploads/${user.id.replace(/[^a-zA-Z0-9_-]/g, '')}/`;
 }
 
-/** Nadie puede registrar un archivo que subió otra persona. */
+/** Prevents a user from registering a file uploaded by someone else. */
 export function assertOwnUpload(user: MeDto, key: string): void {
   if (!key.startsWith(uploadPrefix(user)) || key.includes('..')) {
     throw new ForbiddenException('Ese archivo no es tuyo');
@@ -80,8 +80,8 @@ export class MediaRepository {
 }
 
 /**
- * Fotos: da las URLs firmadas de subida, convierte lo subido a WebP y
- * administra las fotos de cada producto.
+ * Photos: issues signed upload URLs, converts uploads to WebP, and
+ * manages each product's photos.
  */
 @Injectable()
 export class MediaService {
@@ -93,17 +93,17 @@ export class MediaService {
     private readonly webCache: WebCacheService,
   ) {}
 
-  /** Pública si el archivo es público; si no, un enlace que vence. Solo para quien puede verlo. */
+  /** Public URL if the file is public; otherwise an expiring signed URL. Only for authorized viewers. */
   async readUrl(key: string): Promise<string> {
     return isPrivateKey(key) ? this.storage.signedReadUrl(key, READ_URL_TTL_SECONDS) : this.storage.publicUrl(key);
   }
 
-  /** Copia una foto ya procesada (WebP) entre privado y público. */
+  /** Copies an already-processed (WebP) photo between private and public storage. */
   copyImage(from: string, to: string): Promise<void> {
     return this.storage.copy(from, to, 'image/webp');
   }
 
-  /** Paso 1 de una subida: el navegador pide permiso y sube directo al almacenamiento. */
+  /** Upload step 1: the browser requests permission and uploads directly to storage. */
   createImageUpload(user: MeDto, request: UploadRequest): Promise<UploadTicketDto> {
     const extension = EXTENSIONS[request.contentType];
     if (!extension || !(IMAGE_CONTENT_TYPES as readonly string[]).includes(request.contentType)) {
@@ -119,8 +119,8 @@ export class MediaService {
   }
 
   /**
-   * Paso 2: valida el archivo ya subido, lo convierte a WebP (pesa mucho menos)
-   * y lo deja en su carpeta definitiva. Devuelve la clave final.
+   * Upload step 2: validates the uploaded file, converts it to WebP (much smaller),
+   * and moves it to its final folder. Returns the final storage key.
    */
   async ingestImage(
     user: MeDto,
@@ -141,7 +141,7 @@ export class MediaService {
     const maxSide = typeof options === 'number' ? options : (options.maxSide ?? 1600);
     let webp: Buffer;
     try {
-      const pipeline = sharp(original).rotate(); // respeta la orientación con la que se sacó la foto
+      const pipeline = sharp(original).rotate(); // respect EXIF orientation from the camera
       webp = await (square
         ? pipeline.resize(square, square, { fit: 'cover', position: 'centre' })
         : pipeline.resize({ width: maxSide, height: maxSide, fit: 'inside', withoutEnlargement: true })
@@ -161,13 +161,13 @@ export class MediaService {
 
   async removeFile(key: string | null | undefined): Promise<void> {
     if (!key) return;
-    // No corta la operación: queda anotado para borrarlo a mano.
+    // Do not abort the operation: logged for manual cleanup.
     await this.storage.remove(key).catch((error: Error) => {
       this.logger.warn(`No se pudo borrar el archivo ${key}: ${error.message}`);
     });
   }
 
-  /** Como removeFile, pero avisa: una foto que sigue pública no se puede dar por oculta. */
+  /** Like removeFile, but throws on failure: a photo still in public storage cannot be considered hidden. */
   async removePublicFile(key: string): Promise<void> {
     try {
       await this.storage.remove(key);
@@ -179,7 +179,7 @@ export class MediaService {
     }
   }
 
-  // ---------- Fotos de productos ----------
+  // ---------- Product photos ----------
 
   async listByProducts(productIds: string[]): Promise<Map<string, ImageDto[]>> {
     const result = new Map<string, ImageDto[]>();
@@ -221,7 +221,7 @@ export class MediaService {
     return (await this.listByProducts([productId])).get(productId) ?? [];
   }
 
-  /** Al borrar un producto: borra los archivos (las filas se van en cascada). */
+  /** When deleting a product: deletes its stored files (DB rows cascade). */
   async removeAllForProduct(productId: string): Promise<void> {
     for (const row of await this.repository.listByProducts([productId])) {
       await this.removeFile(row.path);

@@ -41,7 +41,7 @@ describe('readParts', () => {
 
   it('calcula la pose abierta con el último cuadro', () => {
     expectBox(drawer.open[0], [-0.5, 0.75, 0.225], [0.5, 1.05, 0.55]);
-    // La puerta giró sobre la bisagra: ahora sale hacia el frente.
+    // The door swung on its hinge and now extends forward.
     expect(doors.open[0].max[2]).toBeGreaterThan(1);
   });
 

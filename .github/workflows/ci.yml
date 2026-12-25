@@ -9,14 +9,14 @@ on:
 permissions:
   contents: read
 
-# Un push nuevo cancela la corrida anterior de la misma rama. En main cada
-# corrida va en su propio grupo, así ninguna se cancela ni queda salteada.
+# A new push cancels the previous run on the same branch. On main, each run
+# gets its own group so no run is cancelled or skipped.
 concurrency:
   group: ci-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
   cancel-in-progress: true
 
 jobs:
-  # Todo lo que no necesita base de datos.
+  # Everything that does not require a database.
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -29,23 +29,23 @@ jobs:
       - run: pnpm --filter @cva/api build
       - run: pnpm build:web
         env:
-          # Las pruebas de navegador entran con el login de desarrollo.
+          # Browser E2E tests sign in using dev auth mode.
           NEXT_PUBLIC_AUTH_MODE: dev
-      # Usa el Google Chrome que ya trae la imagen de GitHub (channel: 'chrome').
-      - name: Pruebas de navegador (Playwright)
+      # Uses the Google Chrome preinstalled on the GitHub runner (channel: 'chrome').
+      - name: Browser E2E tests (Playwright)
         id: playwright
         run: pnpm --filter @cva/web test:e2e
-      - name: Subir el informe de Playwright
+      - name: Upload Playwright report
         if: failure() && steps.playwright.outcome == 'failure'
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
-          # El informe ya incluye las trazas de los reintentos.
+          # The report already includes traces from retries.
           path: apps/web/playwright-report/
           if-no-files-found: ignore
           retention-days: 7
 
-  # Migraciones y flujos completos de la API contra un PostgreSQL de verdad.
+  # Migrations and full API smoke flows against a real PostgreSQL instance.
   api-e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -68,16 +68,16 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
       - run: pnpm db:migrate
-      # Compara la base recién migrada con schema.prisma. Si difieren (alguien
-      # tocó el esquema y no creó la migración), muestra qué falta y corta.
-      - name: Verificar que las migraciones coincidan con schema.prisma
+      # Compare the freshly migrated database against schema.prisma. Fails if
+      # someone edited the schema without creating a migration.
+      - name: Verify migrations match schema.prisma
         run: >-
           pnpm --filter @cva/api exec prisma migrate diff
           --from-config-datasource
           --to-schema prisma/schema.prisma
           --exit-code
       - run: pnpm --filter @cva/api build
-      - name: Levantar la API en modo desarrollo
+      - name: Start API in dev mode
         working-directory: apps/api
         env:
           NODE_ENV: development
@@ -94,10 +94,10 @@ jobs:
             kill -0 "$pid" || break
             sleep 1
           done
-          echo "::error::La API no arrancó o no respondió en /health"
+          echo "::error::API failed to start or did not respond on /health"
           exit 1
-      - name: Prueba de punta a punta (smoke.mjs)
+      - name: End-to-end smoke test (smoke.mjs)
         run: node apps/api/scripts/smoke.mjs http://localhost:3001 dueno@cva.test
-      - name: Mostrar el log de la API
+      - name: Print API log on failure
         if: failure()
         run: cat "$RUNNER_TEMP/api.log" || true

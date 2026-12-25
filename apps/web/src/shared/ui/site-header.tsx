@@ -23,8 +23,8 @@ interface Props {
 }
 
 /**
- * Encabezado compacto de la tienda en carbón. En escritorio: logo, navegación y acciones en una fila.
- * En el celular quedan el logo, WhatsApp y un botón que despliega el menú.
+ * Compact charcoal store header. On desktop: logo, navigation, and actions in a single row.
+ * On mobile: logo, WhatsApp, and a button that toggles the menu drawer.
  */
 export function SiteHeader({ storeName, tagline, categories, whatsappLink }: Props) {
   const pathname = usePathname();
@@ -34,8 +34,8 @@ export function SiteHeader({ storeName, tagline, categories, whatsappLink }: Pro
   const user = auth?.status === 'user' ? auth.me : null;
   const favCount = favorites?.count ?? 0;
 
-  // Al cambiar de página se cierra el menú del celular.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: pathname dispara el cierre del menú al navegar
+  // Close the mobile menu when navigating to another page.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: pathname triggers closing the menu on navigation
   useEffect(() => setOpen(false), [pathname]);
 
   const links = [
@@ -58,7 +58,7 @@ export function SiteHeader({ storeName, tagline, categories, whatsappLink }: Pro
           </span>
         </Link>
 
-        {/* Escritorio */}
+        {/* Desktop */}
         <nav aria-label="Principal" className="hidden items-center gap-7 lg:flex lg:justify-self-center">
           {links.map((link) => (
             <Link
@@ -105,7 +105,7 @@ export function SiteHeader({ storeName, tagline, categories, whatsappLink }: Pro
           )}
         </div>
 
-        {/* Celular */}
+        {/* Mobile */}
         <div className="flex flex-none items-center gap-2 lg:hidden">
           {whatsappLink && (
             <a

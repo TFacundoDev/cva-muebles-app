@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-/* Diseño "variante A": fondo arena, títulos en serif con peso, tarjetas blancas redondeadas. */
+/* "Variant A" design: sand background, bold serif headings, rounded white cards. */
 @theme {
   --color-bg: #faf8f5;
   --color-ink: #1f1b18;
@@ -43,7 +43,7 @@
     font-weight: 700;
   }
 
-  /* El foco se ve siempre: importa para quien navega con teclado. */
+  /* Always keep focus visible: essential for keyboard navigation. */
   :focus-visible {
     outline: 2px solid var(--color-acc);
     outline-offset: 2px;
@@ -56,7 +56,7 @@
 }
 
 @layer components {
-  /* Botones y pastillas. */
+  /* Buttons and pills. */
   .btn {
     display: inline-flex;
     min-height: 40px;
@@ -139,7 +139,7 @@
     color: #fff;
   }
 
-  /* Tarjeta blanca: el bloque base del diseño. */
+  /* White card: the foundational building block of the layout. */
   .card {
     border: 1px solid var(--color-line);
     border-radius: 16px;
@@ -184,7 +184,7 @@
     color: var(--color-muted);
   }
 
-  /* Contenedor central de todas las páginas. */
+  /* Centered container used across all pages. */
   .wrap {
     margin: 0 auto;
     width: 100%;
@@ -199,7 +199,7 @@
     }
   }
 
-  /* Fila de pastillas que se desliza de costado en el celular. */
+  /* Horizontally scrollable pill row on mobile. */
   .hscroll {
     display: flex;
     gap: 10px;
@@ -226,7 +226,7 @@ model-viewer {
   --progress-bar-color: #9e4a28;
 }
 
-/* Cambio suave de mueble en el carrusel del inicio. */
+/* Smooth furniture transition in the home carousel. */
 @keyframes hero-fade {
   from {
     opacity: 0;

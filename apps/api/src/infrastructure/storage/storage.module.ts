@@ -22,7 +22,7 @@ import { R2Storage } from './r2.storage.js';
 
 const CONTENT_TYPES: Record<string, string> = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
 
-/** Imita las URLs firmadas (subida y lectura privada) cuando el almacenamiento es el disco local. */
+/** Mimics signed URLs (upload and private read) when storage is local disk. */
 @Controller('storage/local')
 export class LocalUploadController {
   constructor(private readonly storage: FileStorage) {}
@@ -46,7 +46,7 @@ export class LocalUploadController {
     return { ok: true };
   }
 
-  // Sin límite de pedidos: el panel muestra muchas fotos juntas y la firma ya protege.
+  // Unthrottled: the admin panel renders many photos at once and the signature already protects access.
   @Get('read')
   @SkipThrottle()
   @Header('Cache-Control', 'private, no-store')
@@ -56,7 +56,7 @@ export class LocalUploadController {
     @Query('sig') sig: string,
   ): Promise<StreamableFile> {
     if (!(this.storage instanceof LocalStorage)) throw new NotFoundException();
-    // typeof: un parámetro repetido en la URL llega como lista.
+    // typeof: a repeated query parameter arrives as an array.
     if (
       typeof key !== 'string' ||
       typeof sig !== 'string' ||
@@ -72,8 +72,8 @@ export class LocalUploadController {
 }
 
 /**
- * Acá se elige qué adaptador se enchufa en cada puerto, según el .env.
- * Es el único lugar de la API que conoce las clases concretas.
+ * Selects which adapter is bound to each port based on .env.
+ * This is the only place in the API that knows about concrete storage classes.
  */
 @Global()
 @Module({
@@ -103,7 +103,7 @@ export class LocalUploadController {
       inject: [AppConfig],
       useFactory: ({ env }: AppConfig): BackupStorage => {
         if (env.STORAGE_DRIVER === 'local') {
-          // Carpeta hermana de la pública: no se sirve por HTTP.
+          // Sibling folder of the public one: never served over HTTP.
           return new LocalStorage({
             dir: join(env.STORAGE_LOCAL_DIR, '..', 'storage-backups'),
             publicApiUrl: '',

@@ -26,7 +26,7 @@ describe('buildImagesConfig', () => {
     ['public API', { NEXT_PUBLIC_API_URL: 'https://api.tienda.com.ar' }],
   ])('fails with a clear message when the files URL is missing (%s)', (_name, env) => {
     expect(() => buildImagesConfig({ NODE_ENV: 'production', ...env })).toThrow(/Falta NEXT_PUBLIC_FILES_URL/);
-    // `next dev` no optimiza las fotos: ahí no se exige.
+    // `next dev` does not optimize images, so it is not required there.
     expect(() => buildImagesConfig({ NODE_ENV: 'development', ...env })).not.toThrow();
   });
 

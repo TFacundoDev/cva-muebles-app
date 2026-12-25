@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { useAuth } from '@/shared/auth/auth-context';
 
 /**
- * Botón discreto de aviso de modo desarrollo para la esquina superior derecha
- * de la cabecera oscura de `/admin/login`. Solo se muestra cuando `mode === 'dev'`.
+ * Subtle dev-mode notice button for the top-right corner of the dark
+ * `/admin/login` header. Only shown when `mode === 'dev'`.
  */
 export function AdminDevInfoButton() {
   const { mode } = useAuth();

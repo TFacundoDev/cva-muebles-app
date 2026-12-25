@@ -1,4 +1,4 @@
-/** Isotipo geométrico de carpintería/mueble para CVA Muebles. */
+/** Geometric carpentry/furniture logomark for CVA Muebles. */
 export function CvaLogo({ size = 'md' }: { size?: 'sm' | 'md' }) {
   const boxClass = size === 'sm' ? 'h-7 w-7 rounded-lg' : 'h-8 w-8 rounded-lg';
 

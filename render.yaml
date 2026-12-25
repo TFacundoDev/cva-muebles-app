@@ -1,7 +1,7 @@
-# API de respaldo en Render (plan gratis). Usa la misma imagen de Docker que Fly.
-# En Render: New > Blueprint > elegí este repositorio.
-# El plan gratis se duerme tras 15 minutos sin uso y tarda cerca de un minuto
-# en despertar: sirve como respaldo, no como servidor principal.
+# Fallback API on Render (free tier). Uses the same Docker image as Fly.io.
+# In Render: New > Blueprint > select this repository.
+# The free tier sleeps after 15 minutes of inactivity and takes ~1 minute
+# to wake up: intended as a standby fallback, not the primary server.
 services:
   - type: web
     name: cva-muebles-api-respaldo
@@ -21,13 +21,13 @@ services:
         value: r2
       - key: DATABASE_SSL
         value: "true"
-      # En el respaldo las tareas programadas van apagadas, para que el ping
-      # y el backup no se hagan dos veces.
+      # Scheduled jobs are disabled on the standby instance so DB pings
+      # and weekly backups do not run twice.
       - key: RUN_JOBS
         value: "false"
-      # Estos se cargan a mano en el panel de Render (mismos valores que en Fly,
-      # salvo PUBLIC_API_URL, que es la URL de este servicio). La API no arranca si
-      # faltan CORS_ORIGINS, OWNER_EMAILS o REVALIDATE_SECRET.
+      # Configured manually in the Render dashboard (same values as Fly.io,
+      # except PUBLIC_API_URL which is this service's URL). The API refuses to
+      # start if CORS_ORIGINS, OWNER_EMAILS, or REVALIDATE_SECRET are missing.
       - key: PUBLIC_API_URL
         sync: false
       - key: DATABASE_URL

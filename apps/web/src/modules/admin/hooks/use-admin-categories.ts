@@ -11,7 +11,7 @@ import {
   updateAdminCategory,
 } from '../services/admin.client';
 
-/** Estado y acciones CRUD para las categorías del catálogo. */
+/** State and CRUD actions for catalog categories. */
 export function useAdminCategories() {
   const { api } = useAuth();
   const categories = useApiData<CategoryDto[]>(ADMIN_PATHS.categories);
@@ -51,7 +51,7 @@ export function useAdminCategories() {
     });
   };
 
-  /** Intercambia el orden de dos categorías vecinas. */
+  /** Swaps the order of two adjacent categories. */
   const move = (index: number, step: -1 | 1) => {
     const reordered = [...list];
     const [item] = reordered.splice(index, 1);

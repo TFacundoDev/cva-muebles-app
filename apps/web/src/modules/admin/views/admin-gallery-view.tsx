@@ -20,7 +20,7 @@ function timeAgo(iso: string): string {
   return new Date(iso).toLocaleDateString('es-AR');
 }
 
-/** Moderación: nada se publica en la galería hasta que el dueño lo aprueba. */
+/** Moderation: nothing is published in the gallery until approved by the owner. */
 export function AdminGalleryView() {
   const {
     status,

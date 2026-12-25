@@ -8,9 +8,9 @@ import { ModelProcessor } from './model-processor.js';
 import { Models3dRepository, Models3dService } from './models3d.service.js';
 import { AiModelProvider, MODEL_SOURCE_ADAPTERS, type ModelSource } from './ports.js';
 
-// Los endpoints /admin/products/:id/model están en el módulo products
-// (ProductModelsController): necesitan las medidas del producto, y así
-// models3d no depende de products y no se arma un círculo entre módulos.
+// The /admin/products/:id/model endpoints live in the products module
+// (ProductModelsController): they need product dimensions, and this keeps
+// models3d from depending on products and avoids a module cycle.
 @Module({
   imports: [MediaModule],
   providers: [
@@ -20,14 +20,14 @@ import { AiModelProvider, MODEL_SOURCE_ADAPTERS, type ModelSource } from './port
     UploadedFileSource,
     AiPhotosSource,
     {
-      // Qué proveedor de IA se enchufa en el puerto, según el .env.
+      // AI provider bound to the port according to .env.
       provide: AiModelProvider,
       inject: [AppConfig],
       useFactory: ({ env }: AppConfig): AiModelProvider =>
         env.AI_PROVIDER === 'meshy' ? new MeshyProvider(env.MESHY_API_KEY) : new DisabledAiProvider(),
     },
     {
-      // Todos los orígenes de modelo disponibles. Sumar uno es agregarlo acá.
+      // All available model sources. To add one, register it here.
       provide: MODEL_SOURCE_ADAPTERS,
       inject: [UploadedFileSource, AiPhotosSource],
       useFactory: (...adapters: ModelSource[]): ModelSource[] => adapters,

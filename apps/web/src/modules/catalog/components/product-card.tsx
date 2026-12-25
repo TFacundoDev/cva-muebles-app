@@ -8,7 +8,7 @@ export function productHref(product: { slug: string; category: { slug: string } 
   return `/muebles/${product.category.slug}/${product.slug}`;
 }
 
-/** Tarjeta del catálogo: foto protagonista, badge 3D/AR discreto, categoría, nombre y precio. */
+/** Catalog card: lead photo, subtle 3D/AR badge, category, name, and price. */
 export function ProductCard({ product }: { product: ProductSummaryDto }) {
   return (
     <Link

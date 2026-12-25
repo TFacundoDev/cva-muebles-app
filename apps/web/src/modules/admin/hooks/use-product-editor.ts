@@ -48,7 +48,7 @@ export interface ProductDataMessage {
   text: string;
 }
 
-/** Estado principal del editor de productos en cuatro pasos. */
+/** Main state for the four-step product editor. */
 export function useProductEditor(id: string) {
   const isNew = id === 'nuevo';
   const { api } = useAuth();
@@ -68,7 +68,7 @@ export function useProductEditor(id: string) {
 
   useEffect(() => {
     void reload();
-    // Después de crear un producto se llega con #fotos para seguir en el paso 2.
+    // After creating a product, navigate with #fotos to continue on step 2.
     const hash = window.location.hash.slice(1);
     if (STEPS.some((item) => item.id === hash)) setStep(hash as StepId);
   }, [reload]);
@@ -76,7 +76,7 @@ export function useProductEditor(id: string) {
   return { isNew, categories, product, setProduct, loadError, step, setStep, reload };
 }
 
-/** Paso 1: formulario de datos básicos con validación Zod compartida. */
+/** Step 1: basic details form with shared Zod validation. */
 export function useProductDataStep({
   product,
   onSaved,
@@ -121,7 +121,7 @@ export function useProductDataStep({
       materials: form.materials,
       featured: form.featured,
     };
-    // Misma validación que la API (esquema compartido), para avisar antes de enviar.
+    // Same validation as the API (shared schema) to warn before submitting.
     const parsed = productInputSchema.omit({ status: true, slug: true }).safeParse(input);
     if (!parsed.success) {
       const issue = parsed.error.issues[0];
@@ -146,7 +146,7 @@ export function useProductDataStep({
   return { form, saving, message, set, setFeatured, save };
 }
 
-/** Paso 2: subida, reordenamiento y borrado de fotos del producto. */
+/** Step 2: upload, reorder, and delete product photos. */
 export function useProductPhotosStep({
   product,
   onChange,
@@ -206,7 +206,7 @@ export function useProductPhotosStep({
   return { inputRef, progress, error, add, move, remove };
 }
 
-/** Paso 4: verificación de requisitos y cambio de estado de publicación. */
+/** Step 4: requirements check and publication status toggle. */
 export function useProductPublishStep({
   product,
   onChange,

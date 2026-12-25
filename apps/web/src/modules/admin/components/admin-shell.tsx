@@ -21,9 +21,9 @@ const TABS = [
 ];
 
 /**
- * Marco del panel. Decide qué mostrar según la sesión: login, "sin acceso" o
- * el panel. Esto es solo comodidad: la protección real está en la API, que
- * rechaza cualquier pedido a /admin sin un token de dueño.
+ * Admin panel shell. Decides what to render based on session state: login,
+ * "no access", or the panel. This is only for UX convenience: real protection
+ * lives in the API, which rejects any /admin request without an owner token.
  */
 export function AdminShell({ children }: { children: ReactNode }) {
   const { status, me, signOut } = useAuth();
@@ -98,7 +98,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
     body = children;
   }
 
-  // En escritorio la navegación es una columna fija en nogal oscuro; en el celular, una fila que se desliza.
+  // On desktop, navigation is a fixed dark-walnut sidebar; on mobile, a horizontally scrollable row.
   return (
     <div className="flex min-h-screen flex-col bg-panel lg:flex-row">
       <aside className="flex flex-none flex-col gap-3 bg-ink px-4 py-4 text-white lg:sticky lg:top-0 lg:h-screen lg:w-[240px] lg:gap-1.5 lg:py-6">

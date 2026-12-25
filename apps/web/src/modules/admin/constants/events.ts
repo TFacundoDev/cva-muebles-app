@@ -1,2 +1,2 @@
-/** Otras pantallas avisan con este evento cuando cambian las fotos pendientes. */
+/** Other screens dispatch this event when pending gallery photos change. */
 export const GALLERY_CHANGED = 'cva:gallery-changed';

@@ -9,14 +9,14 @@ import {
 import type { ApiErrorBody } from '@cva/shared';
 import type { Response } from 'express';
 
-// Errores de Prisma que tienen una traducción clara a HTTP.
+// Prisma errors with a clear HTTP status mapping.
 const PRISMA_ERRORS: Record<string, { status: number; message: string }> = {
   P2002: { status: HttpStatus.CONFLICT, message: 'Ya existe un registro con ese valor' },
   P2003: { status: HttpStatus.CONFLICT, message: 'No se puede completar: hay datos relacionados' },
   P2025: { status: HttpStatus.NOT_FOUND, message: 'No se encontró el registro' },
 };
 
-/** Todas las respuestas de error salen con la misma forma: { statusCode, message, details? }. */
+/** All error responses share the same shape: { statusCode, message, details? }. */
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger('Errores');

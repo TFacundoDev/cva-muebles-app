@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { Icon, Notice } from '@/shared/ui/ui';
 import { useProductPhotosStep } from '../../hooks/use-product-editor';
 
-/** Paso 2 del editor: carga, reordenamiento y borrado de fotos del producto. */
+/** Editor step 2: upload, reorder, and delete product photos. */
 export function PhotosStep({
   product,
   onChange,

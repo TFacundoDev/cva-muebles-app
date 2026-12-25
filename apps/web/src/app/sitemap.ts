@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next';
 import { getCategories, getProducts } from '@/modules/catalog/services/catalog.server';
 import { SITE_URL } from '@/shared/config/env';
 
-/** Lista de páginas para los buscadores: inicio, catálogo, categorías y fichas. */
+/** List of pages for search engines: home, catalog, categories, and product pages. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [categories, products] = await Promise.all([getCategories(), getProducts({ pageSize: 60 })]);
   return [

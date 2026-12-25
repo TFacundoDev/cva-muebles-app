@@ -14,9 +14,9 @@ import {
 import { type Api, ApiError, createApi, errorMessage } from '@/shared/api/browser-client';
 import { AUTH_MODE, SUPABASE_ANON_KEY, SUPABASE_URL } from '@/shared/config/env';
 
-// Sesión del usuario. El login lo hace Supabase Auth (con Google); la API solo
-// valida el token. Este archivo es el único de la web que conoce a Supabase:
-// el resto usa useAuth().
+// User session. Sign-in is handled by Supabase Auth (with Google); the API only
+// validates the token. This is the only file in the web app that knows about
+// Supabase; everything else uses useAuth().
 
 const DEV_TOKEN_KEY = 'cva.dev.token';
 
@@ -28,14 +28,14 @@ interface AuthContextValue {
   api: Api;
   refreshMe(): Promise<void>;
   signInWithGoogle(redirectTo?: string): Promise<void>;
-  /** Solo en modo desarrollo: entra con cualquier email, sin contraseña. */
+  /** Dev mode only: signs in with any email, no password required. */
   signInDev(email: string, name: string): Promise<void>;
   signOut(): Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-// Supabase se descarga recién cuando hace falta, para no cargarlo en la tienda pública.
+// Lazy-load Supabase only when needed so it is excluded from the public store bundle.
 let supabasePromise: Promise<SupabaseClient> | null = null;
 function getSupabase(): Promise<SupabaseClient> {
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
@@ -64,7 +64,7 @@ function hasSupabaseSessionHint(): boolean {
       if (key && /^sb-.+-auth-token$/.test(key)) return true;
     }
   } catch {
-    // localStorage puede estar bloqueado en navegación privada.
+    // localStorage may be blocked in private browsing mode.
   }
   const { search, hash } = window.location;
   return (
@@ -94,7 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (cause) {
       setMe(null);
       setStatus('guest');
-      // Un 401 es simplemente una sesión vencida; lo demás sí conviene mostrarlo.
+      // A 401 simply means an expired session; other errors should be surfaced.
       if (!(cause instanceof ApiError && cause.status === 401)) setError(errorMessage(cause));
     }
   }, [api]);
@@ -111,7 +111,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     getSupabase()
       .then((supabase) => {
         const { data } = supabase.auth.onAuthStateChange(() => {
-          // Supabase pide no llamar a su cliente dentro de este callback.
+          // Supabase requires not calling its client synchronously inside this callback.
           setTimeout(() => void refresh(), 0);
         });
         unsubscribe = () => data.subscription.unsubscribe();
@@ -130,7 +130,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refreshMe: refresh,
       async signInWithGoogle(redirectTo?: string) {
         const supabase = await getSupabase();
-        // Después del login, Google vuelve a la URL indicada o a la misma página.
+        // After sign-in, Google redirects back to the given URL or the current page.
         const { error: failure } = await supabase.auth.signInWithOAuth({
           provider: 'google',
           options: { redirectTo: redirectTo ?? window.location.href },
@@ -150,9 +150,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (AUTH_MODE === 'dev') window.localStorage.removeItem(DEV_TOKEN_KEY);
         else {
           const { auth } = await getSupabase();
-          // Si el cierre en todos los dispositivos falla (red o error del servidor),
-          // Supabase deja la sesión guardada y la cuenta borrada volvería a crearse:
-          // se cierra al menos en este navegador.
+          // If global sign-out fails (network or server error), Supabase keeps the
+          // local session and a deleted account would be recreated: sign out locally at least.
           const { error } = await auth.signOut();
           if (error) await auth.signOut({ scope: 'local' });
         }
@@ -176,7 +175,7 @@ export function useOptionalAuth(): AuthContextValue | null {
   return useContext(AuthContext);
 }
 
-/** Carga datos de la API en un componente del panel. */
+/** Loads data from the API inside a panel component. */
 export function useApiData<T>(path: string | null): {
   data: T | null;
   error: string | null;

@@ -4,7 +4,7 @@ import { buildWhatsAppLink } from '@cva/shared';
 import { Notice, Spinner } from '@/shared/ui/ui';
 import { useAdminSettings } from '../hooks/use-admin-settings';
 
-/** Datos del local que se muestran en la tienda: contacto, dirección, mapa y textos. */
+/** Store details shown on the storefront: contact info, address, map, and copy. */
 export function AdminSettingsView() {
   const { settings, form, set, saving, message, backup, save, runBackup } = useAdminSettings();
 

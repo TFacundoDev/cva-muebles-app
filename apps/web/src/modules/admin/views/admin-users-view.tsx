@@ -5,7 +5,7 @@ import { useApiData } from '@/shared/auth/auth-context';
 import { Notice, Spinner } from '@/shared/ui/ui';
 import { ADMIN_PATHS } from '../services/admin.client';
 
-/** Usuarios: por ahora es solo de lectura. */
+/** Users: read-only for now. */
 export function AdminUsersView() {
   const users = useApiData<UserAdminDto[]>(ADMIN_PATHS.users);
 

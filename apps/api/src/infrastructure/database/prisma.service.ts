@@ -4,8 +4,8 @@ import { AppConfig } from '../../config/app-config.js';
 import { PrismaClient } from '../../generated/prisma/client.js';
 
 /**
- * Prisma se usa directo dentro de cada repository, sin puerto en el medio:
- * la base no va a cambiar y una interfaz acá sumaría código sin dar nada.
+ * Prisma is used directly inside each repository without an intermediate port:
+ * the database is not going to change, and an interface here would add boilerplate for no gain.
  */
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
@@ -13,9 +13,9 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
     super({
       adapter: new PrismaPg({
         connectionString: config.env.DATABASE_URL,
-        // El pooler de Supabase usa un certificado propio: se cifra sin validar la cadena.
+        // Supabase's pooler uses a custom certificate: encrypt without validating the chain.
         ssl: config.env.DATABASE_SSL ? { rejectUnauthorized: false } : undefined,
-        max: 5, // el plan gratis de Supabase tiene pocas conexiones
+        max: 5, // Supabase free tier has a low connection limit
       }),
     });
   }

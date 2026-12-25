@@ -9,7 +9,7 @@ import { AccountService } from './account.service.js';
 export class AccountController {
   constructor(private readonly service: AccountService) {}
 
-  /** Solo se puede borrar la cuenta propia: el id sale del token. */
+  /** Users can only delete their own account: the ID comes from the token. */
   @Delete()
   @HttpCode(204)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })

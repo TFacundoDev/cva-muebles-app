@@ -7,7 +7,7 @@ import { Icon, Notice } from '@/shared/ui/ui';
 
 const CONFIRM_WORD = 'ELIMINAR';
 
-/** Baja de la cuenta. Pide escribir una palabra para que no salga de un toque sin querer. */
+/** Account deletion. Requires typing a confirmation word to prevent accidental taps. */
 export function DeleteAccountSection({ isOwner, onDelete }: { isOwner: boolean; onDelete: () => Promise<void> }) {
   const [confirming, setConfirming] = useState(false);
   const [word, setWord] = useState('');

@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   description: 'Qué datos guardamos, para qué, dónde y cómo borrarlos.',
 };
 
-// COMPLETAR antes de publicar: no salen de los ajustes del local.
+// TODO before publishing: these do not come from store settings.
 const LEGAL_NAME = '[COMPLETAR: nombre y apellido o razón social, y CUIT]';
 const CONTACT_EMAIL = '[COMPLETAR: email de contacto]';
 

@@ -1,10 +1,10 @@
 name: cva-muebles-next
 
-# Desarrollo local (100% aislado de otros proyectos en Docker Desktop).
-#   docker compose up -d db                     -> solo la base (desarrollo diario con pnpm dev)
-#   docker compose --profile api up --build     -> base + API dentro de Docker
-#   docker compose --profile full up --build    -> todo el stack (db + api + web) en Docker
-# Si algún puerto choca con otro contenedor: CVA_DB_PORT=5434 CVA_API_PORT=3002 CVA_WEB_PORT=3003 docker compose --profile full up --build
+# Local development (100% isolated from other projects in Docker Desktop).
+#   docker compose up -d db                     -> DB only (daily dev with pnpm dev)
+#   docker compose --profile api up --build     -> DB + API inside Docker
+#   docker compose --profile full up --build    -> full stack (db + api + web) in Docker
+# If any port conflicts with another container: CVA_DB_PORT=5434 CVA_API_PORT=3002 CVA_WEB_PORT=3003 docker compose --profile full up --build
 services:
   db:
     image: postgres:16-alpine

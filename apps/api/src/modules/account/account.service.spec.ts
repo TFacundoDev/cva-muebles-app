@@ -5,7 +5,7 @@ import { AccountService } from './account.service.js';
 
 type Row = Record<string, unknown>;
 
-// Base de mentira: alcanza para ver qué filas sobreviven a la baja.
+// Fake DB: enough to verify which rows survive account deletion.
 function fakeDatabase() {
   const tables: Record<string, Row[]> = {
     profile: [
@@ -114,7 +114,7 @@ describe('AccountService', () => {
     storage.list.mockRejectedValue(new Error('sin red'));
     storage.remove.mockRejectedValueOnce(new Error('sin permiso'));
     await expect(service.deleteAccount(user)).resolves.toBeUndefined();
-    // Intentó con todos aunque el primero fallara.
+    // Attempted all removals even though the first one failed.
     expect(storage.remove).toHaveBeenCalledTimes(5);
     expect(Logger.prototype.warn).toHaveBeenCalledWith(expect.stringContaining('sin permiso'));
     expect(tables.profile.map((r) => r.userId)).toEqual(['u-2']);

@@ -12,9 +12,9 @@ async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const { env } = app.get(AppConfig);
 
-  // Detrás del proxy de Fly/Render: así el límite de pedidos ve la IP real.
+  // Behind Fly/Render proxy so the rate limiter sees the real client IP.
   app.set('trust proxy', 1);
-  // Las fotos y modelos se muestran desde otro dominio (la web).
+  // Photos and models are served to a different origin (the web frontend).
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   app.enableCors({
     origin: corsOrigins(env),
@@ -22,7 +22,7 @@ async function bootstrap(): Promise<void> {
   });
 
   if (env.STORAGE_DRIVER === 'local') {
-    // Solo en desarrollo: la API recibe y sirve los archivos desde el disco.
+    // Development only: the API accepts uploads and serves files from disk.
     app.use('/storage/local/upload', express.raw({ type: () => true, limit: '110mb' }));
     app.use('/files', express.static(resolve(env.STORAGE_LOCAL_DIR), { maxAge: '1h' }));
   }

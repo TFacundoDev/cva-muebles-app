@@ -16,22 +16,22 @@ export interface TargetDimensions {
 
 export interface ProcessedModel {
   glb: Buffer;
-  /** Aviso para el dueño (no impide publicar). */
+  /** Warning for the owner (does not block publishing). */
   warning: string | null;
-  /** Tamaño final del modelo, en centímetros. */
+  /** Final model dimensions in centimeters. */
   sizeCm: { width: number; depth: number; height: number };
 }
 
-/** Cuánto pueden diferir las proporciones del modelo y las medidas cargadas. */
+/** Allowed proportion drift between the model and the configured product dimensions. */
 const PROPORTION_TOLERANCE = 0.15;
 
-/** Tamaño máximo de las texturas: de sobra para ver un mueble en un celular. */
+/** Maximum texture size: more than enough for viewing furniture on mobile. */
 const TEXTURE_SIZE: [number, number] = [1024, 1024];
 
 /**
- * Convierte cualquier .glb en uno liviano, centrado y a escala real.
- * No sabe nada de HTTP, de la base ni de dónde vino el archivo: recibe bytes
- * y devuelve bytes, por eso se puede probar sola.
+ * Converts any .glb into a lightweight, centered, real-scale model.
+ * Decoupled from HTTP, the database, and file origins: takes bytes and returns
+ * bytes, so it can be unit-tested in isolation.
  */
 @Injectable()
 export class ModelProcessor {
@@ -48,7 +48,7 @@ export class ModelProcessor {
   }
 
   async process(input: Buffer, target: TargetDimensions): Promise<ProcessedModel> {
-    // 1. Validar: los .glb empiezan con los bytes "glTF".
+    // 1. Validate: .glb files start with the "glTF" magic bytes.
     if (input.length < 20 || input.toString('latin1', 0, 4) !== 'glTF') {
       throw new ModelProcessingError(
         'El archivo no es un .glb válido. Exportá el modelo en formato GLB (glTF binario).',
@@ -68,21 +68,20 @@ export class ModelProcessor {
       throw new ModelProcessingError('El archivo no contiene ningún objeto 3D.');
     }
 
-    // 2. Normalizar: apoyado en el piso, centrado y del tamaño real.
+    // 2. Normalize: resting on the floor, centered, and scaled to real dimensions.
     const { warning: proportionWarning, sizeCm } = this.normalize(document, scene, target);
 
-    // 3. Optimizar: sacar lo repetido, achicar texturas y comprimir la geometría.
+    // 3. Optimize: deduplicate, downscale textures, and compress geometry.
     await document.transform(
-      // Dos materiales iguales con distinto nombre (madera e interior) son
-      // piezas distintas para las variantes: no se fusionan.
+      // Identical materials with different names (e.g., wood and interior) represent
+      // distinct parts for material variants: do not merge them.
       dedup({ keepUniqueNames: true }),
       prune(),
       weld(),
-      // Las texturas opacas pasan a JPEG, que pesa mucho menos que PNG.
-      // La librería saltea las que están en un slot que necesita alfa (la base
-      // de un material BLEND o MASK, por ejemplo), así no pierden la
-      // transparencia. Los normal maps se excluyen a propósito: el JPEG les
-      // mete artefactos muy visibles en el relieve.
+      // Convert opaque textures to JPEG, which is much smaller than PNG.
+      // gltf-transform skips slots that require alpha (such as base color on BLEND
+      // or MASK materials) so transparency is preserved. Normal maps are explicitly
+      // excluded because JPEG introduces visible shading artifacts.
       textureCompress({
         encoder: sharp,
         targetFormat: 'jpeg',
@@ -90,15 +89,14 @@ export class ModelProcessor {
         resize: TEXTURE_SIZE,
         slots: /^(?!normalTexture$)/,
       }),
-      // Las que quedaron afuera (alfa, normal maps) mantienen su formato, pero
-      // igual se achican.
+      // Remaining textures (alpha, normal maps) keep their format, but are still resized.
       textureCompress({ encoder: sharp, formats: /png|webp|avif/, resize: TEXTURE_SIZE }),
       draco(),
     );
     const glb = Buffer.from(await io.writeBinary(document));
 
     const warnings = [proportionWarning];
-    // Pasarse del objetivo solo avisa: un escaneo puede pesar más y sigue sirviendo.
+    // Exceeding the target size only emits a warning: a scan may be larger and still work.
     if (glb.length > TARGET_MODEL_BYTES) {
       warnings.push(
         `El modelo pesa ${formatBytes(glb.length)} después de comprimirlo; puede tardar en cargar con datos móviles.`,
@@ -108,8 +106,8 @@ export class ModelProcessor {
   }
 
   /**
-   * Envuelve todo el contenido en un nodo que lo mueve y lo escala.
-   * glTF mide en metros y usa el eje Y hacia arriba.
+   * Wraps all scene contents in a node that translates and scales them.
+   * glTF uses meters and Y-up.
    */
   private normalize(
     document: Document,
@@ -122,8 +120,8 @@ export class ModelProcessor {
       throw new ModelProcessingError('No se pudo medir el modelo: no tiene geometría visible.');
     }
 
-    // La escala sale del alto, que es la medida menos ambigua (el modelo
-    // puede venir girado y confundir ancho con profundidad).
+    // Derive scale from height, the least ambiguous dimension (the model
+    // may be rotated, swapping width and depth).
     let scale = 1;
     if (target.heightCm) {
       scale = target.heightCm / 100 / size[1];
@@ -152,7 +150,7 @@ export class ModelProcessor {
 
     let warning: string | null = null;
     if (target.heightCm && target.widthCm && target.depthCm) {
-      // Se comparan ordenadas, así no importa si el modelo vino girado 90°.
+      // Compare sorted footprint dimensions so a 90° rotation does not trigger a mismatch.
       const model = [sizeCm.width, sizeCm.depth].sort((a, b) => a - b);
       const expected = [target.widthCm, target.depthCm].sort((a, b) => a - b);
       const differs = model.some(

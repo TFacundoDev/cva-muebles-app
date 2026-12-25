@@ -1,12 +1,11 @@
 let loading: Promise<void> | null = null;
 
 /**
- * Descarga la librería del visor 3D (pesa bastante, por eso se carga solo
- * cuando hace falta).
+ * Lazy-loads the 3D viewer library (heavy bundle, so it is only fetched when needed).
  *
- * Antes le indica que use el decodificador Draco que servimos nosotros en
- * /draco/, en lugar de bajarlo de un servidor de Google. La librería lee esa
- * configuración de una variable global al crear el primer visor.
+ * Configures it beforehand to use our self-hosted Draco decoder at /draco/ instead
+ * of fetching from a Google CDN. The library reads this global setting when the
+ * first viewer element is created.
  */
 export function loadModelViewer(): Promise<void> {
   if (!loading) {

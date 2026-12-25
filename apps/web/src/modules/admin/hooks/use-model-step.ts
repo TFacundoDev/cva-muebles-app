@@ -23,8 +23,8 @@ import {
 } from '../services/admin.client';
 
 /**
- * Lógica del paso 3 del editor: carga manual/escaneo/medida, generación con IA,
- * borrado y polling cada 2000ms mientras la API procesa el modelo.
+ * Logic for editor step 3: manual/scan/custom upload, AI generation,
+ * deletion, and polling every 2000ms while the API processes the model.
  */
 export function useModelStep({
   product,
@@ -45,7 +45,7 @@ export function useModelStep({
   const working = model?.status === 'pending' || model?.status === 'processing';
   const hasDimensions = !!(product.widthCm && product.depthCm && product.heightCm);
 
-  // Mientras la API procesa, se consulta el estado cada 2 segundos.
+  // Poll status every 2 seconds while the API is processing.
   useEffect(() => {
     if (!working) return;
     const timer = setInterval(async () => {
@@ -57,7 +57,7 @@ export function useModelStep({
           await onChange();
         }
       } catch {
-        // Un fallo de red momentáneo: se vuelve a intentar en la próxima vuelta.
+        // Transient network error: retry on the next tick.
       }
     }, 2000);
     return () => clearInterval(timer);
@@ -161,8 +161,8 @@ export function useModelStep({
 }
 
 /**
- * Carga el visor 3D y captura la foto de portada (automáticamente a los 600ms
- * tras `load` cuando el modelo todavía no tiene portada, o a pedido del usuario).
+ * Loads the 3D viewer and captures the poster image (automatically 600ms after
+ * `load` when the model lacks a poster yet, or on user request).
  */
 export function useModelPreview({
   productId,
@@ -198,7 +198,7 @@ export function useModelPreview({
     }
   }, [api, productId, onSaved]);
 
-  // Un modelo recién procesado no tiene portada: se saca sola cuando termina de cargar.
+  // A freshly processed model has no poster: capture one automatically after loading.
   const onLoad = useCallback(() => {
     if (hasPoster || autoDone.current) return;
     autoDone.current = true;

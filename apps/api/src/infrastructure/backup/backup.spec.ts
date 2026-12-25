@@ -5,7 +5,7 @@ import { BACKUP_TABLES, exportBackup, packBackup, restoreBackup, unpackBackup } 
 
 const MODELS = Object.keys(BACKUP_TABLES) as Prisma.ModelName[];
 
-/** Doble de Prisma: guarda filas en memoria y anota en qué orden se escribe. */
+/** Prisma test double: stores rows in memory and records write order. */
 function fakePrisma(initial: Partial<Record<Prisma.ModelName, unknown[]>> = {}) {
   const log: string[] = [];
   const inserted: Record<string, unknown[]> = {};
@@ -39,7 +39,7 @@ const file = (content: unknown) => gzipSync(JSON.stringify(content));
 const createdAt = '2026-12-20T06:00:00.000Z';
 
 describe('tablas del backup', () => {
-  // Si esto falla, se agregó un modelo al esquema: sumalo a BACKUP_TABLES.
+  // If this fails, a model was added to the schema: add it to BACKUP_TABLES.
   it('cubre todos los modelos de Prisma', () => {
     expect([...MODELS].sort()).toEqual(Object.values(Prisma.ModelName).sort());
   });

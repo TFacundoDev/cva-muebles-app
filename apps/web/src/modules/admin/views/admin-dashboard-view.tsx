@@ -6,7 +6,7 @@ import { useApiData } from '@/shared/auth/auth-context';
 import { Notice, Spinner } from '@/shared/ui/ui';
 import { ADMIN_PATHS } from '../services/admin.client';
 
-/** Resumen: números del catálogo y avisos de lo que falta configurar. */
+/** Dashboard overview: catalog counts and notices for missing configuration. */
 export function AdminDashboardView() {
   const products = useApiData<Paginated<ProductAdminSummaryDto>>(ADMIN_PATHS.products());
   const counts = useApiData<GalleryCountsDto>(ADMIN_PATHS.galleryCounts);

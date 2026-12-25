@@ -6,7 +6,7 @@ import { errorMessage } from '@/shared/api/browser-client';
 import { useApiData, useAuth } from '@/shared/auth/auth-context';
 import { ADMIN_PATHS, deleteAdminProduct, updateAdminProduct } from '../services/admin.client';
 
-/** Estado y acciones CRUD para el listado de productos del panel. */
+/** State and CRUD actions for the admin products list. */
 export function useAdminProducts() {
   const { api } = useAuth();
   const [search, setSearch] = useState('');

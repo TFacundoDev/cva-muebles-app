@@ -6,20 +6,20 @@ coverage/
 *.tsbuildinfo
 next-env.d.ts
 
-# Variables de entorno: nunca se suben (sí los .env.example)
+# Environment variables: never commit (keep .env.example tracked)
 .env
 .env.*
 !.env.example
 
-# Cliente de Prisma generado (pnpm db:generate)
+# Generated Prisma client (pnpm db:generate)
 apps/api/src/generated/
 
-# Archivos subidos en desarrollo y backups locales
+# Uploaded files in local dev and local backups
 apps/api/storage/
 apps/api/storage-backups/
 apps/api/storage-private/
 
-# Muebles 3D generados (pnpm --filter @cva/muebles-3d build)
+# Generated 3D furniture models (pnpm --filter @cva/muebles-3d build)
 tools/muebles-3d/salida/
 
 .DS_Store

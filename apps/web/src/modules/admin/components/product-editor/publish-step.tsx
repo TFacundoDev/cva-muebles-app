@@ -9,7 +9,7 @@ import Image from 'next/image';
 import { Icon, Notice } from '@/shared/ui/ui';
 import { useProductPublishStep } from '../../hooks/use-product-editor';
 
-/** Paso 4 del editor: vista previa, checklist y publicación del producto. */
+/** Editor step 4: preview, checklist, and product publishing. */
 export function PublishStep({
   product,
   onChange,

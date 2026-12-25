@@ -1,8 +1,8 @@
 import type { ApiErrorBody, UploadTicketDto } from '@cva/shared';
 import { PUBLIC_API_URL } from '@/shared/config/env';
 
-// Cliente de la API para el navegador (panel del dueño y subida de fotos).
-// Manda el token de la sesión en cada pedido.
+// Browser API client (owner panel and photo uploads).
+// Attaches the session token to each request.
 
 export class ApiError extends Error {
   constructor(
@@ -13,7 +13,7 @@ export class ApiError extends Error {
     super(message);
   }
 
-  /** Mensaje listo para mostrar: incluye el detalle de validación si lo hay. */
+  /** User-ready message: includes validation details when present. */
   get full(): string {
     return this.details.length ? `${this.message}: ${this.details.join('; ')}` : this.message;
   }
@@ -31,7 +31,7 @@ export interface Api {
   patch<T>(path: string, body: unknown): Promise<T>;
   put<T>(path: string, body: unknown): Promise<T>;
   del<T = void>(path: string): Promise<T>;
-  /** Sube un archivo en dos pasos: pide la URL firmada y sube directo al almacenamiento. */
+  /** Uploads a file in two steps: requests a signed URL and uploads directly to storage. */
   upload(
     ticketPath: string,
     file: Blob,
@@ -83,7 +83,7 @@ export function createApi(getToken: () => Promise<string | null>): Api {
   };
 }
 
-/** fetch no informa el avance de una subida; XMLHttpRequest sí. */
+/** fetch does not report upload progress; XMLHttpRequest does. */
 function putWithProgress(
   ticket: UploadTicketDto,
   file: Blob,

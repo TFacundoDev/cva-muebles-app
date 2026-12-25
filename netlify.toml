@@ -1,5 +1,5 @@
-# Web de respaldo en Netlify. Mismo repositorio y mismas variables que en Vercel.
-# No se le apunta el dominio hasta que haga falta (ver README, "Plan B").
+# Fallback web deployment on Netlify. Same repository and env vars as Vercel.
+# Do not point the custom domain here unless needed (see README, "Plan B").
 [build]
   base = "apps/web"
   command = "cd ../.. && pnpm build:web"

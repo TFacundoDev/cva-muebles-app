@@ -1,17 +1,17 @@
 import type { DetailedHTMLProps, HTMLAttributes } from 'react';
 
-// <model-viewer> es un elemento web de Google, no un componente de React:
-// acá se le avisa a TypeScript qué atributos acepta.
+// <model-viewer> is a Google web component, not a React component:
+// declare its accepted attributes for TypeScript here.
 export interface ModelViewerElement extends HTMLElement {
   canActivateAR: boolean;
   loaded: boolean;
   activateAR(): Promise<void>;
   disableTap: boolean;
-  /** Clips agregados que todavía se están moviendo. */
+  /** Appended animation clips that are currently playing. */
   readonly appendedAnimations: string[];
   appendAnimation(name: string, options?: { repetitions?: number; timeScale?: number; time?: number }): void;
   pause(): void;
-  /** El punto viene en coordenadas de la escena del glb, relativas al modelo. */
+  /** Point returned in GLB scene coordinates, relative to the model. */
   positionAndNormalFromPoint(
     clientX: number,
     clientY: number,

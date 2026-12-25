@@ -15,8 +15,8 @@ export interface CatalogSearch {
 const PAGE_SIZE = 24;
 
 /**
- * Catálogo con filtros. Lo comparten /muebles y /muebles/[categoria].
- * Los filtros viven en la URL: se pueden compartir y andan sin JavaScript.
+ * Filterable catalog shared by /muebles and /muebles/[categoria].
+ * Filters live in the URL so they are shareable and work without JavaScript.
  */
 export async function CatalogView({ category, search }: { category: CategoryDto | null; search: CatalogSearch }) {
   const page = Math.max(1, Number(search.pagina) || 1);
@@ -35,7 +35,7 @@ export async function CatalogView({ category, search }: { category: CategoryDto 
   ]);
 
   const base = category ? `/muebles/${category.slug}` : '/muebles';
-  // Arma un link que conserva los filtros actuales y cambia solo lo indicado.
+  // Builds a link preserving current filters while updating only the specified keys.
   const link = (path: string, changes: Partial<Record<keyof CatalogSearch, string | undefined>> = {}) => {
     const params = new URLSearchParams();
     const next = { madera: search.madera, q: search.q, con3d: search.con3d, pagina: undefined, ...changes };
@@ -48,7 +48,7 @@ export async function CatalogView({ category, search }: { category: CategoryDto 
 
   const activeCount = Number(!!search.madera) + Number(with3d) + Number(!!category);
 
-  // Fila de filtro con forma de casilla. Es un link: funciona sin JavaScript.
+  // Checkbox-style filter row. Implemented as a link so it works without JavaScript.
   const check = (href: string, label: React.ReactNode, active: boolean) => (
     <Link
       href={href}
@@ -66,7 +66,7 @@ export async function CatalogView({ category, search }: { category: CategoryDto 
     </Link>
   );
 
-  // Los mismos filtros se muestran al costado (escritorio) y plegados (celular).
+  // The same filters render in the sidebar (desktop) and collapsed (mobile).
   const filters = (
     <>
       <div className="flex flex-col">

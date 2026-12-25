@@ -12,11 +12,11 @@ interface MeshyTask {
 }
 
 /**
- * ADAPTADOR: Meshy (https://docs.meshy.ai/api/image-to-3d).
- * Crea la tarea, consulta cada unos segundos hasta que termina y baja el .glb.
- * Con una foto usa image-to-3d; con varias, multi-image-to-3d.
+ * ADAPTER: Meshy (https://docs.meshy.ai/api/image-to-3d).
+ * Creates the task, polls every few seconds until completion, and downloads the .glb.
+ * Uses image-to-3d for a single photo and multi-image-to-3d for multiple photos.
  *
- * OJO: cada generación consume créditos pagos de Meshy.
+ * NOTE: each generation consumes paid Meshy credits.
  */
 export class MeshyProvider implements AiModelProvider {
   readonly enabled = true;
@@ -77,7 +77,7 @@ export class MeshyProvider implements AiModelProvider {
   }
 }
 
-/** Sin proveedor configurado: el panel esconde la opción de IA. */
+/** No provider configured: the admin panel hides the AI option. */
 export class DisabledAiProvider implements AiModelProvider {
   readonly enabled = false;
 

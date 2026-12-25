@@ -12,7 +12,7 @@ export interface CreateGalleryPostPayload {
   consent: true;
 }
 
-/** Sube la foto de un cliente y devuelve la key en almacenamiento. */
+/** Uploads a customer photo and returns its storage key. */
 export function uploadGalleryPhoto(
   api: Api,
   file: Blob,
@@ -21,7 +21,7 @@ export function uploadGalleryPhoto(
   return api.upload('/gallery/upload-url', file, {}, onProgress);
 }
 
-/** Registra la publicación en la galería del cliente. */
+/** Submits the post to the customer gallery. */
 export function createGalleryPost(api: Api, payload: CreateGalleryPostPayload): Promise<unknown> {
   return api.post('/gallery', payload);
 }

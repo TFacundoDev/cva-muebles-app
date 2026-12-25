@@ -2,8 +2,8 @@ import { BadRequestException, type PipeTransform } from '@nestjs/common';
 import type { z } from 'zod';
 
 /**
- * Valida el body o la query con un esquema del paquete compartido antes de
- * que llegue al service. Uso: @Body(new ZodPipe(productInputSchema)).
+ * Validates the request body or query against a shared-package schema before
+ * reaching the service. Usage: @Body(new ZodPipe(productInputSchema)).
  */
 export class ZodPipe<S extends z.ZodType> implements PipeTransform<unknown, z.output<S>> {
   constructor(private readonly schema: S) {}

@@ -66,7 +66,7 @@ export function AdminCategoriesView() {
                 >
                   <input
                     aria-label="Nombre de la categoría"
-                    // biome-ignore lint/a11y/noAutofocus: enfoque inmediato al abrir la edición en línea
+                    // biome-ignore lint/a11y/noAutofocus: immediate focus when opening inline edit
                     autoFocus
                     value={editing.name}
                     maxLength={60}

@@ -7,8 +7,8 @@ import { UsersService } from '../users/users.service.js';
 import { AccountRepository } from './account.repository.js';
 
 /**
- * Baja de la cuenta: borra los datos de la tienda, no el usuario de Supabase
- * Auth (la API no tiene la clave de administrador).
+ * Account deletion: deletes store data, not the Supabase Auth user
+ * (the API does not hold the admin service key).
  */
 @Injectable()
 export class AccountService {
@@ -26,14 +26,14 @@ export class AccountService {
     this.users.forget(user.id);
     this.webCache.revalidate(CACHE_TAGS.gallery);
 
-    // Los archivos van después de confirmar la base: si algo falla acá, los
-    // datos ya no existen y solo queda un archivo suelto para limpiar.
+    // Files are deleted after the DB commit: if anything fails here, the DB
+    // records are already gone and only an orphaned file remains to clean up.
     const safeUserId = user.id.replace(/[^a-zA-Z0-9_-]/g, '');
     const leftovers = await Promise.all(
-      // Las carpetas propias suman subidas sin terminar y avatares viejos.
+      // User-owned prefixes also include unfinished uploads and old avatars.
       [`avatars/${safeUserId}/`, uploadPrefix(user)].map((prefix) => this.listSafely(prefix)),
     );
-    // Las dos variantes: una aprobación simultánea pudo mover la foto después de leer la ruta.
+    // Both variants: a concurrent approval could have moved the photo after the path was read.
     const photoKeys = imagePaths.flatMap((path) => [toPublicKey(path), toPrivateKey(path)]);
     const keys = new Set([...photoKeys, ...(avatarPath ? [avatarPath] : []), ...leftovers.flat()]);
     await Promise.all(

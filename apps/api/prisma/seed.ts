@@ -1,9 +1,9 @@
-// Datos de ejemplo para ver la tienda llena desde el primer día.
-// Uso: pnpm db:seed            (no hace nada si ya hay categorías)
-//      pnpm db:seed -- --force (borra todo y vuelve a cargar)
+// Sample data to populate the store from day one.
+// Usage: pnpm db:seed            (no-op if categories already exist)
+//        pnpm db:seed -- --force (clears everything and re-seeds)
 //
-// Antes de salir a producción: borrá estos productos y las fotos de la
-// galería desde el panel, o no corras este script contra la base real.
+// Before going to production: delete these products and gallery photos
+// from the admin panel, or do not run this script against the live database.
 import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -135,7 +135,7 @@ const PRODUCTS: SeedProduct[] = [
   },
 ];
 
-// Fotos de la galería de ejemplo: [mueble, nombre, comentario].
+// Sample gallery photos: [product, name, caption].
 const GALLERY: [string, string, string][] = [
   ['Sillón Algarrobo', 'María', 'Quedó perfecto al lado de la ventana.'],
   ['Mesa de comedor Quebracho', 'Lucas', 'Entramos los seis cómodos.'],
@@ -143,7 +143,7 @@ const GALLERY: [string, string, string][] = [
   ['Biblioteca Paraíso', 'Sofía', 'Justo lo que buscaba para el estudio.'],
 ];
 
-/** Los datos de ejemplo se referencian por nombre: si uno no coincide, mejor cortar diciendo cuál. */
+/** Sample entries reference each other by name; fail fast with the missing name on mismatch. */
 function required<T>(value: T | undefined, what: string): T {
   if (value === undefined) throw new Error(`Falta ${what} en los datos de ejemplo`);
   return value;
@@ -194,7 +194,7 @@ async function main(): Promise<void> {
       }
       console.log('Borrando datos anteriores…');
       await prisma.galleryPost.deleteMany();
-      await prisma.product.deleteMany(); // fotos y modelos se van en cascada
+      await prisma.product.deleteMany(); // images and models cascade
       await prisma.category.deleteMany();
       await prisma.profile.deleteMany({ where: { email: { endsWith: '@ejemplo.cva' } } });
     }
@@ -236,7 +236,7 @@ async function main(): Promise<void> {
       await prisma.productImage.create({ data: { productId: product.id, path: imagePath, sortOrder: 0 } });
 
       if (item.model) {
-        // El modelo de ejemplo pasa por el mismo procesamiento que uno subido desde el panel.
+        // Sample models go through the same processing pipeline as panel uploads.
         const result = await processor.process(await readFile(join(ASSETS, item.model)), {
           widthCm,
           depthCm,

@@ -4,10 +4,10 @@ type ImagesConfig = NonNullable<NextConfig['images']>;
 type RemotePattern = Exclude<NonNullable<ImagesConfig['remotePatterns']>[number], URL>;
 type Env = Record<string, string | undefined>;
 
-// "api" es el nombre del servicio dentro de docker-compose.
+// "api" is the service name inside docker-compose.
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', 'api'];
 
-/** Esta máquina o la red de casa/taller (para probar desde el celular). */
+/** This machine or the home/workshop LAN (for testing from a phone). */
 function isLocal({ hostname }: URL): boolean {
   return LOCAL_HOSTS.includes(hostname) || /^(127|10|192\.168|172\.(1[6-9]|2\d|3[01]))\.[\d.]+$/.test(hostname);
 }
@@ -20,7 +20,7 @@ function parseUrl(name: string, value: string): URL {
   return url;
 }
 
-/** Solo archivos de esa dirección, y sin "?...": cada variante contaría como otra imagen a optimizar. */
+/** Only files at that origin, with no query string: each variant would count as a separate optimized image. */
 function allow(url: URL, folder = ''): RemotePattern {
   return {
     protocol: url.protocol === 'https:' ? 'https' : 'http',
@@ -32,19 +32,19 @@ function allow(url: URL, folder = ''): RemotePattern {
 }
 
 /**
- * De dónde puede tomar fotos el optimizador de imágenes de Next. Es un servicio
- * público (/_next/image?url=...): si aceptara cualquier dominio, un tercero
- * podría gastar la cuota del hosting con sus propias imágenes.
+ * Allowed sources for Next.js's image optimizer. It is a public endpoint
+ * (/_next/image?url=...): accepting any domain would let third parties burn
+ * hosting quota with their own images.
  *
- * - NEXT_PUBLIC_FILES_URL: dominio público de los archivos (el R2_PUBLIC_URL de la API).
- * - NEXT_PUBLIC_API_URL: con STORAGE_DRIVER=local los archivos salen de la API, en /files.
- * - API_URL: la API vista desde el servidor de Next, si es otra (docker-compose).
+ * - NEXT_PUBLIC_FILES_URL: public files domain (the API's R2_PUBLIC_URL).
+ * - NEXT_PUBLIC_API_URL: with STORAGE_DRIVER=local, files are served by the API under /files.
+ * - API_URL: the API as seen from the Next.js server, if different (docker-compose).
  */
 export function buildImagesConfig(env: Env): ImagesConfig {
   const api = parseUrl('NEXT_PUBLIC_API_URL', env.NEXT_PUBLIC_API_URL || 'http://localhost:3001');
   const files = env.NEXT_PUBLIC_FILES_URL ? parseUrl('NEXT_PUBLIC_FILES_URL', env.NEXT_PUBLIC_FILES_URL) : null;
 
-  // En desarrollo las fotos no se optimizan, así que no hace falta exigirla.
+  // In development images are not optimized, so requiring it is unnecessary.
   const production = env.NEXT_PUBLIC_AUTH_MODE === 'supabase' || !isLocal(api);
   if (production && !files && env.NODE_ENV !== 'development') {
     throw new Error(
@@ -54,8 +54,8 @@ export function buildImagesConfig(env: Env): ImagesConfig {
     );
   }
 
-  // Dentro de Docker, "localhost" es el propio contenedor: el servidor de Next no
-  // llega a las fotos, pero el navegador sí. Se sirven directo, sin optimizar.
+  // Inside Docker, "localhost" refers to the container itself: the Next.js server
+  // cannot reach those images, though the browser can. Serve them unoptimized.
   const unreachable = !!env.API_URL && isLocal(api) && parseUrl('API_URL', env.API_URL).hostname !== api.hostname;
 
   const local = [api, ...(files ? [files] : [])].some(isLocal);
@@ -65,7 +65,7 @@ export function buildImagesConfig(env: Env): ImagesConfig {
 
   return {
     unoptimized: env.NODE_ENV === 'development' || unreachable,
-    // Next bloquea las IP privadas; solo se habilitan si los archivos están en una.
+    // Next.js blocks private IPs; only enable them when files are hosted on one.
     dangerouslyAllowLocalIP: local,
     remotePatterns,
   };

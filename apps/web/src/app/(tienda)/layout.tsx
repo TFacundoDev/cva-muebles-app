@@ -9,9 +9,9 @@ import { FavoritesProvider } from '@/shared/favorites/favorites-context';
 import { CvaLogo } from '@/shared/ui/cva-logo';
 import { SiteHeader } from '@/shared/ui/site-header';
 
-/** Marco de la tienda pública: encabezado y pie con los datos del local. */
+/** Public store shell: header and footer with store details. */
 export default async function StoreLayout({ children }: { children: ReactNode }) {
-  // El marco no puede tirar abajo todo el sitio: sin API ni copia guardada, sale con lo básico.
+  // The shell must never bring down the whole site: without the API or a cached copy, render basic defaults.
   const [settings, categories] = await Promise.all([
     orWhenDown(getSettings(), DEFAULT_SETTINGS),
     orWhenDown(getCategories(), []),

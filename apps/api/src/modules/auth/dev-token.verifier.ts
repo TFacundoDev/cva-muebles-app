@@ -2,9 +2,9 @@ import { createHash } from 'node:crypto';
 import type { TokenVerifier, VerifiedIdentity } from './token-verifier.port.js';
 
 /**
- * ADAPTADOR solo para desarrollo: acepta tokens "dev.<base64 de {email,name}>"
- * sin firmar, para probar el panel y la galería sin configurar Supabase.
- * AppConfig impide usarlo con NODE_ENV=production.
+ * Development-only ADAPTER: accepts unsigned "dev.<base64 of {email,name}>"
+ * tokens to test the admin panel and gallery without configuring Supabase.
+ * AppConfig forbids using it when NODE_ENV=production.
  */
 export class DevTokenVerifier implements TokenVerifier {
   async verify(token: string): Promise<VerifiedIdentity> {

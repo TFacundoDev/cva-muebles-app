@@ -6,7 +6,7 @@ import { errorMessage } from '@/shared/api/browser-client';
 import { useApiData, useAuth } from '@/shared/auth/auth-context';
 import { ADMIN_PATHS, createAdminBackup, saveAdminSettings } from '../services/admin.client';
 
-/** Estado y acciones para los ajustes del local y el respaldo manual. */
+/** State and actions for store settings and manual backup. */
 export function useAdminSettings() {
   const { api } = useAuth();
   const settings = useApiData<StoreSettings>(ADMIN_PATHS.settings);
@@ -25,7 +25,7 @@ export function useAdminSettings() {
   async function save(event?: FormEvent) {
     event?.preventDefault();
     if (!form) return;
-    // La misma validación que hace la API, para avisar antes de enviar.
+    // Same validation as the API so users get feedback before submitting.
     const parsed = settingsSchema.safeParse(form);
     if (!parsed.success) {
       setMessage({ kind: 'error', text: parsed.error.issues.map((issue) => issue.message).join('. ') });

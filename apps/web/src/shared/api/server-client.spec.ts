@@ -12,7 +12,7 @@ import {
   toQuery,
 } from './server-client';
 
-// Como en una visita común: connection() no frena nada.
+// As on a normal visit: connection() does not block anything.
 vi.mock('next/server', () => ({ connection: vi.fn().mockResolvedValue(undefined) }));
 
 function mockResponse(status: number, body: unknown): Response {
@@ -92,8 +92,8 @@ describe('server-client', () => {
   });
 
   describe('timeout', () => {
-    // AbortSignal.timeout usa relojes internos que vitest no puede adelantar: se reemplaza
-    // por una señal que se corta a mano.
+    // AbortSignal.timeout uses internal timers that Vitest cannot advance: replace it
+    // with a manually aborted signal.
     function stubTimeout() {
       const controller = new AbortController();
       const spy = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(controller.signal);

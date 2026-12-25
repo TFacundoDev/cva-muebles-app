@@ -18,27 +18,27 @@ export const ADMIN_PATHS = {
   modelCapabilities: '/admin/model-capabilities',
 } as const;
 
-/** Obtiene el detalle completo de un producto para edición en el panel. */
+/** Fetches full product details for editing in the admin panel. */
 export function getAdminProduct(api: Api, id: string): Promise<ProductAdminDto> {
   return api.get<ProductAdminDto>(`/admin/products/${id}`);
 }
 
-/** Crea un nuevo producto desde el editor admin. */
+/** Creates a new product from the admin editor. */
 export function createAdminProduct(api: Api, data: Record<string, unknown>): Promise<ProductAdminDto> {
   return api.post<ProductAdminDto>('/admin/products', data);
 }
 
-/** Actualiza parcialmente un producto existente (datos o estado). */
+/** Partially updates an existing product (details or status). */
 export function updateAdminProduct(api: Api, id: string, data: Record<string, unknown>): Promise<ProductAdminDto> {
   return api.patch<ProductAdminDto>(`/admin/products/${id}`, data);
 }
 
-/** Elimina un producto del catálogo. */
+/** Deletes a product from the catalog. */
 export function deleteAdminProduct(api: Api, id: string): Promise<void> {
   return api.del(`/admin/products/${id}`);
 }
 
-/** Sube una imagen de producto y devuelve su key en almacenamiento. */
+/** Uploads a product image and returns its storage key. */
 export function uploadProductImage(
   api: Api,
   productId: string,
@@ -48,27 +48,27 @@ export function uploadProductImage(
   return api.upload(`/admin/products/${productId}/images/upload-url`, file, undefined, onProgress);
 }
 
-/** Registra una imagen subida en un producto. */
+/** Registers an uploaded image on a product. */
 export function addProductImage(api: Api, productId: string, key: string): Promise<ImageDto> {
   return api.post<ImageDto>(`/admin/products/${productId}/images`, { key });
 }
 
-/** Reordena las imágenes de un producto según el arreglo de IDs. */
+/** Reorders a product's images according to the given array of IDs. */
 export function reorderProductImages(api: Api, productId: string, ids: string[]): Promise<ImageDto[]> {
   return api.put<ImageDto[]>(`/admin/products/${productId}/images/order`, { ids });
 }
 
-/** Elimina una imagen de un producto. */
+/** Deletes an image from a product. */
 export function deleteProductImage(api: Api, productId: string, imageId: string): Promise<void> {
   return api.del(`/admin/products/${productId}/images/${imageId}`);
 }
 
-/** Consulta el estado del modelo 3D de un producto. */
+/** Fetches the 3D model status for a product. */
 export function getProductModel(api: Api, productId: string): Promise<ModelAdminDto> {
   return api.get<ModelAdminDto>(`/admin/products/${productId}/model`);
 }
 
-/** Sube un archivo (.glb o imagen) asociado al modelo 3D de un producto. */
+/** Uploads a file (.glb or image) associated with a product's 3D model. */
 export function uploadProductModelFile(
   api: Api,
   productId: string,
@@ -79,7 +79,7 @@ export function uploadProductModelFile(
   return api.upload(`/admin/products/${productId}/model/upload-url`, file, { kind }, onProgress);
 }
 
-/** Adjunta un modelo 3D subido manualmente al producto. */
+/** Attaches a manually uploaded 3D model to the product. */
 export function attachProductModel(
   api: Api,
   productId: string,
@@ -88,7 +88,7 @@ export function attachProductModel(
   return api.post<ModelAdminDto>(`/admin/products/${productId}/model`, payload);
 }
 
-/** Solicita la generación del modelo 3D por IA a partir de fotos subidas. */
+/** Requests AI 3D model generation from uploaded photos. */
 export function generateProductModelWithAi(
   api: Api,
   productId: string,
@@ -97,22 +97,22 @@ export function generateProductModelWithAi(
   return api.post<ModelAdminDto>(`/admin/products/${productId}/model`, { source: 'ai', imageKeys });
 }
 
-/** Guarda la imagen poster generada para el modelo 3D del producto. */
+/** Saves the generated poster image for a product's 3D model. */
 export function saveProductModelPoster(api: Api, productId: string, key: string): Promise<ModelAdminDto> {
   return api.post<ModelAdminDto>(`/admin/products/${productId}/model/poster`, { key });
 }
 
-/** Elimina el modelo 3D asociado a un producto. */
+/** Deletes the 3D model associated with a product. */
 export function deleteProductModel(api: Api, productId: string): Promise<void> {
   return api.del(`/admin/products/${productId}/model`);
 }
 
-/** Crea una nueva categoría de productos. */
+/** Creates a new product category. */
 export function createAdminCategory(api: Api, name: string): Promise<unknown> {
   return api.post('/admin/categories', { name });
 }
 
-/** Actualiza el nombre o el orden de una categoría. */
+/** Updates a category's name or sort order. */
 export function updateAdminCategory(
   api: Api,
   id: string,
@@ -121,27 +121,27 @@ export function updateAdminCategory(
   return api.patch(`/admin/categories/${id}`, data);
 }
 
-/** Elimina una categoría. */
+/** Deletes a category. */
 export function deleteAdminCategory(api: Api, id: string): Promise<void> {
   return api.del(`/admin/categories/${id}`);
 }
 
-/** Cambia el estado de moderación de una publicación en la galería. */
+/** Updates the moderation status of a gallery post. */
 export function moderateGalleryPost(api: Api, id: string, status: GalleryStatus): Promise<unknown> {
   return api.patch(`/admin/gallery/${id}`, { status });
 }
 
-/** Elimina permanentemente una publicación de la galería. */
+/** Permanently deletes a gallery post. */
 export function deleteGalleryPost(api: Api, id: string): Promise<void> {
   return api.del(`/admin/gallery/${id}`);
 }
 
-/** Guarda los ajustes generales de la tienda. */
+/** Saves general store settings. */
 export function saveAdminSettings(api: Api, data: StoreSettings): Promise<StoreSettings> {
   return api.patch<StoreSettings>('/admin/settings', data);
 }
 
-/** Genera un respaldo manual de los datos de la tienda. */
+/** Triggers a manual backup of store data. */
 export function createAdminBackup(api: Api): Promise<{ file: string | null }> {
   return api.post<{ file: string | null }>('/admin/backup');
 }

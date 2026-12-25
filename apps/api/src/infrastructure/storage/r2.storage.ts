@@ -17,15 +17,15 @@ export interface R2Options {
   secretAccessKey: string;
   bucket: string;
   publicUrl: string;
-  /** Sin acceso público. Acá van las claves "private/". */
+  /** Non-public bucket where "private/" keys are stored. */
   privateBucket?: string;
 }
 
-// Los archivos finales llevan un id único en el nombre: los públicos se pueden cachear para siempre.
+// Final files have a unique ID in their key, so public ones can be cached forever.
 const cacheControl = (key: string) =>
   isPrivateKey(key) ? 'private, no-store' : 'public, max-age=31536000, immutable';
 
-/** ADAPTADOR: Cloudflare R2, que habla el mismo protocolo que S3. */
+/** ADAPTER: Cloudflare R2, which speaks the S3 protocol. */
 export class R2Storage implements FileStorage, BackupStorage {
   readonly enabled = true;
   private readonly client: S3Client;
@@ -38,15 +38,14 @@ export class R2Storage implements FileStorage, BackupStorage {
         accessKeyId: options.accessKeyId,
         secretAccessKey: options.secretAccessKey,
       },
-      // Por defecto el SDK agrega a las URLs firmadas una suma de control
-      // calculada sobre un cuerpo vacío, y la subida real desde el navegador
-      // falla. Con esto solo la agrega cuando la operación la exige.
+      // By default the SDK adds a checksum computed over an empty body to signed
+      // URLs, causing browser uploads to fail. This only adds it when required.
       requestChecksumCalculation: 'WHEN_REQUIRED',
       responseChecksumValidation: 'WHEN_REQUIRED',
     });
   }
 
-  // Nunca cae al bucket público: es preferible fallar antes que publicar algo privado.
+  // Never fall back to the public bucket: better to fail than expose a private file.
   private bucketFor(key: string): string {
     if (!isPrivateKey(key)) return this.options.bucket;
     if (!this.options.privateBucket) throw new Error(`Falta el bucket privado para: ${key}`);
@@ -106,7 +105,7 @@ export class R2Storage implements FileStorage, BackupStorage {
         Bucket: this.bucketFor(to),
         Key: to,
         CopySource: `${this.bucketFor(from)}/${from}`,
-        // REPLACE: la copia no hereda el cacheo del original, que depende de dónde estaba.
+        // REPLACE: the copy must not inherit the source's Cache-Control, which depends on its bucket/prefix.
         MetadataDirective: 'REPLACE',
         ContentType: contentType,
         CacheControl: cacheControl(to),

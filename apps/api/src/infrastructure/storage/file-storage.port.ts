@@ -1,9 +1,9 @@
 import type { UploadTicketDto } from '@cva/shared';
 
 /**
- * La visibilidad va en la clave: lo que empieza con "private/" se guarda en el
- * almacenamiento privado y solo se ve con un enlace firmado. Así no hace falta
- * una columna en la base, y las fotos que ya estaban publicadas siguen igual.
+ * Visibility is encoded in the key: anything starting with "private/" is stored in
+ * private storage and can only be accessed via a signed URL. This avoids an extra
+ * database column while leaving already-published photos unchanged.
  */
 export const PRIVATE_PREFIX = 'private/';
 
@@ -12,29 +12,29 @@ export const toPrivateKey = (key: string): string => (isPrivateKey(key) ? key : 
 export const toPublicKey = (key: string): string => (isPrivateKey(key) ? key.slice(PRIVATE_PREFIX.length) : key);
 
 /**
- * PUERTO: dónde se guardan las fotos y los modelos.
+ * PORT: where photos and 3D models are stored.
  *
- * Los services dependen de esta clase abstracta y nunca de R2 ni del disco.
- * Cambiar de proveedor es escribir otro adaptador y enchufarlo en StorageModule.
+ * Services depend on this abstract class and never directly on R2 or disk.
+ * Switching providers only requires writing another adapter and wiring it in StorageModule.
  */
 export abstract class FileStorage {
-  /** URL firmada para que el navegador suba el archivo directo, sin pasar por la API. */
+  /** Signed URL so the browser can upload directly, bypassing the API. */
   abstract createUploadUrl(key: string, contentType: string): Promise<UploadTicketDto>;
-  /** Tamaño del archivo, o null si no existe. */
+  /** File size in bytes, or null if it does not exist. */
   abstract stat(key: string): Promise<{ size: number } | null>;
   abstract read(key: string): Promise<Buffer>;
   abstract write(key: string, data: Buffer, contentType: string): Promise<void>;
-  /** Copia, incluso entre privado y público. El original queda: lo borra quien llama. */
+  /** Copies a file, including across private/public storage. Leaves the source intact; caller removes it. */
   abstract copy(from: string, to: string, contentType: string): Promise<void>;
   abstract remove(key: string): Promise<void>;
   abstract list(prefix: string): Promise<string[]>;
-  /** URL pública con la que la web muestra el archivo. Falla con claves privadas. */
+  /** Public URL used by the web frontend to display the file. Throws on private keys. */
   abstract publicUrl(key: string): string;
-  /** Enlace temporal para ver un archivo privado. */
+  /** Temporary signed URL to view a private file. */
   abstract signedReadUrl(key: string, ttlSeconds: number): Promise<string>;
 }
 
-/** Segundo almacenamiento, privado, solo para backups. */
+/** Separate private storage used exclusively for backups. */
 export abstract class BackupStorage {
   abstract readonly enabled: boolean;
   abstract write(key: string, data: Buffer, contentType: string): Promise<void>;

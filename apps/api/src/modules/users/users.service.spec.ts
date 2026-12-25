@@ -90,7 +90,7 @@ describe('UsersService', () => {
     expect(webCache.revalidate).toHaveBeenCalledWith(CACHE_TAGS.gallery);
     expect(updated.displayName).toBe('Ana Nueva');
 
-    // Comprueba que la caché local fue invalidada (vuelve a consultar al repository).
+    // Verifies that the local cache was invalidated (queries the repository again).
     repository.findById.mockClear();
     repository.findById.mockResolvedValue({
       userId: 'u-1',
@@ -193,7 +193,7 @@ describe('UsersService', () => {
     await inFlight;
     await service.ensureProfile(identity);
 
-    // Sin el contador, el segundo pedido saldría del atajo y no iría a la base.
+    // Without the generation counter, the second call would hit the cache instead of the DB.
     expect(repository.findById).toHaveBeenCalledTimes(2);
     expect(repository.upsert).toHaveBeenCalledTimes(1);
   });

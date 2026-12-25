@@ -9,7 +9,7 @@ interface Props {
   params: Promise<{ categoria: string; slug: string }>;
 }
 
-// Sin lista previa: cada ficha se genera en la primera visita y queda guardada.
+// No prebuilt list: each product page is generated on first visit and cached.
 export function generateStaticParams() {
   return [];
 }
@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: product.name,
     description,
     alternates: { canonical: `/muebles/${product.category.slug}/${product.slug}` },
-    // La foto que se ve al compartir el link por WhatsApp.
+    // Preview image shown when sharing the link on WhatsApp.
     openGraph: {
       title: product.name,
       description,
@@ -37,7 +37,7 @@ export default async function ProductPage({ params }: Props) {
   const { categoria, slug } = await params;
   const product = await getProduct(slug);
   if (!product) notFound();
-  // Si el mueble cambió de categoría, los links viejos siguen funcionando.
+  // Keep old links working if the product changed category.
   if (product.category.slug !== categoria) {
     permanentRedirect(`/muebles/${product.category.slug}/${product.slug}`);
   }

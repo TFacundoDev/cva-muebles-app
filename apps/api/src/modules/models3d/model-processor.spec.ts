@@ -17,7 +17,7 @@ import { ModelProcessingError } from './ports.js';
 
 const sample = () => readFile(new URL('../../../prisma/seed-assets/sillon.glb', import.meta.url));
 
-/** Vuelve a abrir el .glb resultante, tal como lo va a leer el visor. */
+/** Reopens the resulting .glb exactly as the viewer will read it. */
 async function open(glb: Buffer): Promise<Document> {
   const io = new NodeIO()
     .registerExtensions(ALL_EXTENSIONS)
@@ -25,7 +25,7 @@ async function open(glb: Buffer): Promise<Document> {
   return io.readBinary(new Uint8Array(glb));
 }
 
-/** Mide lo que realmente quedó guardado. */
+/** Measures the actual persisted bounding box. */
 async function measure(glb: Buffer) {
   const document = await open(glb);
   return getBounds(document.getRoot().listScenes()[0]);
@@ -36,7 +36,7 @@ async function toGlb(document: Document): Promise<Buffer> {
   return Buffer.from(await io.writeBinary(document));
 }
 
-/** Arma un documento vacío con una escena, listo para agregarle piezas. */
+/** Builds an empty document with a default scene ready to add meshes. */
 function createDocument() {
   const document = new Document();
   const buffer = document.createBuffer();
@@ -45,13 +45,13 @@ function createDocument() {
   return { document, buffer, scene };
 }
 
-/** Agrega un cubo de 1 m con el material dado; `x` lo corre para que no se pisen. */
+/** Adds a 1 m cube with the given material; `x` offsets it so cubes do not overlap. */
 function addCube(document: Document, buffer: GltfBuffer, name: string, material: Material, x = 0) {
-  // Las 8 esquinas del cubo, de a tres coordenadas (x, y, z).
+  // The 8 corners of the cube in (x, y, z) triples.
   const corners = [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1].map((value, index) =>
     index % 3 === 0 ? value + x : value,
   );
-  // Dos triángulos por cara.
+  // Two triangles per face.
   const faces = [
     0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 3, 6, 2, 3, 7, 6, 0, 4, 7, 0, 7, 3, 1, 2, 6, 1, 6, 5,
   ];
@@ -73,7 +73,7 @@ function addCube(document: Document, buffer: GltfBuffer, name: string, material:
   return { node, primitive };
 }
 
-/** Ruido determinístico: no se comprime casi nada, como una foto de madera real. */
+/** Deterministic noise: barely compresses, much like a real wood photo. */
 async function noisePng(size: number, channels: 3 | 4): Promise<Uint8Array> {
   const pixels = Buffer.alloc(size * size * channels);
   let seed = 42;
@@ -87,8 +87,8 @@ async function noisePng(size: number, channels: 3 | 4): Promise<Uint8Array> {
 }
 
 /**
- * Un vidrio que se va volviendo transparente de lado a lado. No puede ser de
- * un color liso: prune cambia esas texturas por un color fijo en el material.
+ * Glass fading from opaque to transparent across its width. Cannot be a flat
+ * color: prune collapses constant textures into a material factor.
  */
 function transparentPng(size: number): Promise<Uint8Array> {
   const pixels = Buffer.alloc(size * size * 4);
@@ -105,7 +105,7 @@ function texturedMaterial(document: Document, name: string, image: Uint8Array, a
   return document.createMaterial(name).setBaseColorTexture(texture).setAlphaMode(alphaMode);
 }
 
-/** La textura base de un material del documento procesado, buscado por nombre. */
+/** Base color texture of a material in the processed document, looked up by name. */
 function baseColorOf(document: Document, materialName: string): Texture {
   const material = document
     .getRoot()
@@ -123,7 +123,7 @@ function sizeOf(texture: Texture) {
 
 const noTarget = { widthCm: null, depthCm: null, heightCm: null };
 
-/** Codificar texturas de 2048 px tarda varios segundos, más con la máquina ocupada. */
+/** Encoding 2048 px textures takes several seconds, especially under load. */
 const SLOW_TEST_MS = 30_000;
 
 describe('ModelProcessor', () => {
@@ -134,10 +134,10 @@ describe('ModelProcessor', () => {
     expect(result.sizeCm.height).toBe(78);
 
     const { min, max } = await measure(result.glb);
-    expect(max[1] - min[1]).toBeCloseTo(0.78, 2); // glTF mide en metros
-    expect(min[1]).toBeCloseTo(0, 3); // apoyado en el piso
-    expect((min[0] + max[0]) / 2).toBeCloseTo(0, 3); // centrado en X
-    expect((min[2] + max[2]) / 2).toBeCloseTo(0, 3); // centrado en Z
+    expect(max[1] - min[1]).toBeCloseTo(0.78, 2); // glTF measures in meters
+    expect(min[1]).toBeCloseTo(0, 3); // resting on the floor
+    expect((min[0] + max[0]) / 2).toBeCloseTo(0, 3); // centered on X
+    expect((min[2] + max[2]) / 2).toBeCloseTo(0, 3); // centered on Z
   });
 
   it('avisa cuando las proporciones no coinciden con las medidas cargadas', async () => {
@@ -215,7 +215,7 @@ describe('ModelProcessor', () => {
 
   it('conserva las variantes y cada una sigue apuntando a su propio material', async () => {
     const { document, buffer } = createDocument();
-    // Iguales salvo el nombre: justo el caso que dedup fusionaba.
+    // Identical except for the name: the exact case dedup used to merge.
     const roble = document.createMaterial('roble').setBaseColorFactor([0.5, 0.3, 0.1, 1]);
     const nogal = document.createMaterial('nogal').setBaseColorFactor([0.5, 0.3, 0.1, 1]);
     const { primitive } = addCube(document, buffer, 'mesa', roble);
@@ -308,7 +308,7 @@ describe('ModelProcessor', () => {
     async () => {
       const { document, buffer } = createDocument();
       const base = document.createMaterial('base').setBaseColorFactor([0.5, 0.3, 0.1, 1]);
-      // Este material no está asignado por defecto a ninguna primitiva: solo lo referencia el mapping.
+      // This material is not assigned to any primitive by default: only referenced by the variant mapping.
       const vidrio = texturedMaterial(document, 'vidrio', await transparentPng(2048), 'BLEND');
       const { primitive } = addCube(document, buffer, 'puerta', base);
       const variants = document.createExtension(KHRMaterialsVariants);
@@ -334,7 +334,7 @@ describe('ModelProcessor', () => {
     'si después de comprimir sigue pesando más que el objetivo, solo avisa',
     async () => {
       const { document, buffer } = createDocument();
-      // Una textura transparente con ruido no puede pasar a JPEG y queda pesada.
+      // A noisy transparent texture cannot be converted to JPEG and stays heavy.
       addCube(document, buffer, 'vitral', texturedMaterial(document, 'vitral', await noisePng(1024, 4), 'BLEND'));
 
       const result = await processor.process(await toGlb(document), noTarget);

@@ -1,8 +1,8 @@
-// Carga un backup (los .json.gz que guarda la API) en la base de DATABASE_URL.
-// Uso: pnpm db:restore <archivo.json.gz>            (solo si la base está vacía)
-//      pnpm db:restore <archivo.json.gz> --force    (borra lo que haya y restaura)
+// Loads a backup (.json.gz files created by the API) into DATABASE_URL.
+// Usage: pnpm db:restore <file.json.gz>            (only if the database is empty)
+//        pnpm db:restore <file.json.gz> --force    (clears existing data and restores)
 //
-// La base tiene que tener las tablas creadas (pnpm db:migrate).
+// The database must already have its tables created (pnpm db:migrate).
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -14,7 +14,7 @@ import { RestoreError, restoreBackup, unpackBackup } from '../src/infrastructure
 const USAGE = 'Uso: pnpm db:restore <archivo.json.gz> [--force]';
 
 function readArgs(): { file: string; force: boolean } {
-  // pnpm pasa el "--" tal cual cuando se escribe "pnpm db:restore -- archivo".
+  // pnpm forwards "--" verbatim when invoked as "pnpm db:restore -- file".
   const args = process.argv.slice(2).filter((arg) => arg !== '--');
   const files = args.filter((arg) => !arg.startsWith('--'));
   const unknown = args.find((arg) => arg.startsWith('--') && arg !== '--force');
@@ -24,7 +24,7 @@ function readArgs(): { file: string; force: boolean } {
 }
 
 async function readBackupFile(file: string): Promise<Buffer> {
-  // pnpm corre esto parado en apps/api. INIT_CWD deja las rutas relativas a la raíz del repositorio.
+  // pnpm runs this from apps/api; INIT_CWD resolves paths relative to the repo root.
   const path = resolve(process.env.INIT_CWD ?? process.cwd(), file);
   try {
     return await readFile(path);
@@ -34,9 +34,9 @@ async function readBackupFile(file: string): Promise<Buffer> {
 }
 
 /**
- * Servidor y base, sin credenciales. Lo resuelve pg, que es quien se va a conectar.
- * En el pooler de Supabase todos los proyectos comparten servidor y nombre de base:
- * lo único que los distingue es el identificador que va en el usuario (postgres.<proyecto>).
+ * Host and database without credentials, parsed by pg (the actual client).
+ * On the Supabase pooler, all projects share host and database name;
+ * only the project ref in the username (postgres.<project>) distinguishes them.
  */
 function describeTarget(connectionString: string): string {
   const { host, port, database, user } = new pg.Client({ connectionString });
@@ -75,7 +75,7 @@ main().catch((error: Error) => {
   if (error instanceof RestoreError) {
     console.error(error.message);
   } else {
-    // Los errores de Prisma traen un volcado largo con datos: el motivo es la última línea.
+    // Prisma errors include a verbose data dump; the actual reason is on the last line.
     const reason = error.name.startsWith('PrismaClient') ? error.message.trim().split('\n').at(-1) : error.message;
     console.error(`No se pudo restaurar, no se guardó ningún cambio: ${reason}`);
   }

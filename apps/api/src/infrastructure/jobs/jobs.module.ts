@@ -11,8 +11,8 @@ import { BackupStorage } from '../storage/file-storage.port.js';
 const BACKUPS_TO_KEEP = 8;
 
 /**
- * Tareas programadas. Corren dentro de la API y solo si RUN_JOBS=true:
- * en el servidor de respaldo (Render) va en false para que no se dupliquen.
+ * Scheduled jobs. Run inside the API only when RUN_JOBS=true:
+ * set to false on the standby server (Render) so jobs do not run twice.
  */
 @Injectable()
 export class JobsService {
@@ -25,8 +25,8 @@ export class JobsService {
   ) {}
 
   /**
-   * Supabase pausa los proyectos gratis tras 7 días sin actividad.
-   * Una consulta cada 3 días (a las 09:00 UTC) alcanza para que no pase.
+   * Supabase pauses free projects after 7 days of inactivity.
+   * One query every 3 days (at 09:00 UTC) prevents that.
    */
   @Cron('0 9 */3 * *')
   async keepDatabaseAwake(): Promise<void> {
@@ -39,7 +39,7 @@ export class JobsService {
     }
   }
 
-  /** Backup semanal: domingos a las 06:00 UTC. */
+  /** Weekly backup: Sundays at 06:00 UTC. */
   @Cron('0 6 * * 0')
   async weeklyBackup(): Promise<void> {
     if (!this.config.env.RUN_JOBS) return;
@@ -51,10 +51,9 @@ export class JobsService {
   }
 
   /**
-   * Exporta todas las tablas a un JSON comprimido y lo guarda en el
-   * almacenamiento privado. Reemplaza los backups automáticos que Supabase
-   * solo da en el plan pago. Se restaura con "pnpm db:restore". Devuelve el
-   * nombre del archivo, o null si los backups están apagados.
+   * Exports all tables to a gzipped JSON file and saves it to private storage.
+   * Replaces the automated backups Supabase only includes on paid plans.
+   * Restored via "pnpm db:restore". Returns the file key, or null if backups are disabled.
    */
   async backupNow(): Promise<string | null> {
     if (!this.backups.enabled) {
@@ -65,7 +64,7 @@ export class JobsService {
     const key = `backups/cva-${dump.createdAt.replace(/[:.]/g, '-')}.json.gz`;
     await this.backups.write(key, await packBackup(dump), 'application/gzip');
 
-    // Se guardan solo los últimos: los nombres llevan la fecha, así que ordenan solos.
+    // Keep only the latest backups: names include the timestamp, so lexical sort works.
     const existing = (await this.backups.list('backups/')).sort();
     for (const old of existing.slice(0, Math.max(0, existing.length - BACKUPS_TO_KEEP))) {
       await this.backups.remove(old);
@@ -82,7 +81,7 @@ export class OpsController {
     private readonly jobs: JobsService,
   ) {}
 
-  /** Para los health checks de Fly, Render y el monitor de caídas. */
+  /** Health check endpoint for Fly, Render, and uptime monitoring. */
   @Get('health')
   @SkipThrottle()
   async health(
@@ -98,7 +97,7 @@ export class OpsController {
     return { status: database ? 'ok' : 'degraded', database };
   }
 
-  /** Backup manual desde el panel. */
+  /** Manual backup trigger from the admin panel. */
   @Post('admin/backup')
   @HttpCode(200)
   @UseGuards(AuthGuard, OwnerGuard)

@@ -44,15 +44,15 @@ export function HomeView({
   catalogTotal?: number;
 }) {
   const featured = products.filter((product) => product.featured);
-  // En el carrusel van primero los que tienen modelo 3D.
+  // Prioritize products with a 3D model in the carousel.
   const hero = [...(featured.length > 0 ? featured : products)]
     .sort((a, b) => Number(b.has3d) - Number(a.has3d))
     .slice(0, 5);
   const highlights = (featured.length > 0 ? featured : products).slice(0, 4);
-  // Cada categoría se ilustra con la foto de uno de sus muebles.
+  // Each category is illustrated with a photo from one of its products.
   const categoryCover = (slug: string) =>
     products.find((product) => product.category.slug === slug && product.coverUrl)?.coverUrl;
-  // La cantidad por categoría solo se muestra si la lista de arriba trajo todo el catálogo.
+  // Only show per-category counts when the list above fetched the full catalog.
   const complete = (catalogTotal ?? products.length) <= products.length;
   const categoryCount = (slug: string) => products.filter((product) => product.category.slug === slug).length;
   const whatsappLink = buildWhatsAppLink(settings.whatsappNumber, 'Hola, quería hacer una consulta.');
@@ -208,7 +208,7 @@ export function HomeView({
         </section>
       )}
 
-      {/* Última sección: llega hasta el pie, por eso compensa el margen de arriba del footer. */}
+      {/* Last section: sits flush against the footer by offsetting its top margin. */}
       <section id="contacto" className="-mb-16 mt-12 scroll-mt-4 border-t border-line bg-tint md:-mb-20 md:mt-16">
         <div className="wrap grid gap-10 py-14 md:py-20 lg:grid-cols-12 lg:items-center lg:gap-14">
           <div className="flex flex-col gap-6 lg:col-span-6">

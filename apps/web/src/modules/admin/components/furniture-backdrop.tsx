@@ -1,11 +1,11 @@
 /**
- * Fondo decorativo de carpintería y muebles en trazo fino editorial.
- * Acompaña la pantalla de ingreso al panel sin competir con el formulario.
+ * Decorative fine-line carpentry and furniture editorial backdrop.
+ * Accompanies the admin login screen without competing with the form.
  */
 export function FurnitureBackdrop() {
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden select-none">
-      {/* Gradientes radiales cálidos en la paleta arena/madera del sitio */}
+      {/* Warm radial gradients in the site's sand/wood palette */}
       <div
         className="absolute inset-0"
         style={{
@@ -22,7 +22,7 @@ export function FurnitureBackdrop() {
         style={{ background: 'radial-gradient(circle, rgba(107, 88, 72, 0.24) 0%, transparent 70%)' }}
       />
 
-      {/* Ilustración vectorial de mobiliario para DESKTOP (laterales + plano completo) */}
+      {/* Vector furniture illustration for DESKTOP (sides + full blueprint) */}
       <svg
         aria-hidden="true"
         viewBox="0 0 1440 900"
@@ -38,14 +38,14 @@ export function FurnitureBackdrop() {
           </pattern>
         </defs>
 
-        {/* Grilla arquitectónica sutil */}
+        {/* Subtle architectural grid */}
         <rect width="1440" height="900" fill="url(#workshop-grid)" />
 
-        {/* Línea de suelo / horizonte del taller */}
+        {/* Floor / workshop horizon line */}
         <path d="M 0 742 H 1440" stroke="currentColor" strokeWidth="1.2" strokeDasharray="8 6" strokeOpacity="0.7" />
         <path d="M 0 750 H 1440" stroke="currentColor" strokeWidth="0.6" strokeOpacity="0.35" />
 
-        {/* Marcas de escuadra en esquinas del plano */}
+        {/* Drafting square corner marks */}
         <g stroke="currentColor" strokeWidth="1.2" strokeOpacity="0.6">
           <path d="M 48 86 V 48 H 86" />
           <path d="M 1354 48 H 1392 V 86" />
@@ -53,22 +53,22 @@ export function FurnitureBackdrop() {
           <path d="M 1354 852 H 1392 V 814" />
         </g>
 
-        {/* --- IZQUIERDA: Lámpara colgante, mesa de comedor y dos sillas --- */}
+        {/* --- LEFT: Pendant lamp, dining table, and two chairs --- */}
         <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-          {/* Lámpara colgante sobre la mesa */}
+          {/* Pendant lamp over the table */}
           <path d="M 278 0 V 210" strokeWidth="1.3" />
           <path d="M 236 254 C 236 226 254 210 278 210 C 302 210 320 226 320 254 Z" strokeWidth="1.6" />
           <path d="M 268 254 C 268 260 288 260 288 254" strokeWidth="1.2" />
           <path d="M 244 246 H 312" strokeWidth="0.8" strokeOpacity="0.6" />
 
-          {/* Cuadro / lámina de ensamble en pared izquierda */}
+          {/* Framed joinery print on the left wall */}
           <rect x="92" y="182" width="118" height="148" rx="4" strokeWidth="1.3" />
           <rect x="104" y="194" width="94" height="124" rx="2" strokeWidth="0.8" strokeOpacity="0.65" />
-          {/* Detalle cola de milano */}
+          {/* Dovetail detail */}
           <path d="M 122 256 H 180 M 151 224 V 288" strokeWidth="0.9" strokeDasharray="3 3" strokeOpacity="0.7" />
           <path d="M 131 242 L 171 242 L 163 270 L 139 270 Z" strokeWidth="1.1" />
 
-          {/* Silla izquierda (vista lateral/3/4) */}
+          {/* Left chair (side / 3/4 view) */}
           <g strokeWidth="1.7">
             <path d="M 78 522 L 88 742" />
             <path d="M 178 608 L 172 742" />
@@ -80,24 +80,24 @@ export function FurnitureBackdrop() {
             <path d="M 83 564 H 111" strokeWidth="1.1" />
           </g>
 
-          {/* Mesa de comedor de madera maciza */}
+          {/* Solid wood dining table */}
           <g strokeWidth="1.9">
-            {/* Tapa */}
+            {/* Tabletop */}
             <rect x="148" y="544" width="292" height="18" rx="3" />
-            {/* Faldón */}
+            {/* Apron */}
             <path d="M 166 562 H 422 V 592 H 166 Z" strokeWidth="1.3" />
-            {/* Vetas / detalle sutil en tapa */}
+            {/* Subtle grain detail on tabletop */}
             <path d="M 168 553 H 286 M 304 553 H 418" strokeWidth="0.8" strokeOpacity="0.55" />
-            {/* Patas cónicas */}
+            {/* Tapered legs */}
             <path d="M 178 592 L 170 742" />
             <path d="M 192 592 L 184 742" strokeWidth="1.2" />
             <path d="M 410 592 L 418 742" />
             <path d="M 396 592 L 404 742" strokeWidth="1.2" />
-            {/* Travesaño inferior */}
+            {/* Lower stretcher */}
             <path d="M 182 698 H 406" strokeWidth="1.1" strokeOpacity="0.7" />
           </g>
 
-          {/* Objeto sobre la mesa (florero + rama) */}
+          {/* Tabletop centerpiece (vase + branch) */}
           <g strokeWidth="1.3">
             <path d="M 278 544 L 282 512 C 282 504 294 504 294 512 L 298 544" />
             <path d="M 288 506 C 288 486 300 474 312 466" strokeWidth="1.1" />
@@ -105,7 +105,7 @@ export function FurnitureBackdrop() {
             <path d="M 286 496 C 276 490 272 480 276 474 C 284 478 287 486 286 496 Z" strokeWidth="1" />
           </g>
 
-          {/* Cotas arquitectónicas debajo de la mesa */}
+          {/* Architectural dimension lines below the table */}
           <g strokeWidth="0.9" strokeOpacity="0.65">
             <path d="M 148 776 H 440" />
             <path d="M 148 768 V 784 M 440 768 V 784" />
@@ -113,29 +113,29 @@ export function FurnitureBackdrop() {
           </g>
         </g>
 
-        {/* --- ARRIBA DERECHA: Repisa flotante con cerámicas --- */}
+        {/* --- TOP RIGHT: Floating shelf with ceramics --- */}
         <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
           <path d="M 960 226 H 1210" strokeWidth="2.1" />
           <path d="M 960 226 V 238 H 1210 V 226" strokeWidth="1.1" />
           <path d="M 992 238 V 262 M 1178 238 V 262" strokeWidth="1.3" />
-          {/* Libros apoyados */}
+          {/* Leaning books */}
           <rect x="984" y="164" width="16" height="62" rx="1.5" strokeWidth="1.2" />
           <rect x="1002" y="152" width="18" height="74" rx="1.5" strokeWidth="1.2" />
           <path d="M 1024 170 L 1044 166 L 1054 226 L 1034 226 Z" strokeWidth="1.2" />
-          {/* Cuenco / vasija */}
+          {/* Bowl / vessel */}
           <path d="M 1118 226 C 1106 218 1104 198 1116 190 H 1144 C 1156 198 1154 218 1142 226" strokeWidth="1.3" />
           <path d="M 1122 190 C 1122 178 1138 178 1138 190" strokeWidth="1.1" />
         </g>
 
-        {/* --- DERECHA: Estantería alta y aparador (credenza) --- */}
+        {/* --- RIGHT: Tall bookcase and sideboard (credenza) --- */}
         <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-          {/* Aparador de diseño nórdico / madera */}
+          {/* Nordic / wood sideboard */}
           <g strokeWidth="1.8">
             <rect x="986" y="556" width="286" height="122" rx="4" />
-            {/* Puertas corredizas / batientes */}
+            {/* Sliding / hinged doors */}
             <line x1="1081" y1="556" x2="1081" y2="678" strokeWidth="1.4" />
             <line x1="1176" y1="556" x2="1176" y2="678" strokeWidth="1.4" />
-            {/* Varillado fino en puerta central */}
+            {/* Fine vertical slats on center door */}
             <g strokeWidth="0.85" strokeOpacity="0.65">
               <line x1="1095" y1="566" x2="1095" y2="668" />
               <line x1="1107" y1="566" x2="1107" y2="668" />
@@ -145,10 +145,10 @@ export function FurnitureBackdrop() {
               <line x1="1155" y1="566" x2="1155" y2="668" />
               <line x1="1167" y1="566" x2="1167" y2="668" />
             </g>
-            {/* Tiradores */}
+            {/* Handles */}
             <line x1="1065" y1="604" x2="1065" y2="630" strokeWidth="1.8" />
             <line x1="1192" y1="604" x2="1192" y2="630" strokeWidth="1.8" />
-            {/* Patas abiertas en ángulo */}
+            {/* Splayed legs */}
             <path d="M 1018 678 L 1004 742" />
             <path d="M 1032 678 L 1020 742" strokeWidth="1.2" />
             <path d="M 1240 678 L 1254 742" />
@@ -156,21 +156,21 @@ export function FurnitureBackdrop() {
             <path d="M 1018 696 H 1240" strokeWidth="1" strokeOpacity="0.6" />
           </g>
 
-          {/* Lámpara de mesa sobre el aparador */}
+          {/* Table lamp on the sideboard */}
           <g strokeWidth="1.3">
             <path d="M 1212 556 H 1236" strokeWidth="1.6" />
             <path d="M 1224 556 V 512" />
             <path d="M 1200 512 L 1210 476 H 1238 L 1248 512 Z" />
           </g>
 
-          {/* Estantería / biblioteca alta a la extrema derecha */}
+          {/* Tall shelving / bookcase on the far right */}
           <g strokeWidth="1.6">
             <rect x="1296" y="294" width="112" height="448" rx="3" />
             <line x1="1296" y1="382" x2="1408" y2="382" />
             <line x1="1296" y1="472" x2="1408" y2="472" />
             <line x1="1296" y1="562" x2="1408" y2="562" />
             <line x1="1296" y1="652" x2="1408" y2="652" />
-            {/* Objetos minimalistas en los estantes */}
+            {/* Minimalist objects on the shelves */}
             <rect x="1312" y="330" width="14" height="52" strokeWidth="1.1" />
             <rect x="1328" y="322" width="16" height="60" strokeWidth="1.1" />
             <circle cx="1376" cy="364" r="18" strokeWidth="1.1" />
@@ -182,23 +182,23 @@ export function FurnitureBackdrop() {
             <rect x="1350" y="596" width="18" height="56" strokeWidth="1.1" />
           </g>
 
-          {/* Cotas debajo del aparador */}
+          {/* Dimension lines below the sideboard */}
           <g strokeWidth="0.9" strokeOpacity="0.65">
             <path d="M 986 776 H 1272" />
             <path d="M 986 768 V 784 M 1272 768 V 784" />
           </g>
         </g>
 
-        {/* --- DETALLES SUTILES DE CARPINTERÍA: Sillón mínimo abajo centro-izq --- */}
+        {/* --- SUBTLE CARPENTRY DETAILS: Minimal armchair bottom center-left --- */}
         <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeOpacity="0.65" strokeWidth="1.2">
-          {/* Arco guía de compás en el fondo */}
+          {/* Background compass guide arc */}
           <circle cx="720" cy="450" r="360" strokeDasharray="4 10" strokeWidth="0.9" strokeOpacity="0.4" />
           <circle cx="720" cy="450" r="465" strokeDasharray="2 12" strokeWidth="0.8" strokeOpacity="0.28" />
-          {/* Ejes finos de simetría */}
+          {/* Fine symmetry axes */}
           <path d="M 720 40 V 140 M 720 760 V 860" strokeOpacity="0.38" />
         </g>
 
-        {/* --- SUPERIOR IZQUIERDA: Detalle de silla/taburete en planta o boceto --- */}
+        {/* --- TOP LEFT: Chair/stool detail in elevation or sketch --- */}
         <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.1" strokeOpacity="0.65">
           <path d="M 412 138 H 502" />
           <path d="M 424 138 L 414 218" />
@@ -208,7 +208,7 @@ export function FurnitureBackdrop() {
         </g>
       </svg>
 
-      {/* Ilustración vectorial de mobiliario para CELULAR (franja superior e inferior visibles) */}
+      {/* Vector furniture illustration for MOBILE (top and bottom bands visible) */}
       <svg
         aria-hidden="true"
         viewBox="0 0 420 840"
@@ -225,14 +225,14 @@ export function FurnitureBackdrop() {
         </defs>
         <rect width="420" height="840" fill="url(#workshop-grid-mobile)" />
 
-        {/* --- FRANJA SUPERIOR: Lámpara colgante, repisa flotante y cuadro --- */}
+        {/* --- TOP BAND: Pendant lamp, floating shelf, and frame --- */}
         <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-          {/* Lámpara colgante */}
+          {/* Pendant lamp */}
           <path d="M 96 0 V 66" strokeWidth="1.5" />
           <path d="M 60 100 C 60 76 76 66 96 66 C 116 66 132 76 132 100 Z" strokeWidth="1.6" />
           <path d="M 88 100 C 88 106 104 106 104 100" strokeWidth="1.2" />
 
-          {/* Repisa flotante con libros y vasija */}
+          {/* Floating shelf with books and vessel */}
           <path d="M 192 92 H 378" strokeWidth="2.2" />
           <path d="M 192 92 V 102 H 378 V 92" strokeWidth="1.1" />
           <path d="M 218 102 V 120 M 352 102 V 120" strokeWidth="1.3" />
@@ -242,16 +242,16 @@ export function FurnitureBackdrop() {
           <path d="M 314 92 C 304 84 302 68 312 62 H 336 C 346 68 344 84 334 92" strokeWidth="1.4" />
           <path d="M 318 62 C 318 52 330 52 330 62" strokeWidth="1.1" />
 
-          {/* Línea de escuadra superior */}
+          {/* Top drafting square line */}
           <path d="M 24 52 V 24 H 52 M 368 24 H 396 V 52" strokeWidth="1.2" strokeOpacity="0.65" />
         </g>
 
-        {/* --- FRANJA INFERIOR: Mesa de comedor, silla y aparador --- */}
+        {/* --- BOTTOM BAND: Dining table, chair, and sideboard --- */}
         <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-          {/* Línea de suelo */}
+          {/* Floor line */}
           <path d="M 0 778 H 420" strokeWidth="1.3" strokeDasharray="7 5" strokeOpacity="0.7" />
 
-          {/* Silla izquierda */}
+          {/* Left chair */}
           <g strokeWidth="1.7">
             <path d="M 30 662 L 38 778" />
             <path d="M 88 708 L 84 778" />
@@ -260,19 +260,19 @@ export function FurnitureBackdrop() {
             <path d="M 28 662 C 28 648 34 642 46 642 H 52 L 56 708" />
           </g>
 
-          {/* Mesa de madera maciza */}
+          {/* Solid wood table */}
           <g strokeWidth="1.8">
             <rect x="100" y="676" width="152" height="12" rx="2.5" />
             <path d="M 110 688 H 242 V 706 H 110 Z" strokeWidth="1.2" />
             <path d="M 118 706 L 112 778" />
             <path d="M 234 706 L 240 778" />
             <path d="M 118 756 H 234" strokeWidth="1.1" strokeOpacity="0.7" />
-            {/* Florero */}
+            {/* Vase */}
             <path d="M 168 676 L 171 656 C 171 650 181 650 181 656 L 184 676" strokeWidth="1.3" />
             <path d="M 176 652 C 176 638 185 630 194 624" strokeWidth="1.1" />
           </g>
 
-          {/* Aparador varillado a la derecha */}
+          {/* Slatted sideboard on the right */}
           <g strokeWidth="1.7">
             <rect x="272" y="684" width="124" height="60" rx="3" />
             <line x1="313" y1="684" x2="313" y2="744" strokeWidth="1.3" />
@@ -286,7 +286,7 @@ export function FurnitureBackdrop() {
             <path d="M 288 744 L 280 778 M 380 744 L 388 778" />
           </g>
 
-          {/* Línea de escuadra inferior */}
+          {/* Bottom drafting square line */}
           <path d="M 24 788 V 816 H 52 M 368 816 H 396 V 788" strokeWidth="1.2" strokeOpacity="0.65" />
         </g>
       </svg>

@@ -3,21 +3,21 @@ import { LoginMethodNotAllowedError, type TokenVerifier, type VerifiedIdentity }
 
 interface SupabaseClaims extends JWTPayload {
   email?: string;
-  /** Lo escribe solo el servidor de Supabase. */
+  /** Written exclusively by the Supabase server. */
   app_metadata?: { provider?: unknown; providers?: unknown };
-  /** Lo puede editar cada usuario: sirve para mostrar el nombre, nunca para dar permisos. */
+  /** Editable by each user: used for display name only, never for authorization. */
   user_metadata?: { full_name?: string; name?: string };
 }
 
 /**
- * ADAPTADOR: Supabase Auth.
- * Los proyectos nuevos firman con claves asimétricas y publican las públicas
- * en un JWKS; los viejos firman con un secreto compartido (HS256). Si se
- * configura SUPABASE_JWT_SECRET se usa el secreto; si no, el JWKS.
+ * ADAPTER: Supabase Auth.
+ * Newer projects sign with asymmetric keys and publish public keys via JWKS;
+ * older ones sign with a shared secret (HS256). Uses the secret if
+ * SUPABASE_JWT_SECRET is set; otherwise falls back to JWKS.
  *
- * Solo entran cuentas creadas con Google. El rol de dueño sale del email, y con
- * Google el email está comprobado; con email y contraseña, si alguien activara
- * ese registro sin confirmación, cualquiera podría anotarse con el del dueño.
+ * Only Google-created accounts are allowed. Owner role is derived from email,
+ * and Google guarantees a verified email; with email/password, if unconfirmed
+ * signups were enabled, anyone could register using the owner's address.
  */
 export class SupabaseTokenVerifier implements TokenVerifier {
   private readonly issuer: string;
@@ -46,10 +46,10 @@ export class SupabaseTokenVerifier implements TokenVerifier {
 }
 
 /**
- * Mira `provider` (con qué se creó la cuenta) y no alcanza con que Google figure
- * en `providers` (todo lo vinculado): alguien podría registrar antes el email del
- * dueño con contraseña y, cuando el dueño entre con Google, Supabase vincula las
- * dos cosas en la misma cuenta. Ese intruso tendría "google" en la lista.
+ * Checks `provider` (how the account was created), not just whether Google appears
+ * in `providers` (all linked methods): an attacker could pre-register the owner's
+ * email with a password, and when the owner later logs in with Google, Supabase
+ * links both into the same account, putting "google" in the list.
  */
 function assertGoogleAccount(metadata: SupabaseClaims['app_metadata']): void {
   const providers = metadata?.providers;

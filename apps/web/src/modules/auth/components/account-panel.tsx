@@ -14,7 +14,7 @@ function getSafeNext(raw: string | null): string | null {
   return raw;
 }
 
-/** Página /ingresar: muestra el login o, si ya entró, redirige al destino. */
+/** Page /ingresar: renders login or redirects to the target route if already signed in. */
 export function AccountPanel() {
   const { status } = useAuth();
   const router = useRouter();

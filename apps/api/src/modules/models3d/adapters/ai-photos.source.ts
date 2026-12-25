@@ -3,8 +3,8 @@ import { FileStorage } from '../../../infrastructure/storage/file-storage.port.j
 import { AiModelProvider, type ModelJob, ModelProcessingError, ModelSource } from '../ports.js';
 
 /**
- * ADAPTADOR: el modelo se genera con IA a partir de fotos del mueble.
- * No sabe qué proveedor lo hace: se lo pide al puerto AiModelProvider.
+ * ADAPTER: generates the 3D model with AI from furniture photos.
+ * Provider-agnostic: delegates generation to the AiModelProvider port.
  */
 @Injectable()
 export class AiPhotosSource extends ModelSource {

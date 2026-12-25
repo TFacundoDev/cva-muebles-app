@@ -21,11 +21,11 @@ const AVATAR_SIZE = 256;
 
 @Injectable()
 export class UsersService {
-  // Evita ir a la base en cada pedido autenticado. Es solo un atajo: si el
-  // servidor se reinicia no se pierde nada.
+  // Avoids hitting the DB on every authenticated request. Purely an in-memory
+  // shortcut: nothing is lost if the server restarts.
   private readonly cache = new Map<string, { profile: MeDto; expires: number }>();
-  // Cuenta las bajas por usuario: un pedido que empezó antes de una baja no
-  // puede volver a guardar en el atajo un perfil que ya no existe.
+  // Tracks account deletions per user: an in-flight request started before
+  // deletion must not write a deleted profile back into the cache.
   private readonly generations = new Map<string, number>();
 
   constructor(
@@ -36,15 +36,15 @@ export class UsersService {
     private readonly webCache: WebCacheService,
   ) {}
 
-  /** El rol sale de OWNER_EMAILS: quien figure ahí es dueño; el resto, cliente. */
+  /** Role comes from OWNER_EMAILS: listed emails are owners; everyone else is a customer. */
   roleFor(email: string): Role {
     return this.config.env.OWNER_EMAILS.includes(email.toLowerCase()) ? 'owner' : 'customer';
   }
 
   /**
-   * Crea el perfil la primera vez que alguien entra y mantiene el rol al día.
-   * Por eso, quien borró su cuenta y vuelve a ingresar arranca con una nueva y
-   * vacía: el usuario de Supabase Auth no se elimina.
+   * Creates the profile on first sign-in and keeps the role up to date.
+   * Consequently, a user who deleted their account and signs back in starts
+   * with a fresh empty profile, since their Supabase Auth user is not deleted.
    */
   async ensureProfile(identity: VerifiedIdentity): Promise<MeDto> {
     const cached = this.cache.get(identity.id);
@@ -68,7 +68,7 @@ export class UsersService {
     return profile;
   }
 
-  /** Descarta el atajo en memoria: después de una baja ese perfil ya no existe. */
+  /** Evicts the in-memory shortcut: after account deletion that profile no longer exists. */
   forget(userId: string): void {
     this.cache.delete(userId);
     this.generations.set(userId, (this.generations.get(userId) ?? 0) + 1);

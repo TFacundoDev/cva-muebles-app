@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Notice } from '@/shared/ui/ui';
 import { useProductDataStep } from '../../hooks/use-product-editor';
 
-/** Paso 1 del editor: datos básicos, medidas y atributos del producto. */
+/** Editor step 1: basic details, dimensions, and product attributes. */
 export function DataStep({
   product,
   categories,

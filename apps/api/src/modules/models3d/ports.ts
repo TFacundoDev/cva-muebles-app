@@ -1,6 +1,6 @@
 import type { ModelSourceKind } from '@cva/shared';
 
-/** Lo que hace falta saber para conseguir el archivo original de un modelo. */
+/** Information needed to obtain the original file for a model. */
 export interface ModelJob {
   productId: string;
   source: ModelSourceKind;
@@ -9,9 +9,9 @@ export interface ModelJob {
 }
 
 /**
- * PUERTO: de dónde sale el modelo 3D.
- * Cada adaptador sabe conseguir un .glb "crudo" para uno o más orígenes.
- * A partir de ahí todos los modelos siguen el mismo procesamiento.
+ * PORT: where the 3D model comes from.
+ * Each adapter knows how to obtain a "raw" .glb for one or more source kinds.
+ * From there, all models go through the same processing pipeline.
  */
 export abstract class ModelSource {
   abstract readonly kinds: readonly ModelSourceKind[];
@@ -24,17 +24,17 @@ export interface AiInputImage {
 }
 
 /**
- * PUERTO: quién genera un modelo 3D a partir de fotos.
- * Hoy hay un adaptador para Meshy; sumar otro proveedor es escribir otra clase.
+ * PORT: generates a 3D model from photos.
+ * Currently backed by a Meshy adapter; adding another provider is just another class.
  */
 export abstract class AiModelProvider {
   abstract readonly enabled: boolean;
-  /** Devuelve el .glb generado. Puede tardar varios minutos. */
+  /** Returns the generated .glb. May take several minutes. */
   abstract generateFromImages(images: AiInputImage[]): Promise<Buffer>;
 }
 
-/** Token de inyección para la lista de adaptadores de ModelSource. */
+/** Injection token for the list of ModelSource adapters. */
 export const MODEL_SOURCE_ADAPTERS = Symbol('MODEL_SOURCE_ADAPTERS');
 
-/** Error con un mensaje pensado para mostrarle al dueño en el panel. */
+/** Error with a message intended to be displayed to the owner in the admin panel. */
 export class ModelProcessingError extends Error {}

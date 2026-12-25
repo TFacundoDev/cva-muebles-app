@@ -10,9 +10,9 @@ import { productHref } from './product-card';
 const AUTOPLAY_MS = 6000;
 
 /**
- * Portada del inicio: propuesta de valor fija a la izquierda y carrusel con escenario
- * rectangular para los muebles destacados a la derecha. Mantiene el bundle liviano sin cargar
- * `@google/model-viewer` en la portada.
+ * Home hero: fixed value proposition on the left and rectangular carousel
+ * for featured furniture on the right. Keeps the bundle lightweight by not loading
+ * `@google/model-viewer` on the home page.
  */
 export function HeroCarousel({ products }: { products: ProductSummaryDto[]; tagline?: string }) {
   const [index, setIndex] = useState(0);
@@ -39,7 +39,7 @@ export function HeroCarousel({ products }: { products: ProductSummaryDto[]; tagl
 
   return (
     <div className="wrap py-5 md:py-8">
-      {/* biome-ignore lint/a11y/useSemanticElements: patrón WAI-ARIA de carrusel */}
+      {/* biome-ignore lint/a11y/useSemanticElements: WAI-ARIA carousel pattern */}
       <div
         className="flex flex-col gap-5 md:grid md:grid-cols-12 md:items-center md:gap-8"
         role="group"

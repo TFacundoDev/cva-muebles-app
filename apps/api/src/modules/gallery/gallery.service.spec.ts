@@ -3,8 +3,8 @@ import { MAX_PENDING_GALLERY_POSTS, type MeDto } from '@cva/shared';
 import { MediaService } from '../media/media.service.js';
 import { GalleryRepository, GalleryService } from './gallery.service.js';
 
-// Las capas se prueban solas: al service se le pasan dobles de su repository
-// y de los services de otros módulos.
+// Layers are tested in isolation: the service receives doubles for its
+// repository and for services from other modules.
 function setup(overrides: { published?: boolean; pending?: number } = {}) {
   const repository = {
     count: vi.fn().mockResolvedValue(overrides.pending ?? 0),
@@ -64,7 +64,7 @@ describe('GalleryService', () => {
     expect(post.authorName).toBe('María');
     expect(post.authorAvatarUrl).toBe('https://cdn.test/avatars/u1/a.webp');
     expect(post.imageUrl).toBe('https://firmado.test/private/gallery/a.webp?sig=x');
-    // Todavía no hay nada público que regenerar.
+    // Nothing public to revalidate yet.
     expect(webCache.revalidate).not.toHaveBeenCalled();
   });
 
@@ -178,8 +178,8 @@ describe('GalleryService', () => {
     expect(media.removeFile).not.toHaveBeenCalled();
   });
 
-  // Repository real sobre una base de mentira que respeta el `where` condicional.
-  // El pedido perdedor no escribe hasta que termine el ganador.
+  // Real repository over a fake DB that honors conditional `where` clauses.
+  // The losing request waits until the winner finishes before writing.
   function setupRace(initial: ReturnType<typeof row>, loser: string, winnerDone: Promise<unknown>) {
     let current: Record<string, unknown> = { ...initial };
     const prisma = {
@@ -218,7 +218,7 @@ describe('GalleryService', () => {
     let release!: () => void;
     const winnerDone = new Promise<void>((resolve) => (release = resolve));
     const { service, files, state } = setupRace(row('private/gallery/a.webp'), second, winnerDone);
-    // Los dos leen la fila antes de que cualquiera la cambie.
+    // Both read the row before either modifies it.
     const winner = service.moderate('post-1', { status: first });
     const loser = service.moderate('post-1', { status: second });
     void winner.finally(release);
@@ -250,7 +250,7 @@ describe('GalleryService', () => {
     expect(media.removeFile).toHaveBeenCalledExactlyOnceWith('gallery/a.webp');
   });
 
-  // MediaService real, para ver qué errores llegan al moderador.
+  // Real MediaService to verify which errors surface to the moderator.
   function setupStorage(initial: ReturnType<typeof row>) {
     const repository = {
       findById: vi.fn().mockResolvedValue(initial),

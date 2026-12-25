@@ -6,8 +6,8 @@ import type {
   Role,
 } from './constants.js';
 
-// Forma de lo que devuelve la API. La web importa estos tipos,
-// así los dos lados usan exactamente los mismos nombres de campos.
+// API response shapes. Imported by the web app so both sides
+// use the exact same field names.
 
 export interface Paginated<T> {
   items: T[];
@@ -35,14 +35,14 @@ export interface ImageDto {
   sortOrder: number;
 }
 
-// Lo que ve el público de un modelo 3D listo.
+// Public view of a ready 3D model.
 export interface ModelPublicDto {
   glbUrl: string;
   posterUrl: string | null;
   sizeBytes: number | null;
 }
 
-// Lo que ve el panel: incluye el estado del procesamiento.
+// Admin panel view: includes processing status.
 export interface ModelAdminDto {
   source: ModelSourceKind;
   status: ModelStatus;

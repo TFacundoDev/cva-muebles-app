@@ -138,7 +138,7 @@ describe('useModelStep', () => {
     expect(result.current.working).toBe(true);
     expect(getProductModel).not.toHaveBeenCalled();
 
-    // Primera vuelta: 2000ms -> sigue processing
+    // First tick: 2000ms -> still processing
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2000);
     });
@@ -146,7 +146,7 @@ describe('useModelStep', () => {
     expect(getProductModel).toHaveBeenCalledWith(mockApi, 'prod-1');
     expect(onChange).not.toHaveBeenCalled();
 
-    // Segunda vuelta: 4000ms -> pasa a ready, frena polling y llama onChange
+    // Second tick: 4000ms -> transitions to ready, stops polling, and calls onChange
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2000);
     });
@@ -155,7 +155,7 @@ describe('useModelStep', () => {
     expect(result.current.model?.status).toBe('ready');
     expect(result.current.working).toBe(false);
 
-    // No debe seguir consultando después de llegar a ready
+    // Must stop polling once status reaches ready
     await act(async () => {
       await vi.advanceTimersByTimeAsync(6000);
     });

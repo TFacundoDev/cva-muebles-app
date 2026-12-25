@@ -3,9 +3,9 @@ import type { CacheTag } from '@cva/shared';
 import { AppConfig } from '../../config/app-config.js';
 
 /**
- * Le avisa a la web (Next.js) que regenere las páginas que usan ciertos datos.
- * Así la tienda queda cacheada y rápida, y un cambio del dueño se ve a partir de la
- * segunda visita (la primera dispara la regeneración).
+ * Notifies the web frontend (Next.js) to revalidate pages that use specific tags.
+ * Keeps the storefront cached and fast, while owner edits appear by the
+ * second visit (the first visit triggers background regeneration).
  */
 @Injectable()
 export class WebCacheService {
@@ -13,7 +13,7 @@ export class WebCacheService {
 
   constructor(private readonly config: AppConfig) {}
 
-  /** No bloquea ni falla: si la web no responde, el dato se actualiza solo cuando vence la caché. */
+  /** Fire-and-forget: if the web frontend is unreachable, stale data refreshes when cache TTL expires. */
   revalidate(...tags: CacheTag[]): void {
     const { WEB_URLS, REVALIDATE_SECRET } = this.config.env;
     if (!REVALIDATE_SECRET) return;

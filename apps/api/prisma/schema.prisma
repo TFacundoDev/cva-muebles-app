@@ -1,7 +1,7 @@
-// Modelo de datos. Cada tabla pertenece a un solo módulo de la API y ese módulo
-// es el único que la lee y la escribe. Las relaciones de abajo existen para que
-// la base tenga claves foráneas; los repositorios no hacen "include" de tablas
-// de otro módulo: le piden los datos al service correspondiente.
+// Data model. Each table belongs to a single API module, which is the only one
+// that reads and writes it. Relations below exist so the database has foreign
+// keys; repositories do not "include" tables from another module and instead
+// request data from the corresponding service.
 
 generator client {
   provider            = "prisma-client"
@@ -47,7 +47,7 @@ enum Role {
   owner
 }
 
-// Módulo categories
+// Categories module
 model Category {
   id        String    @id @default(uuid())
   name      String
@@ -59,7 +59,7 @@ model Category {
   @@map("categories")
 }
 
-// Módulo products
+// Products module
 model Product {
   id           String        @id @default(uuid())
   categoryId   String        @map("category_id")
@@ -87,7 +87,7 @@ model Product {
   @@map("products")
 }
 
-// Módulo media
+// Media module
 model ProductImage {
   id        String   @id @default(uuid())
   productId String   @map("product_id")
@@ -100,9 +100,9 @@ model ProductImage {
   @@map("product_images")
 }
 
-// Módulo models3d. Un modelo por producto.
-// glbPath es el modelo que está publicado; status describe el último intento
-// de procesamiento, así un error al reemplazar no deja la ficha sin visor.
+// Models3d module. One model per product.
+// glbPath is the published model; status describes the latest processing
+// attempt so a replacement error does not leave the listing without a viewer.
 model Model3d {
   id           String      @id @default(uuid())
   productId    String      @unique @map("product_id")
@@ -125,7 +125,7 @@ model Model3d {
   @@map("models_3d")
 }
 
-// Módulo users. userId es el id de la cuenta en Supabase Auth.
+// Users module. userId is the Supabase Auth account ID.
 model Profile {
   userId       String        @id @map("user_id")
   email        String
@@ -139,7 +139,7 @@ model Profile {
   @@map("profiles")
 }
 
-// Módulo gallery
+// Gallery module
 model GalleryPost {
   id          String        @id @default(uuid())
   userId      String        @map("user_id")
@@ -158,7 +158,7 @@ model GalleryPost {
   @@map("gallery_posts")
 }
 
-// Módulo store
+// Store module
 model Setting {
   key   String @id
   value String
@@ -166,7 +166,7 @@ model Setting {
   @@map("settings")
 }
 
-// Módulo favorites
+// Favorites module
 model Favorite {
   userId    String   @map("user_id")
   user      Profile  @relation(fields: [userId], references: [userId], onDelete: Cascade)

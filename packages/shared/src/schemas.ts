@@ -6,8 +6,8 @@ import {
   PRODUCT_STATUSES,
 } from './constants.js';
 
-// Esquemas de validación. La API los usa para validar lo que entra
-// y la web para validar los formularios antes de enviarlos.
+// Validation schemas. Used by the API to validate incoming payloads
+// and by the web app to validate forms before submission.
 
 const slug = z
   .string()
@@ -18,7 +18,7 @@ const slug = z
 
 const optionalCm = z.number().int().min(1).max(1000).nullable();
 
-// En la URL todo llega como texto: "true"/"1" es verdadero.
+// Query params arrive as strings: "true"/"1" evaluates to true.
 const queryBool = z
   .enum(['true', 'false', '1', '0'])
   .transform((v) => v === 'true' || v === '1')
@@ -27,7 +27,7 @@ const queryBool = z
 const page = z.coerce.number().int().min(1).default(1);
 const pageSize = z.coerce.number().int().min(1).max(60).default(24);
 
-// ---------- Categorías ----------
+// ---------- Categories ----------
 export const categoryInputSchema = z.object({
   name: z.string().trim().min(1, 'Poné un nombre').max(60),
   slug: slug.optional(),
@@ -38,7 +38,7 @@ export type CategoryInput = z.infer<typeof categoryInputSchema>;
 export const categoryUpdateSchema = categoryInputSchema.partial();
 export type CategoryUpdate = z.infer<typeof categoryUpdateSchema>;
 
-// ---------- Productos ----------
+// ---------- Products ----------
 export const productInputSchema = z.object({
   categoryId: z.string().min(1, 'Elegí una categoría'),
   name: z.string().trim().min(1, 'Poné un nombre').max(120),
@@ -90,7 +90,7 @@ export const adminProductQuerySchema = z.object({
 });
 export type AdminProductQuery = z.infer<typeof adminProductQuerySchema>;
 
-// ---------- Subidas ----------
+// ---------- Uploads ----------
 export const uploadRequestSchema = z.object({
   contentType: z.string().min(1).max(100),
   sizeBytes: z.number().int().min(1),
@@ -98,7 +98,7 @@ export const uploadRequestSchema = z.object({
 export type UploadRequest = z.infer<typeof uploadRequestSchema>;
 
 export const modelUploadRequestSchema = uploadRequestSchema.extend({
-  // "model" para el .glb; "image" para las fotos que usa la IA.
+  // "model" for the .glb; "image" for the photos used by AI generation.
   kind: z.enum(['model', 'image']).default('model'),
 });
 export type ModelUploadRequest = z.infer<typeof modelUploadRequestSchema>;
@@ -118,7 +118,7 @@ export const reorderImagesSchema = z.object({
 });
 export type ReorderImages = z.infer<typeof reorderImagesSchema>;
 
-// ---------- Modelos 3D ----------
+// ---------- 3D Models ----------
 export const registerModelSchema = z
   .object({
     source: z.enum(MODEL_SOURCES),
@@ -130,7 +130,7 @@ export const registerModelSchema = z
   });
 export type RegisterModel = z.infer<typeof registerModelSchema>;
 
-// ---------- Galería ----------
+// ---------- Gallery ----------
 export const galleryCreateSchema = z.object({
   key: storageKey,
   productId: z.string().min(1, 'Elegí el mueble'),
@@ -159,7 +159,7 @@ export const galleryModerateSchema = z.object({
 });
 export type GalleryModerate = z.infer<typeof galleryModerateSchema>;
 
-// ---------- Datos del local ----------
+// ---------- Store settings ----------
 const text = (max: number) => z.string().trim().max(max);
 
 export const settingsSchema = z.object({
@@ -197,7 +197,7 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   aboutText: '',
 };
 
-// ---------- Perfil ----------
+// ---------- Profile ----------
 export const profileUpdateSchema = z.object({
   displayName: z
     .string()

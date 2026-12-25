@@ -6,8 +6,8 @@ import { useAuth } from '@/shared/auth/auth-context';
 import { Notice } from '@/shared/ui/ui';
 
 /**
- * Pantalla de ingreso. En producción es un solo botón de Google; en modo
- * desarrollo deja entrar con cualquier email para probar sin Supabase.
+ * Sign-in screen. In production it shows only a Google button; in dev mode
+ * it allows signing in with any email to test without Supabase.
  */
 export function LoginPanel({
   ownerHint = false,

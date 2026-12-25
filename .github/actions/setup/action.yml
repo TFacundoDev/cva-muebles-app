@@ -1,7 +1,7 @@
-name: Preparar el monorepo
-description: Instala Node, pnpm y dependencias, compila @cva/shared y genera el cliente de Prisma.
+name: Setup monorepo
+description: Installs Node, pnpm, and dependencies, builds @cva/shared, and generates the Prisma client.
 
-# Necesita que el job ya haya corrido actions/checkout.
+# Requires actions/checkout to have already run in the calling job.
 runs:
   using: composite
   steps:

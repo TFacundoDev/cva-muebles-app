@@ -68,13 +68,13 @@ export class Models3dRepository {
 }
 
 /**
- * Modelos 3D: recibe el pedido, lo deja en cola y lo procesa en segundo plano.
- * El estado avanza: pendiente -> procesando -> listo (o error).
+ * 3D Models: accepts the request, queues it, and processes it in the background.
+ * Status transitions: pending -> processing -> ready (or error).
  */
 @Injectable()
 export class Models3dService implements OnApplicationBootstrap {
   private readonly logger = new Logger(Models3dService.name);
-  // Cola simple: un modelo por vez, para no quedarse sin memoria en un servidor chico.
+  // Simple FIFO queue: one model at a time to avoid running out of memory on a small server.
   private queue: Promise<void> = Promise.resolve();
 
   constructor(
@@ -87,7 +87,7 @@ export class Models3dService implements OnApplicationBootstrap {
     @Inject(MODEL_SOURCE_ADAPTERS) private readonly sources: ModelSource[],
   ) {}
 
-  /** Si el servidor se reinició con modelos a medio procesar, los retoma. */
+  /** Resumes any models left mid-processing if the server restarted. */
   async onApplicationBootstrap(): Promise<void> {
     for (const row of await this.repository.findUnfinished()) {
       if (row.originalPath || row.sourceImages.length > 0) {
@@ -106,19 +106,19 @@ export class Models3dService implements OnApplicationBootstrap {
     return this.ai.enabled;
   }
 
-  /** URL firmada para subir el archivo del modelo. */
+  /** Signed URL to upload the model file. */
   createModelUpload(user: MeDto, request: UploadRequest): Promise<UploadTicketDto> {
     if (request.sizeBytes > MAX_MODEL_UPLOAD_BYTES) {
       throw new BadRequestException('El archivo pesa demasiado. El máximo es 100 MB');
     }
-    // Los navegadores no siempre reconocen el tipo de un .glb: se guarda como binario genérico.
+    // Browsers do not always recognize the MIME type of a .glb: store as generic binary.
     return this.storage.createUploadUrl(
       `${uploadPrefix(user)}${randomUUID()}.glb`,
       request.contentType || 'application/octet-stream',
     );
   }
 
-  /** Registra de dónde sale el modelo y lanza el procesamiento. Responde enseguida. */
+  /** Records the model source and starts processing. Responds immediately. */
   async start(
     user: MeDto,
     productId: string,
@@ -138,7 +138,7 @@ export class Models3dService implements OnApplicationBootstrap {
         sourceImages.push(await this.media.ingestImage(user, key, `models/${productId}/ia`, 1536));
       }
     } else {
-      // El esquema ya lo exige; esto solo se lo asegura al compilador.
+      // Already enforced by the schema; this only satisfies the compiler.
       if (!input.key) throw new BadRequestException('Falta el archivo del modelo');
       originalPath = input.key;
       assertOwnUpload(user, originalPath);
@@ -147,7 +147,7 @@ export class Models3dService implements OnApplicationBootstrap {
       }
     }
 
-    // Restos de un intento anterior que falló.
+    // Leftovers from a previous failed attempt.
     await this.media.removeFile(previous?.originalPath);
     for (const key of previous?.sourceImages ?? []) await this.media.removeFile(key);
 
@@ -195,8 +195,7 @@ export class Models3dService implements OnApplicationBootstrap {
 
       const glbPath = `models/${productId}/${randomUUID()}.glb`;
       await this.storage.write(glbPath, result.glb, 'model/gltf-binary');
-      // El modelo anterior se reemplaza recién ahora, con el nuevo ya guardado:
-      // la ficha nunca queda sin visor.
+      // Replace the previous model only after the new one is saved so the product page never loses its viewer.
       await this.repository.update(productId, {
         status: 'ready',
         glbPath,
@@ -226,7 +225,7 @@ export class Models3dService implements OnApplicationBootstrap {
     }
   }
 
-  /** Foto de carga previa: la saca el panel desde el visor y la sube acá. */
+  /** Poster image for pre-load display: captured from the viewer in the admin panel and uploaded here. */
   async setPoster(user: MeDto, productId: string, tempKey: string): Promise<ModelAdminDto> {
     const row = await this.repository.findByProduct(productId);
     if (!row?.glbPath) throw new BadRequestException('El producto todavía no tiene un modelo listo');
@@ -248,7 +247,7 @@ export class Models3dService implements OnApplicationBootstrap {
     return dto;
   }
 
-  /** Modelos publicados (con .glb listo) de varios productos. */
+  /** Published models (with ready .glb) for multiple products. */
   async publicByProducts(productIds: string[]): Promise<Map<string, ModelPublicDto>> {
     const result = new Map<string, ModelPublicDto>();
     if (productIds.length === 0) return result;
@@ -273,7 +272,7 @@ export class Models3dService implements OnApplicationBootstrap {
     return this.repository.productIdsWithModel();
   }
 
-  /** Quita el modelo de un producto (o limpia todo antes de borrar el producto). */
+  /** Removes a product's model (or cleans up everything before deleting the product). */
   async removeForProduct(productId: string): Promise<void> {
     const row = await this.repository.findByProduct(productId);
     if (!row) return;

@@ -8,19 +8,19 @@ export interface LocalOptions {
   dir: string;
   publicApiUrl: string;
   signingSecret: string;
-  /** Por defecto, una carpeta hermana de `dir` llamada storage-private. */
+  /** Defaults to a sibling folder of `dir` named storage-private. */
   privateDir?: string;
 }
 
 /**
- * ADAPTADOR: disco local, para desarrollar sin cuenta de R2.
- * Imita las URLs firmadas: la subida va a un endpoint de la propia API
- * (LocalUploadController) que verifica la firma antes de guardar.
+ * ADAPTER: local disk storage for developing without an R2 account.
+ * Mimics signed URLs: uploads go to an API endpoint
+ * (LocalUploadController) that verifies the signature before saving.
  */
 export class LocalStorage implements FileStorage, BackupStorage {
   readonly enabled = true;
   readonly root: string;
-  /** Fuera de `root`, que es lo único que se sirve por HTTP sin firma. */
+  /** Kept outside `root`, which is the only directory served over HTTP without a signature. */
   readonly privateRoot: string;
 
   constructor(private readonly options: LocalOptions) {
@@ -47,7 +47,7 @@ export class LocalStorage implements FileStorage, BackupStorage {
     return this.matches(this.sign(key, contentType, expires), expires, signature);
   }
 
-  // El "read" adelante evita que una firma de subida sirva para leer, y al revés.
+  // The "read" prefix prevents an upload signature from being used to read, and vice versa.
   private signRead(key: string, expires: number): string {
     return createHmac('sha256', this.options.signingSecret).update(`read\n${key}\n${expires}`).digest('hex');
   }

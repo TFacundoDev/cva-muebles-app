@@ -10,18 +10,18 @@ const LABELS: Record<PartClip, { open: string; close: string }> = {
   cajon: { open: 'Abrir cajón', close: 'Cerrar cajón' },
 };
 
-// Más movimiento o más tiempo que esto es un giro, no un toque.
+// More movement or duration than this counts as an orbit drag, not a tap.
 const TAP_DISTANCE = 8;
 const TAP_MS = 500;
 
 /**
- * Puertas y cajón que se abren tocándolos sobre el modelo. Va como hijo de
- * <model-viewer>; si el archivo no trae esos movimientos, no hace nada.
+ * Doors and drawer that open when tapped directly on the model. Placed inside
+ * <model-viewer>; does nothing if the file lacks those animation clips.
  */
 export function ModelParts({ viewer, src }: { viewer: ModelViewerElement | null; src: string }) {
   const [parts, setParts] = useState<ModelPart[]>([]);
   const [open, setOpen] = useState<Partial<Record<PartClip, boolean>>>({});
-  // Los eventos del visor necesitan el estado actual sin volver a suscribirse.
+  // Viewer event listeners need the latest state without resubscribing.
   const openRef = useRef(open);
   const toggleRef = useRef<(clip: PartClip) => void>(() => {});
 
@@ -38,7 +38,7 @@ export function ModelParts({ viewer, src }: { viewer: ModelViewerElement | null;
     });
   };
 
-  // Recién con el modelo cargado se lee el archivo: el navegador ya lo tiene en caché.
+  // Read the file only after the model loads so the browser already has it cached.
   useEffect(() => {
     if (!viewer) return;
     let cancelled = false;
@@ -49,7 +49,7 @@ export function ModelParts({ viewer, src }: { viewer: ModelViewerElement | null;
         const { json, bin } = parseGlb(await response.arrayBuffer());
         if (!cancelled) setParts(readParts(json, bin));
       } catch {
-        // Si no se puede leer, el modelo se sigue viendo como siempre.
+        // If unreadable, the model still renders normally.
       }
     }
     openRef.current = {};
@@ -65,12 +65,12 @@ export function ModelParts({ viewer, src }: { viewer: ModelViewerElement | null;
 
   useEffect(() => {
     if (!viewer || parts.length === 0) return;
-    // model-viewer recentra la cámara al tocar; acá el toque es para abrir.
+    // model-viewer recenters the camera on tap; here tapping opens parts instead.
     viewer.disableTap = true;
 
     let start: { id: number; x: number; y: number; time: number } | null = null;
     const onDown = (event: PointerEvent) => {
-      // Un segundo dedo es zoom, no un toque.
+      // A second finger is pinch-zoom, not a tap.
       start = event.isPrimary
         ? { id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp }
         : null;
@@ -81,7 +81,7 @@ export function ModelParts({ viewer, src }: { viewer: ModelViewerElement | null;
       if (!down || down.id !== event.pointerId || event.button !== 0) return;
       if (Math.hypot(event.clientX - down.x, event.clientY - down.y) > TAP_DISTANCE) return;
       if (event.timeStamp - down.time > TAP_MS) return;
-      // Los botones (los nuestros y el de AR) ya tienen su propio click.
+      // Buttons (ours and the AR button) already handle their own click.
       if (event.composedPath().some((node) => node instanceof Element && node.matches('button, a'))) return;
       const hit = viewer.positionAndNormalFromPoint(event.clientX, event.clientY);
       if (!hit) return;
@@ -91,7 +91,7 @@ export function ModelParts({ viewer, src }: { viewer: ModelViewerElement | null;
     const onCancel = () => {
       start = null;
     };
-    // Terminado el movimiento se frena el mezclador para no redibujar sin necesidad.
+    // Pause the animation mixer once motion finishes to avoid unnecessary redraws.
     const onFinished = () => {
       if (viewer.appendedAnimations.length === 0) viewer.pause();
     };
@@ -117,10 +117,10 @@ export function ModelParts({ viewer, src }: { viewer: ModelViewerElement | null;
         key={part.clip}
         type="button"
         slot={`hotspot-${part.clip}`}
-        // Queda donde estaba la pieza cerrada: el mismo lugar abre y cierra.
+        // Anchored where the closed piece sat: the same spot both opens and closes it.
         data-position={hotspotPosition(part.closed)}
         data-normal="0m 0m 1m"
-        // El texto ya dice qué hace el botón: sumarle aria-pressed lo anunciaría dos veces.
+        // The label already conveys state; adding aria-pressed would announce it twice.
         aria-label={label}
         data-open={isOpen ? 'true' : 'false'}
         onClick={() => toggleRef.current(part.clip)}

@@ -42,7 +42,7 @@ import { GalleryRepository, GalleryService } from './gallery.service.js';
 export class GalleryController {
   constructor(private readonly service: GalleryService) {}
 
-  /** Público: solo fotos aprobadas. */
+  /** Public: approved photos only. */
   @Get()
   @SkipThrottle()
   list(@Query(new ZodPipe(galleryQuerySchema)) query: GalleryQuery): Promise<Paginated<GalleryPostDto>> {
@@ -55,7 +55,7 @@ export class GalleryController {
     return this.service.listMine(user);
   }
 
-  // Las subidas tienen un límite más bajo que el resto de la API.
+  // Uploads have a lower rate limit than the rest of the API.
   @Post('upload-url')
   @UseGuards(AuthGuard)
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
@@ -117,7 +117,7 @@ export class AdminGalleryController {
   }
 }
 
-/** Usuarios del panel (solo lectura por ahora). */
+/** Admin panel users (read-only for now). */
 @Controller('admin/users')
 @UseGuards(AuthGuard, OwnerGuard)
 export class AdminUsersController {

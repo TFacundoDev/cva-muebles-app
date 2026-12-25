@@ -23,7 +23,7 @@ export function AccountView({ whatsappNumber }: { whatsappNumber: string }) {
   const myGallery = useMyGallery();
   const [activeTab, setActiveTab] = useState<AccountTab>('favorites');
 
-  // Tras la baja vamos al inicio: sin esto, quedar deslogueado llevaría a /ingresar.
+  // Redirect to home after account deletion; otherwise signing out would route to /ingresar.
   const leaving = useRef(false);
 
   useEffect(() => {
@@ -40,7 +40,7 @@ export function AccountView({ whatsappNumber }: { whatsappNumber: string }) {
   async function handleDeleteAccount() {
     await deleteAccount(auth.api);
     leaving.current = true;
-    // Si el cierre de sesión falla, los datos ya se borraron igual.
+    // Even if sign-out fails, the account data has already been deleted.
     await auth.signOut().catch(() => undefined);
     router.push('/');
   }

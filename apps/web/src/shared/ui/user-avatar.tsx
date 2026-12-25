@@ -42,7 +42,7 @@ export function UserAvatar({
       className={`inline-flex flex-none items-center justify-center overflow-hidden rounded-full bg-[#f0e3d9] font-serif font-bold text-[#9e4a28] ring-1 ring-black/5 ${SIZE_CLASSES[size]} ${className}`}
     >
       {showImage && trimmedUrl ? (
-        // Sin optimizar: las fotos vienen de dominios que no conocemos de antemano.
+        // Unoptimized: photos may come from external domains not known ahead of time.
         <Image
           src={trimmedUrl}
           alt={name}

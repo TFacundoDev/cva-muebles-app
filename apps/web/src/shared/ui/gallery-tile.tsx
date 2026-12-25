@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { UserAvatar } from '@/shared/ui/user-avatar';
 
 /**
- * Foto de la galería de clientes. Por defecto el nombre va sobre un degradado
- * oscuro en la base; con `below`, el mueble y el autor van debajo.
+ * Customer gallery photo. By default the label sits over a bottom dark gradient;
+ * with `below`, the furniture name and author are rendered underneath.
  */
 export function GalleryTile({ post, label, below = false }: { post: GalleryPostDto; label?: string; below?: boolean }) {
   const caption = label ?? (post.product ? `${post.product.name} · ${post.authorName}` : post.authorName);

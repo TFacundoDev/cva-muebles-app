@@ -1,11 +1,11 @@
 import { readdirSync, readFileSync } from 'node:fs';
 
-// Una tabla sin RLS queda abierta en la Data API pública de Supabase. Prisma no
-// lo activa solo, así que esta prueba avisa cuando una tabla nueva se lo olvida.
+// A table without RLS is exposed on Supabase's public Data API. Prisma does not
+// enable it automatically, so this test catches any new table missing RLS.
 
 const PRISMA_DIR = new URL('../../../prisma/', import.meta.url);
 
-/** Nombre real de la tabla de cada modelo: el de @@map o, si no hay, el del modelo. */
+/** Actual database table name for each model: from @@map, or the model name if omitted. */
 function tablesOf(schema: string): string[] {
   const clean = schema.replace(/\/\/.*$/gm, '');
   return [...clean.matchAll(/^model\s+(\w+)\s*\{([\s\S]*?)^\}/gm)].map(
@@ -13,7 +13,7 @@ function tablesOf(schema: string): string[] {
   );
 }
 
-/** Recorre las migraciones en orden y devuelve las tablas que terminan con RLS activado. */
+/** Replays migrations in order and returns the tables that end up with RLS enabled. */
 function protectedTables(migrations: string[]): Set<string> {
   const result = new Set<string>();
   const table = String.raw`(?:"?public"?\.)?"?(\w+)"?`;
@@ -25,7 +25,7 @@ function protectedTables(migrations: string[]): Set<string> {
   for (const sql of migrations) {
     for (const [, altered, action, dropped] of withoutComments(sql).matchAll(statement)) {
       if (action?.toUpperCase() === 'ENABLE') result.add(altered);
-      else result.delete(altered ?? dropped); // si se borra y se vuelve a crear, nace sin RLS
+      else result.delete(altered ?? dropped); // if dropped and recreated, it starts without RLS
     }
   }
   return result;
@@ -43,7 +43,7 @@ const migrations = readdirSync(new URL('migrations/', PRISMA_DIR), { withFileTyp
 describe('RLS en las migraciones', () => {
   it('todas las tablas del schema tienen RLS activado', () => {
     const tables = tablesOf(schema);
-    // Si esto falla, cambió el formato del schema y la prueba dejó de leer los modelos.
+    // If this fails, the schema format changed and the test stopped parsing models.
     expect(tables).toHaveLength(schema.match(/^model\s/gm)?.length ?? 0);
     expect(tables).toContain('models_3d');
 

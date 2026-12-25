@@ -8,7 +8,7 @@ import {
 } from '@cva/shared';
 import { read, readExisting, toQuery } from '@/shared/api/server-client';
 
-// Si la API está caída y no hay nada guardado, todas estas lecturas lanzan el error.
+// If the API is down and there is no cached copy, all these reads throw the error.
 
 export function getCategories(): Promise<CategoryDto[]> {
   return readExisting('/categories', [CACHE_TAGS.categories]);
@@ -32,7 +32,7 @@ export function getFacets(): Promise<ProductFacetsDto> {
   return readExisting('/products/facets', [CACHE_TAGS.products]);
 }
 
-/** Devuelve null si el mueble no existe. */
+/** Returns null if the product does not exist. */
 export function getProduct(slug: string): Promise<ProductDetailDto | null> {
   return read(`/products/${encodeURIComponent(slug)}`, [CACHE_TAGS.products]);
 }

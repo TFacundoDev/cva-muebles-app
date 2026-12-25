@@ -30,7 +30,7 @@ export class StoreRepository {
   }
 }
 
-/** Datos del local: nombre, dirección, horarios, mapa y WhatsApp. */
+/** Store details: name, address, opening hours, map, and WhatsApp. */
 @Injectable()
 export class StoreService {
   constructor(

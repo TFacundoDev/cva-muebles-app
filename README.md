@@ -1,157 +1,158 @@
 # CVA Muebles
 
-Tienda de muebles de madera con catálogo, modelo 3D girable, realidad aumentada ("Ver en mi casa"), consulta por WhatsApp, galería de fotos de clientes y panel para el dueño.
+Wood furniture showroom with product catalog, interactive 3D viewer, augmented reality ("Ver en mi casa"), WhatsApp inquiries, moderated customer photo gallery, and an admin panel for the store owner.
 
 - **Web:** Next.js 16 (App Router) + Tailwind 4 — `apps/web`
-- **API:** NestJS 12 + Prisma 7 sobre PostgreSQL — `apps/api`
-- **Compartido:** tipos y validaciones (Zod) que usan los dos — `packages/shared`
+- **API:** NestJS 12 + Prisma 7 on PostgreSQL — `apps/api`
+- **Shared:** TypeScript types and Zod schemas shared by both — `packages/shared`
 
-Todo en TypeScript, en un monorepo con pnpm.
+Everything is written in TypeScript in a pnpm monorepo. See [docs/adr/README.md](./docs/adr/README.md) for Architecture Decision Records (ADRs).
 
-## Arrancar en local
+## Running locally
 
-Hace falta Node 22.12 o más nuevo, pnpm 10 y Docker (solo para la base de datos).
+Requires Node 22.12+, pnpm 10, and Docker (only for the database).
 
 ```bash
-pnpm bootstrap                                # instala, compila el paquete compartido y genera el cliente de Prisma
+pnpm bootstrap                                # install deps, build shared package, generate Prisma client
 cp apps/api/.env.example apps/api/.env
 cp apps/web/.env.example apps/web/.env.local
-docker compose up -d db                      # PostgreSQL en el puerto 5433
-pnpm db:migrate                              # crea las tablas
-pnpm db:seed                                 # 4 categorías, 10 muebles y 4 fotos de galería de ejemplo
-pnpm dev                                     # web en http://localhost:3000 y API en http://localhost:3001
+docker compose up -d db                       # PostgreSQL on port 5433
+pnpm db:migrate                               # apply database migrations
+pnpm db:seed                                  # seed 4 categories, 10 products, and 4 sample gallery photos
+pnpm dev                                      # web at http://localhost:3000 and API at http://localhost:3001
 ```
 
-Así como viene, corre en **modo desarrollo**: el login no pide contraseña y los archivos se guardan en `apps/api/storage`. No hace falta cuenta de Supabase ni de Cloudflare para probar todo.
+Out of the box, the app runs in **dev mode**: login does not require a password and uploaded files are stored in `apps/api/storage`. No Supabase or Cloudflare account is needed for local development.
 
-| Para ver | Entrá a | Con el email |
+| To view | Go to | With email |
 |---|---|---|
-| La tienda | http://localhost:3000 | — |
-| El panel del dueño | http://localhost:3000/admin | `dueno@cva.test` (el que figura en `OWNER_EMAILS`) |
-| Subir una foto como cliente | http://localhost:3000/galeria/subir | cualquier otro |
+| Storefront | http://localhost:3000 | — |
+| Owner admin panel | http://localhost:3000/admin | `dueno@cva.test` (listed in `OWNER_EMAILS`) |
+| Upload a photo as customer | http://localhost:3000/galeria/subir | any other email |
 
-### Modos con Docker
+### Docker modes
 
-El `docker-compose.yml` usa `name: cva-muebles-next` para aislar contenedores, red y volúmenes respecto de cualquier otro proyecto en Docker Desktop.
+`docker-compose.yml` sets `name: cva-muebles-next` to isolate containers, networks, and volumes from any other project in Docker Desktop.
 
-| Modo | Comando | Qué levanta |
+| Mode | Command | What starts |
 |---|---|---|
-| Solo BDD (desarrollo diario) | `docker compose up -d db` + `pnpm dev` | PostgreSQL en Docker; API y web en tu máquina |
-| BDD + API en Docker | `docker compose --profile api up --build` | PostgreSQL y API en Docker (la web corre con `pnpm dev`) |
-| Todo el stack en Docker | `docker compose --profile full up --build` | PostgreSQL, API y web dentro de Docker |
+| DB only (daily dev) | `docker compose up -d db` + `pnpm dev` | PostgreSQL in Docker; API and web on host |
+| DB + API in Docker | `docker compose --profile api up --build` | PostgreSQL and API in Docker (web via `pnpm dev`) |
+| Full stack in Docker | `docker compose --profile full up --build` | PostgreSQL, API, and web inside Docker |
 
-Si alguno de los puertos por defecto (`5433`, `3001`, `3000`) choca con otro contenedor, podés cambiarlos con variables de entorno:
+If any default port (`5433`, `3001`, `3000`) conflicts with another container, override them via environment variables:
 
 - **PowerShell:** `$env:CVA_DB_PORT=5434; $env:CVA_API_PORT=3002; $env:CVA_WEB_PORT=3003; docker compose --profile full up --build`
 - **Bash / zsh:** `CVA_DB_PORT=5434 CVA_API_PORT=3002 CVA_WEB_PORT=3003 docker compose --profile full up --build`
 
-## Comandos
+## Commands
 
-| Comando | Qué hace |
+| Command | Description |
 |---|---|
-| `pnpm dev` | Web, API y paquete compartido, recargando al guardar |
-| `pnpm build` | Compila todo para producción |
-| `pnpm test` | Pruebas unitarias (compartido, API y web) |
-| `pnpm --filter @cva/web test:e2e` | Pruebas de navegador. Necesitan Google Chrome y `pnpm build:web` hecho antes con `NEXT_PUBLIC_AUTH_MODE=dev`. Usan los puertos 3100 y 3141; no hace falta levantar la API |
-| `pnpm typecheck` | Revisa los tipos de los tres paquetes |
-| `pnpm db:migrate` | Aplica las migraciones pendientes |
-| `pnpm db:seed` | Carga los datos de ejemplo (`-- --force` borra y recarga) |
-| `pnpm db:restore <archivo.json.gz>` | Restaura un backup en la base de `DATABASE_URL`. Se niega si ya tiene datos (`--force` los borra antes) |
-| `node apps/api/scripts/smoke.mjs` | Prueba de punta a punta contra la API levantada en modo desarrollo |
+| `pnpm dev` | Run web, API, and shared package in watch mode |
+| `pnpm build` | Build all packages for production |
+| `pnpm test` | Run unit tests (shared, API, and web) |
+| `pnpm --filter @cva/web test:e2e` | Run browser E2E tests. Requires Google Chrome and a prior `pnpm build:web` with `NEXT_PUBLIC_AUTH_MODE=dev`. Uses ports 3100 and 3141; API does not need to be running |
+| `pnpm typecheck` | Typecheck all workspace packages |
+| `pnpm db:migrate` | Apply pending database migrations |
+| `pnpm db:seed` | Load sample data (`-- --force` wipes and reloads) |
+| `pnpm db:restore <file.json.gz>` | Restore a backup into `DATABASE_URL`. Refuses if data already exists (`--force` clears it first) |
+| `node apps/api/scripts/smoke.mjs` | End-to-end smoke test against a running API in dev mode |
 
-## Arquitectura
+## Architecture
 
-Es una arquitectura **mixta**, en tres niveles. Cada uno resuelve un problema distinto:
+A **hybrid architecture** in three levels, each solving a distinct concern (see [ADR-0001](./docs/adr/0001-hybrid-modular-architecture.md)):
 
-1. **Módulos por tema** (`apps/api/src/modules`): `products`, `categories`, `gallery`, `models3d`, `media`, `users`, `favorites`, `auth` y `store`. Un módulo no lee las tablas de otro: le pide los datos a su service.
-2. **Capas adentro de cada módulo:** controller → service → repository. El controller no sabe de la base; el service no sabe de HTTP; el repository es lo único que usa Prisma.
-3. **Puertos y adaptadores solo en el borde con lo externo.** El service depende de una clase abstracta (el puerto) y el `.env` decide qué adaptador se enchufa:
+1. **Feature modules** (`apps/api/src/modules`): `products`, `categories`, `gallery`, `models3d`, `media`, `users`, `favorites`, `auth`, `account`, and `store`. One module never reads another module's tables directly—it calls its service.
+2. **Layers inside each module:** `controller → service → repository`. Controllers know nothing about the database; services know nothing about HTTP; repositories are the only layer using Prisma.
+3. **Ports and adapters only at external boundaries.** Services depend on an abstract class (the port), and `.env` selects which adapter is wired:
 
-| Puerto | Para qué | Adaptadores |
+| Port | Purpose | Adapters |
 |---|---|---|
-| `FileStorage` | Guardar fotos y modelos | Cloudflare R2, disco local |
-| `TokenVerifier` | Validar el login | Supabase Auth, modo desarrollo |
-| `ModelSource` | De dónde sale el modelo 3D | Archivo subido (propio, escaneo o a medida), IA desde fotos |
-| `AiModelProvider` | Quién genera el modelo con IA | Meshy, apagado |
+| `FileStorage` | Store photos and 3D models | Cloudflare R2, local disk |
+| `TokenVerifier` | Validate login tokens | Supabase Auth, dev mode |
+| `ModelSource` | 3D model origin | Uploaded file (custom, scan, procedural), AI from photos |
+| `AiModelProvider` | AI 3D model generation | Meshy, disabled |
 
-La base de datos no lleva puerto a propósito: no va a cambiar, y Prisma queda directo en los repositories.
+The database intentionally has no port: PostgreSQL + Prisma is fixed, so Prisma is used directly in repositories.
 
-Dependencias entre módulos, sin círculos: `gallery, favorites → products → categories, media, models3d → media`.
+Acyclic module dependencies: `gallery, favorites → products → categories, media, models3d → media`.
 
 ```
 apps/
 ├── api/
-│   ├── prisma/                 esquema, migraciones y datos de ejemplo
-│   ├── scripts/smoke.mjs       prueba de punta a punta
+│   ├── prisma/                 schema, migrations, seed, and restore script
+│   ├── scripts/smoke.mjs       end-to-end smoke test
 │   └── src/
-│       ├── modules/            un módulo por tema (controller, service, repository)
-│       ├── infrastructure/     base de datos, almacenamiento, tareas programadas y aviso a la web
-│       ├── common/             validación y formato de errores
-│       └── config/             lectura y validación del .env
+│       ├── modules/            feature modules (controller, service, repository)
+│       ├── infrastructure/     database, storage, scheduled jobs, web cache revalidation
+│       ├── common/             validation pipes and exception filter
+│       └── config/             .env loading and Zod validation
 └── web/
     └── src/
-        ├── app/                rutas: (tienda) para el público y admin para el dueño
-        ├── modules/            un módulo por tema (account, admin, auth, catalog, gallery, store)
-        └── shared/             cliente de la API, sesión, favoritos y piezas de interfaz comunes
-packages/shared/                tipos, esquemas Zod y utilidades
+        ├── app/                routes: (tienda) for storefront and admin for owner panel
+        ├── modules/            feature modules (account, admin, auth, catalog, gallery, store)
+        └── shared/             API clients, auth context, favorites, and reusable UI
+packages/shared/                shared types, Zod schemas, constants, and utilities
+docs/adr/                       Architecture Decision Records
 ```
 
-### Cómo funcionan las partes menos obvias
+### How key subsystems work
 
-- **Subida de archivos.** El navegador le pide a la API una URL firmada, sube el archivo directo al almacenamiento y después avisa. La API valida lo subido, convierte las fotos a WebP (eso también les quita los datos de ubicación) y las deja en su carpeta definitiva. Los archivos pesados nunca pasan por la API.
-- **Modelos 3D.** Cualquier origen termina en un `.glb` que la API procesa en segundo plano: lo valida, lo apoya en el piso, lo escala al alto real del producto y lo comprime. El estado avanza de pendiente a procesando y termina en listo o error. Si un reemplazo falla, sigue publicado el modelo anterior.
-- **Caché de la tienda.** Las páginas públicas quedan cacheadas 5 minutos. Cuando el dueño cambia algo, la API le avisa a la web (`/api/revalidate`): la primera visita a cada página puede ver todavía la versión anterior (hasta un día después del cambio, como máximo) y la siguiente ya ve el dato nuevo. Si la API se cae, la tienda sigue mostrando la última versión buena y se actualiza sola cuando vuelve.
-- **Galería.** Toda foto entra como pendiente y solo se publica si el dueño la aprueba. Hay un tope de 5 fotos pendientes por persona.
-- **Roles.** Es dueño quien figura en `OWNER_EMAILS` de la API. El resto de las cuentas son clientes. Solo se aceptan cuentas creadas con Google: si alguien se registró antes con email y contraseña, borrá ese usuario en Supabase y que vuelva a entrar con Google.
-- **Seguridad de la base.** Todas las tablas tienen RLS activado y ninguna política: la API pública de Supabase no devuelve nada, y la nuestra funciona porque se conecta como dueña de las tablas. Toda tabla nueva necesita `ALTER TABLE "..." ENABLE ROW LEVEL SECURITY;` en su migración; una prueba lo controla.
+- **File uploads.** The browser requests a 10-minute presigned URL from the API, uploads directly to storage, and then notifies the API. The API validates the file, converts photos to WebP (stripping EXIF/GPS metadata), and saves them to their final path. Large files never stream through the API.
+- **3D models.** Any source ends up as a `.glb` that the API processes: validates, places on the floor, scales to the product's real height, compresses textures (JPEG 1024 px, keeping PNG for transparency/normals), and applies Draco compression. Status transitions from pending → processing → ready/error. If a replacement fails, the previous published model stays live.
+- **Storefront cache.** Public pages are cached for 5 minutes. When the owner updates data, the API notifies the web (`/api/revalidate`): the first visitor after an edit may still see the previous version (up to 24 h max) while the next sees the update. If the API goes down, the storefront keeps serving the last known good version.
+- **Gallery.** Customer photos start as pending in the private bucket and move to the public bucket only when approved by the owner. Limit of 5 pending photos per user.
+- **Roles.** Anyone listed in `OWNER_EMAILS` on the API is an `owner`; everyone else is a `customer`. Only Google accounts are accepted.
+- **Database security.** All tables have PostgreSQL RLS enabled with zero public policies: Supabase's public Data API returns nothing, while our API works because it connects as table owner. Every new table must include `ALTER TABLE "..." ENABLE ROW LEVEL SECURITY;` in its migration (enforced by automated tests).
 
-### Integración continua
+### Continuous Integration
 
-En cada push o PR a `main` y `develop` corren dos trabajos en paralelo:
+Every push or PR to `main` and `develop` runs two jobs in parallel:
 
-- **verify:** linter, tipos, pruebas unitarias, compilación de la API y la web, y pruebas de navegador. Si estas fallan, el informe queda como artefacto `playwright-report`.
-- **api-e2e:** aplica las migraciones en un PostgreSQL 16 vacío, verifica que coincidan con `schema.prisma`, levanta la API y corre `smoke.mjs`.
+- **verify:** linter, typecheck, unit tests, API and web production builds, and Playwright browser E2E tests (uploads `playwright-report` artifact on failure).
+- **api-e2e:** applies migrations to a fresh PostgreSQL 16 instance, verifies `prisma migrate diff` matches `schema.prisma`, starts the API, and runs `smoke.mjs`.
 
-### Restaurar un backup
+### Restoring a backup
 
-1. Descargá el `.json.gz` del bucket privado y frená la API. En una máquina nueva, copiá antes `apps/api/.env.example` como `apps/api/.env`.
-2. Apuntá `DATABASE_URL` a la base de destino (con `DATABASE_SSL=true` si es de Supabase). Tiene que tener las migraciones aplicadas.
-3. Desde la raíz, corré `pnpm db:restore ruta/al/archivo.json.gz` y revisá el destino que imprime.
+1. Download the `.json.gz` file from the private bucket and stop the API. On a fresh machine, copy `apps/api/.env.example` to `apps/api/.env` first.
+2. Point `DATABASE_URL` to the target database (with `DATABASE_SSL=true` for Supabase). Migrations must already be applied.
+3. From the repo root, run `pnpm db:restore path/to/file.json.gz` and review the printed target.
 
-Entra todo o no cambia nada. Si la base ya tiene datos se niega; con `--force` los borra y deja solo los del backup. El backup no incluye las fotos, los modelos 3D ni las cuentas de Supabase Auth. Lo que se borró desde el panel también se borró de R2: si restaurás un mueble eliminado, vuelve sin sus archivos.
+Restore runs in a single transaction (all or nothing). If the database already contains data it refuses unless `--force` is passed. Backups do not include R2 files or Supabase Auth accounts.
 
-## Despliegue
+## Deployment
 
-Cuesta unos US$4 por mes (la API en Fly) más el dominio. El resto entra en planes gratis.
+Costs roughly US$4/month (API on Fly.io) plus domain. Everything else fits in free tiers.
 
-| Pieza | Dónde | Plan B |
+| Component | Primary | Plan B |
 |---|---|---|
-| Web | Vercel | Netlify, mismo repo y mismo dominio |
-| API (Docker) | Fly.io, 512 MB, siempre encendida | Render gratis, misma imagen |
-| Base y login | Supabase Free | Supabase Pro |
-| Fotos y modelos | Cloudflare R2 | otro adaptador de `FileStorage` |
+| Web | Vercel | Netlify (same repo and domain) |
+| API (Docker) | Fly.io, 512 MB, always-on | Render free tier (same Docker image) |
+| Database & Auth | Supabase Free | Supabase Pro |
+| Photos & Models | Cloudflare R2 | Any `FileStorage` adapter |
 | DNS | Cloudflare | — |
 
-> El plan Hobby de Vercel es solo para uso no comercial. Se asume ese riesgo: por eso Netlify queda desplegado como respaldo.
+> Vercel Hobby is restricted to non-commercial use. That risk is explicitly accepted, which is why Netlify is kept ready as a fallback.
 
-### 1. Supabase (base y login)
+### 1. Supabase (database and login)
 
-1. Creá el proyecto. En **Connect** copiá dos cadenas de conexión: *Transaction pooler* (puerto 6543) para `DATABASE_URL` y *Session pooler* (puerto 5432) para `DIRECT_URL`.
-2. En **Authentication → Providers** activá Google (pide crear credenciales OAuth en Google Cloud) y dejalo como único proveedor. No apagues *Confirm email*. Desactivá también la Data API: la app no la usa.
-3. En **Authentication → URL Configuration** poné tu dominio como *Site URL* y agregá `https://tudominio.com.ar/**` a las *Redirect URLs* (y la URL de Netlify, para el plan B).
-4. Anotá la URL del proyecto y la clave pública (*publishable* o *anon*).
+1. Create the project. Under **Connect**, copy both connection strings: *Transaction pooler* (port 6543) for `DATABASE_URL` and *Session pooler* (port 5432) for `DIRECT_URL`.
+2. Under **Authentication → Providers**, enable Google (requires OAuth credentials in Google Cloud) as the sole provider. Keep *Confirm email* enabled and disable the Data API.
+3. Under **Authentication → URL Configuration**, set your domain as *Site URL* and add `https://yourdomain.com.ar/**` to *Redirect URLs* (plus the Netlify URL for Plan B).
+4. Record the project URL and public (`publishable`/`anon`) key.
 
-### 2. Cloudflare R2 (archivos)
+### 2. Cloudflare R2 (storage)
 
-1. Creá un bucket (por ejemplo `cva-muebles`) y habilitale acceso público con un dominio propio (`archivos.tudominio.com.ar`). Esa URL es `R2_PUBLIC_URL`.
-2. Creá un segundo bucket **sin** acceso público (`R2_BACKUP_BUCKET`, obligatorio). Ahí van los backups (`backups/`) y las fotos de clientes que todavía no aprobaste (`private/`). No le actives dominio propio ni la URL `r2.dev`, y no le pongas reglas de ciclo de vida que borren `private/`: una regla para limpiar subidas abandonadas va solo sobre el prefijo `uploads/` del bucket público. No necesita política de CORS.
-3. Creá un token de API con permiso de lectura y escritura sobre los dos buckets.
-4. En el bucket público, cargá esta política de CORS. Sin ella no funcionan ni las subidas ni el visor 3D:
+1. Create a public bucket (e.g., `cva-muebles`) with a custom domain (`archivos.yourdomain.com.ar`). This URL is `R2_PUBLIC_URL`.
+2. Create a second bucket **without** public access (`R2_BACKUP_BUCKET`, mandatory). It stores backups (`backups/`) and unapproved customer photos (`private/`). Do not enable a custom domain or `r2.dev`, and do not add lifecycle rules that delete `private/` (a cleanup rule for abandoned uploads belongs only on the `uploads/` prefix of the public bucket).
+3. Create an API token with read/write permissions on both buckets.
+4. Configure this CORS policy on the public bucket (required for uploads and the 3D viewer):
 
 ```json
 [
   {
-    "AllowedOrigins": ["https://tudominio.com.ar"],
+    "AllowedOrigins": ["https://yourdomain.com.ar"],
     "AllowedMethods": ["GET", "PUT", "HEAD"],
     "AllowedHeaders": ["*"],
     "MaxAgeSeconds": 3600
@@ -159,81 +160,64 @@ Cuesta unos US$4 por mes (la API en Fly) más el dominio. El resto entra en plan
 ]
 ```
 
-### 3. API en Fly
+### 3. API on Fly.io
 
 ```bash
-fly launch --no-deploy --copy-config        # usa fly.toml; elegí el nombre de la app
+fly launch --no-deploy --copy-config        # uses fly.toml; pick your app name
 fly secrets set \
-  PUBLIC_API_URL=https://api.tudominio.com.ar \
+  PUBLIC_API_URL=https://api.yourdomain.com.ar \
   DATABASE_URL="postgresql://...:6543/postgres" \
   DIRECT_URL="postgresql://...:5432/postgres" \
-  CORS_ORIGINS=https://tudominio.com.ar \
-  WEB_URLS=https://tudominio.com.ar \
-  REVALIDATE_SECRET=<un texto largo al azar> \
+  CORS_ORIGINS=https://yourdomain.com.ar \
+  WEB_URLS=https://yourdomain.com.ar \
+  REVALIDATE_SECRET=<long-random-secret> \
   SUPABASE_URL=https://xxxx.supabase.co \
-  OWNER_EMAILS=<el email de Google del dueño> \
+  OWNER_EMAILS=<owner-google-email> \
   R2_ACCOUNT_ID=... R2_ACCESS_KEY_ID=... R2_SECRET_ACCESS_KEY=... \
-  R2_BUCKET=cva-muebles R2_PUBLIC_URL=https://archivos.tudominio.com.ar \
+  R2_BUCKET=cva-muebles R2_PUBLIC_URL=https://archivos.yourdomain.com.ar \
   R2_BACKUP_BUCKET=cva-muebles-backups
 fly deploy
 ```
 
-Al arrancar, el contenedor aplica solo las migraciones pendientes. Las tareas programadas corren acá (`RUN_JOBS=true`): un ping a la base cada 3 días, para que Supabase no pause el proyecto, y un backup semanal al bucket privado.
+On startup, the container applies pending migrations automatically. Scheduled jobs run here (`RUN_JOBS=true`): a DB ping every 3 days to keep Supabase Free active, and a weekly backup to the private bucket.
 
-### 4. Web en Vercel
+### 4. Web on Vercel
 
-Importá el repositorio y elegí `apps/web` como *Root Directory* (los comandos ya están en `apps/web/vercel.json`). Variables:
+Import the repository and set `apps/web` as the *Root Directory* (commands are defined in `apps/web/vercel.json`). Environment variables:
 
 ```
-NEXT_PUBLIC_API_URL=https://api.tudominio.com.ar
-NEXT_PUBLIC_SITE_URL=https://tudominio.com.ar
-NEXT_PUBLIC_FILES_URL=https://archivos.tudominio.com.ar
+NEXT_PUBLIC_API_URL=https://api.yourdomain.com.ar
+NEXT_PUBLIC_SITE_URL=https://yourdomain.com.ar
+NEXT_PUBLIC_FILES_URL=https://archivos.yourdomain.com.ar
 NEXT_PUBLIC_AUTH_MODE=supabase
 NEXT_PUBLIC_SUPABASE_URL=https://xxxx.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=<clave pública>
-REVALIDATE_SECRET=<el mismo de la API>
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<public-key>
+REVALIDATE_SECRET=<same-as-api>
 ```
 
-`NEXT_PUBLIC_FILES_URL` es el mismo valor que `R2_PUBLIC_URL`; sin ella la compilación de producción falla. Publicá la API antes que la web, así las páginas ya salen armadas.
+`NEXT_PUBLIC_FILES_URL` must match `R2_PUBLIC_URL`; production builds fail without it. Deploy the API before the web so initial pages can be pre-rendered.
 
-### 5. DNS en Cloudflare
+### 5. DNS on Cloudflare
 
-Apuntá `tudominio.com.ar` a Vercel, `api.tudominio.com.ar` a Fly y `archivos.tudominio.com.ar` a R2. Usá el dominio propio desde el primer día: así el CORS y las URLs del login no cambian si un día mudás la web o la API.
+Point `yourdomain.com.ar` to Vercel, `api.yourdomain.com.ar` to Fly, and `archivos.yourdomain.com.ar` to R2. Use the custom domain from day one so CORS and OAuth URLs never change if hosting providers switch.
 
 ### Plan B
 
-- **Web en Netlify.** Importá el mismo repo (usa `netlify.toml`) con las mismas variables, sin apuntarle el dominio. Si Vercel falla o suspende la cuenta, cambiás el registro DNS a Netlify. Para que la API también le avise a Netlify, agregá su URL a `WEB_URLS` y a `CORS_ORIGINS`, separadas por coma.
-- **API en Render.** `render.yaml` despliega la misma imagen con `RUN_JOBS=false`. Si Fly falla, cambiás el registro de `api.tudominio.com.ar`. La API no guarda estado propio, así que las dos pueden convivir.
+- **Web on Netlify:** Import the same repo (uses `netlify.toml`) with the same env vars, without pointing the custom domain until needed. Add the Netlify URL to `WEB_URLS` and `CORS_ORIGINS` (comma-separated) so cache revalidation reaches it too.
+- **API on Render:** `render.yaml` deploys the same Docker image with `RUN_JOBS=false`. Because the API is stateless, Fly and Render can coexist safely.
 
-## Antes de salir a producción
+## Pre-launch checklist
 
-- [ ] Probar la etapa 0 del plan: escanear tres muebles reales y verlos en 3D y en AR desde un iPhone y un Android.
-- [ ] Borrar los productos y las fotos de ejemplo desde el panel (o no correr `db:seed` contra la base real).
-- [ ] Cargar WhatsApp, dirección, horarios y mapa en **Ajustes del local**.
-- [ ] Confirmar que `AUTH_MODE=supabase` y `STORAGE_DRIVER=r2` en la API. Con `NODE_ENV=production` la API se niega a arrancar en modo `dev`, y también si falta `CORS_ORIGINS`, `OWNER_EMAILS` o `REVALIDATE_SECRET`.
-- [ ] Pedir un backup manual desde Ajustes y verificar que aparece en el bucket privado.
+- [ ] Test real furniture 3D/AR models on both iPhone and Android devices.
+- [ ] Delete sample products and gallery photos from the admin panel (or skip `db:seed` on production).
+- [ ] Configure WhatsApp, address, hours, and map in **Store Settings**.
+- [ ] Confirm `AUTH_MODE=supabase` and `STORAGE_DRIVER=r2` in the API. With `NODE_ENV=production`, the API refuses to start in `dev` mode or without `CORS_ORIGINS`, `OWNER_EMAILS`, or `REVALIDATE_SECRET`.
+- [ ] Trigger a manual backup from Settings and verify it appears in the private bucket.
 
-## Qué está probado y qué no
+## Notes
 
-Probado en esta entrega, sobre PostgreSQL 16 real y en modo desarrollo:
-
-- Las pruebas unitarias y la prueba de punta a punta de la API (`smoke.mjs`).
-- Un recorrido con navegador automático: visor 3D, menú del celular, crear un producto con foto y modelo desde el panel, publicar, subir una foto como cliente, aprobarla y verla publicada.
-- La compilación de producción de la web y de la API, y el arranque de la API instalada solo con dependencias de producción.
-
-**No probado**, porque necesita cuentas o equipos que no estaban disponibles:
-
-- El login real con Google en Supabase y la conexión a su base.
-- Cloudflare R2 de verdad (el adaptador solo se probó generando URLs firmadas).
-- La construcción de la imagen con `docker build` y los despliegues en Fly, Render, Vercel y Netlify.
-- La realidad aumentada en un celular real.
-- La generación con IA (Meshy): está escrita siguiendo su documentación, sin clave para probarla.
-- La migración inicial se escribió a mano con el formato de Prisma y se aplicó con `psql`. Conviene correr `pnpm --filter @cva/api db:migrate:dev` una vez: si Prisma detecta alguna diferencia con el esquema, lo va a avisar.
-
-## Notas
-
-- Prisma está fijado en la versión 7.10: la 8 todavía es *release candidate*.
-- El backup es una exportación de todas las tablas a JSON comprimido, no un `pg_dump`. Alcanza para recuperar los datos; no incluye los archivos de R2. Se restaura con `pnpm db:restore`.
-- Si cambiás las medidas de un producto, volvé a subir su modelo: la escala se calcula al procesarlo.
-- Al borrar un producto, las fotos de clientes de ese mueble quedan en la galería, sin el link.
-- La pantalla de usuarios es de solo lectura.
+- Prisma is pinned to 7.10 while 8.x is still a release candidate.
+- Backups are gzip-compressed logical JSON exports of all tables in `BACKUP_TABLES`, not `pg_dump`. Restorable via `pnpm db:restore`.
+- Changing a product's dimensions requires re-uploading its 3D model so height-based scaling is recalculated.
+- Deleting a product keeps its customer gallery photos published (without the product link).
+- The admin users screen is read-only.

@@ -14,7 +14,7 @@ export interface ConfirmDialogProps {
   onCancel: () => void;
 }
 
-/** Diálogo modal accesible para confirmar acciones sensibles o destructivas. */
+/** Accessible modal dialog for confirming sensitive or destructive actions. */
 export function ConfirmDialog({
   open,
   title,

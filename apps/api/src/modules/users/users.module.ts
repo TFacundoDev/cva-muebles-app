@@ -4,9 +4,9 @@ import { UsersController } from './users.controller.js';
 import { UsersRepository } from './users.repository.js';
 import { UsersService } from './users.service.js';
 
-// La pantalla de usuarios del panel vive en el módulo gallery (AdminUsersController),
-// porque muestra cuántas fotos subió cada persona.
-// Global: los guards de login lo necesitan desde cualquier módulo.
+// The admin users screen lives in the gallery module (AdminUsersController),
+// because it displays how many photos each person uploaded.
+// Global: auth guards need it from any module.
 @Global()
 @Module({
   imports: [MediaModule],

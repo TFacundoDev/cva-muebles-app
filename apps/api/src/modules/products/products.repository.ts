@@ -5,7 +5,7 @@ import { PrismaService } from '../../infrastructure/database/prisma.service.js';
 export type ProductWhere = Prisma.ProductWhereInput;
 export type ProductData = Omit<Prisma.ProductUncheckedCreateInput, 'id' | 'createdAt' | 'updatedAt'>;
 
-/** Lo único que habla con la tabla products. */
+/** The only class that talks to the products table. */
 @Injectable()
 export class ProductsRepository {
   constructor(private readonly prisma: PrismaService) {}

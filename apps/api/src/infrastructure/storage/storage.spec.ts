@@ -45,7 +45,7 @@ describe('LocalStorage: archivos privados', () => {
     expect(await storage.stat('gallery/a.webp')).toEqual({ size: 4 });
   });
 
-  // La baja de cuenta y la moderación borran sin preguntar si existe.
+  // Account deletion and moderation delete files without checking whether they exist.
   it('borrar una clave que no está no falla, ni pública ni privada', async () => {
     await expect(storage.remove('gallery/nada.webp')).resolves.toBeUndefined();
     await expect(storage.remove('private/gallery/nada.webp')).resolves.toBeUndefined();

@@ -30,7 +30,7 @@ const STATUS_BADGES: Record<string, { label: string; className: string }> = {
   },
 };
 
-/** Formulario para que un cliente suba la foto de su mueble a la galería. */
+/** Form for a customer to upload a photo of their furniture to the gallery. */
 export function UploadPhotoForm() {
   const {
     status,

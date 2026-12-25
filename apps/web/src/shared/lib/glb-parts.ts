@@ -1,6 +1,6 @@
-// Lee el .glb en el navegador para saber qué partes se mueven (puertas, cajón) y
-// dónde están. Las cajas salen en coordenadas de la escena del glb, que son las
-// mismas que devuelve positionAndNormalFromPoint() de model-viewer.
+// Parses the .glb in the browser to find which parts move (doors, drawer) and
+// where they are. Bounding boxes are output in glb scene coordinates, matching
+// model-viewer's positionAndNormalFromPoint().
 
 export const PART_CLIPS = ['puertas', 'cajon'] as const;
 export type PartClip = (typeof PART_CLIPS)[number];
@@ -12,9 +12,9 @@ export interface Box {
 }
 export interface ModelPart {
   clip: PartClip;
-  /** Segundos que dura el movimiento. */
+  /** Motion duration in seconds. */
   duration: number;
-  /** Una caja por hoja o cajón: unirlas taparía lo que hay en el medio. */
+  /** One box per door leaf or drawer: merging them would occlude the space in between. */
   closed: Box[];
   open: Box[];
 }
@@ -53,7 +53,7 @@ export interface GltfJson {
 }
 
 type Pose = Map<number, Partial<Record<Path, number[]>>>;
-type Matrix = number[]; // 4x4 por columnas, como en glTF.
+type Matrix = number[]; // Column-major 4x4, as in glTF.
 
 const GLB_MAGIC = 0x46546c67;
 const CHUNK_JSON = 0x4e4f534a;
@@ -87,7 +87,7 @@ function normalize(accessor: GltfAccessor, value: number): number {
   return accessor.normalized ? Math.max(value / COMPONENTS[accessor.componentType].max, -1) : value;
 }
 
-/** Lee un elemento de un accessor de animación (vec3 o vec4). */
+/** Reads one element from an animation accessor (vec3 or vec4). */
 function readElement(json: GltfJson, bin: DataView, accessor: GltfAccessor, index: number): number[] | null {
   const bufferView = json.bufferViews?.[accessor.bufferView ?? -1];
   const component = COMPONENTS[accessor.componentType];
@@ -145,7 +145,7 @@ function union(boxes: Box[]): Box | null {
   return { min, max };
 }
 
-/** Caja de un nodo y todos sus hijos, con la matriz acumulada de sus padres. */
+/** Bounding box of a node and all its children, with accumulated parent transforms. */
 function subtreeBox(json: GltfJson, index: number, parent: Matrix, pose: Pose): Box | null {
   const node = json.nodes?.[index];
   if (!node) return null;
@@ -170,7 +170,7 @@ function subtreeBox(json: GltfJson, index: number, parent: Matrix, pose: Pose): 
   return union(boxes);
 }
 
-/** Matriz acumulada de los padres de cada nodo de la escena. */
+/** Accumulated parent transform matrix for each node in the scene. */
 function parentMatrices(json: GltfJson): Map<number, Matrix> {
   const result = new Map<number, Matrix>();
   const visit = (index: number, parent: Matrix) => {
@@ -193,7 +193,7 @@ export function readParts(json: GltfJson, bin: DataView | null): ModelPart[] {
     if (!animation) continue;
 
     let duration = 0;
-    // La pose abierta es el último cuadro clave de cada canal.
+    // The open pose is the last keyframe of each channel.
     const openPose: Pose = new Map();
     for (const channel of animation.channels) {
       const { node, path } = channel.target;
@@ -204,7 +204,7 @@ export function readParts(json: GltfJson, bin: DataView | null): ModelPart[] {
       openPose.set(node, pose);
       const output = json.accessors?.[sampler.output];
       if (!bin || !output || (path !== 'translation' && path !== 'rotation' && path !== 'scale')) continue;
-      // En CUBICSPLINE cada cuadro trae tangente, valor y tangente.
+      // In CUBICSPLINE, each keyframe stores in-tangent, value, and out-tangent.
       const last = output.count - (sampler.interpolation === 'CUBICSPLINE' ? 2 : 1);
       const value = readElement(json, bin, output, last);
       if (value) pose[path] = value;
@@ -227,7 +227,7 @@ export function readParts(json: GltfJson, bin: DataView | null): ModelPart[] {
   return parts;
 }
 
-/** Elige la parte tocada. Si el punto cae en varias cajas, gana la más chica. */
+/** Picks the tapped part. If the point falls inside multiple boxes, the smallest wins. */
 export function pickPart(
   parts: ModelPart[],
   point: { x: number; y: number; z: number },
@@ -246,7 +246,7 @@ export function pickPart(
   return best?.clip ?? null;
 }
 
-/** Dónde poner el botón de una parte: el centro del frente de su pieza más grande. */
+/** Where to place a part's button: front-center of its largest piece. */
 export function hotspotPosition(boxes: Box[]): string {
   const area = (box: Box) => (box.max[0] - box.min[0]) * (box.max[1] - box.min[1]);
   const main = boxes.reduce((largest, box) => (area(box) > area(largest) ? box : largest));

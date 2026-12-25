@@ -7,8 +7,8 @@ import type { ModelViewerElement } from '@/types/model-viewer';
 import { useModelPreview } from '../../hooks/use-model-step';
 
 /**
- * Muestra el modelo publicado y saca la foto de portada desde el propio visor,
- * así el servidor no tiene que dibujar nada.
+ * Displays the published model and captures the cover poster directly from the
+ * viewer itself so the server does not need to render anything.
  */
 export function ModelPreview({
   productId,

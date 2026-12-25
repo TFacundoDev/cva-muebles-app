@@ -1,6 +1,6 @@
 import { MODEL_STATUS_LABELS, type ModelStatus } from '@cva/shared';
 
-/** Etiqueta con el estado del modelo 3D de un producto. El texto dice el estado; el color solo acompaña. */
+/** Badge showing a product's 3D model status. Text conveys the status; color is purely decorative. */
 export function ModelBadge({ status }: { status: ModelStatus | null }) {
   if (!status) return <span className="text-[13px] text-muted">Sin modelo</span>;
   const style =

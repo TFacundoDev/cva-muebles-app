@@ -18,17 +18,17 @@ import { ModelParts } from '@/shared/ui/model-parts';
 import { Icon } from '@/shared/ui/ui';
 import type { ModelViewerElement } from '@/types/model-viewer';
 
-// La ficha tiene dos piezas que necesitan hablarse: el visor (columna izquierda)
-// y el botón "Ver en mi casa" (columna derecha). Comparten este contexto.
+// The product page has two pieces that need to coordinate: the viewer (left column)
+// and the "Ver en mi casa" button (right column). They share this context.
 
 interface ViewerContextValue {
   model: ModelPublicDto | null;
   show3d: boolean;
   setShow3d(value: boolean): void;
   register(element: ModelViewerElement | null): void;
-  /** Muestra el visor y espera a que el modelo termine de cargar. */
+  /** Opens the viewer and waits for the model to finish loading. */
   prepare(): Promise<boolean>;
-  /** Abre la realidad aumentada. Devuelve un mensaje si el dispositivo no puede. */
+  /** Launches augmented reality. Returns a message if the device does not support it. */
   activateAr(): string | null;
   isLoaded(): boolean;
 }
@@ -65,7 +65,7 @@ export function ViewerProvider({ model, children }: { model: ModelPublicDto | nu
 
   const prepare = useCallback(async (): Promise<boolean> => {
     setShow3d(true);
-    // El modelo se descarga recién ahora: hay que esperar a que esté listo.
+    // The model starts downloading now: wait until it is ready.
     return waitFor(() => !!elementRef.current?.loaded, 45_000);
   }, []);
 
@@ -86,7 +86,7 @@ export function ViewerProvider({ model, children }: { model: ModelPublicDto | nu
   return <ViewerContext.Provider value={value}>{children}</ViewerContext.Provider>;
 }
 
-/** Visor de la ficha: fotos y, si hay modelo, la vista 3D que se puede girar. */
+/** Product page stage: photos and, if a model exists, the interactive 3D view. */
 export function ProductStage({ name, images }: { name: string; images: ImageDto[] }) {
   const { model, show3d, setShow3d, register } = useViewer();
   const [photo, setPhoto] = useState(0);
@@ -101,7 +101,7 @@ export function ProductStage({ name, images }: { name: string; images: ImageDto[
   );
   const poster = model?.posterUrl ?? images[0]?.url;
 
-  // La librería del visor pesa: se baja solo cuando alguien pide ver el 3D.
+  // The viewer library is heavy: only load it when someone requests the 3D view.
   useEffect(() => {
     if (show3d && !libraryReady) {
       void loadModelViewer().then(() => setLibraryReady(true));
@@ -217,11 +217,11 @@ export function ProductStage({ name, images }: { name: string; images: ImageDto[
 }
 
 /**
- * Botón "Ver en mi casa": abre la cámara y apoya el mueble en el piso, a tamaño real.
+ * "Ver en mi casa" button: opens the camera and places the furniture on the floor at real size.
  *
- * Los navegadores solo dejan abrir la cámara como respuesta directa a un toque.
- * Si el modelo todavía no estaba cargado, el primer toque lo descarga y el
- * segundo abre la cámara.
+ * Browsers only allow opening the camera in direct response to a user tap.
+ * If the model was not loaded yet, the first tap downloads it and the
+ * second opens the camera.
  */
 export function ArButton() {
   const { model, prepare, activateAr, isLoaded } = useViewer();
@@ -229,7 +229,7 @@ export function ArButton() {
   const [message, setMessage] = useState<string | null>(null);
   const [inAppBrowser, setInAppBrowser] = useState(false);
 
-  // Instagram, Facebook y TikTok abren los links en un navegador propio que bloquea la cámara.
+  // Instagram, Facebook, and TikTok open links in an in-app browser that blocks camera access.
   useEffect(() => {
     setInAppBrowser(/Instagram|FBAN|FBAV|FB_IAB|TikTok|Line\//i.test(navigator.userAgent));
   }, []);

@@ -18,7 +18,7 @@ interface TokenOptions {
   expires?: string;
 }
 
-/** Arma un token como los de Supabase y lo firma de verdad con la clave que se le pase. */
+/** Builds a Supabase-style token and signs it with the provided key. */
 function signToken(
   claims: Record<string, unknown>,
   key: CryptoKey | Uint8Array,
@@ -36,7 +36,7 @@ function signToken(
 
 const secretKey = (secret: string) => new TextEncoder().encode(secret);
 
-// Las dos formas de firmar que tiene Supabase pasan exactamente las mismas pruebas.
+// Both Supabase signing modes run the exact same test suite.
 describe.each(['secreto HS256', 'JWKS ES256'])('SupabaseTokenVerifier (%s)', (mode) => {
   let verifier: SupabaseTokenVerifier;
   let sign: (claims: Record<string, unknown>, options?: TokenOptions) => Promise<string>;
@@ -54,7 +54,7 @@ describe.each(['secreto HS256', 'JWKS ES256'])('SupabaseTokenVerifier (%s)', (mo
     const project = await generateKeyPair('ES256');
     const other = await generateKeyPair('ES256');
     const jwks = { keys: [{ ...(await exportJWK(project.publicKey)), ...header }] };
-    // Solo se simula la descarga de las claves públicas; la verificación es la real.
+    // Only the public key fetch is mocked; signature verification runs for real.
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string | URL) =>
@@ -113,7 +113,7 @@ describe.each(['secreto HS256', 'JWKS ES256'])('SupabaseTokenVerifier (%s)', (mo
     await expect(result).rejects.toThrow(/Google/);
   });
 
-  // El código de jose confirma que se rechaza por ese motivo y no por otro.
+  // The jose error code confirms it was rejected for that specific reason and not another.
   it.each<[string, TokenOptions, string]>([
     ['de otro proyecto', { issuer: 'https://otro.supabase.co/auth/v1' }, 'ERR_JWT_CLAIM_VALIDATION_FAILED'],
     ['para otra audiencia', { audience: 'anon' }, 'ERR_JWT_CLAIM_VALIDATION_FAILED'],

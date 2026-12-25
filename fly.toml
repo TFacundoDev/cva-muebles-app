@@ -1,28 +1,28 @@
-# API principal en Fly.io. Desde la raíz del repo:
-#   fly launch --no-deploy --copy-config    (la primera vez; elegí el nombre de la app)
-#   fly secrets set DATABASE_URL=... DIRECT_URL=... (ver README)
+# Primary API on Fly.io. From the repository root:
+#   fly launch --no-deploy --copy-config    (first time; choose your app name)
+#   fly secrets set DATABASE_URL=... DIRECT_URL=... (see README)
 #   fly deploy
-app = "cva-muebles-api"   # cambialo por el nombre de tu app
-primary_region = "gru"    # São Paulo, la región más cercana a Corrientes
+app = "cva-muebles-api"   # replace with your app name
+primary_region = "gru"    # Sao Paulo, closest region to Corrientes
 
 [build]
   dockerfile = "apps/api/Dockerfile"
 
-# Lo que no es secreto va acá; lo secreto, con "fly secrets set".
-# Con NODE_ENV=production la API no arranca si faltan CORS_ORIGINS, OWNER_EMAILS
-# o REVALIDATE_SECRET (este último, distinto del valor de ejemplo).
+# Non-secret config goes here; secrets go via "fly secrets set".
+# With NODE_ENV=production the API refuses to start if CORS_ORIGINS, OWNER_EMAILS,
+# or REVALIDATE_SECRET are missing (and the latter cannot be the example value).
 [env]
   NODE_ENV = "production"
   PORT = "3001"
   AUTH_MODE = "supabase"
   STORAGE_DRIVER = "r2"
   DATABASE_SSL = "true"
-  RUN_JOBS = "true"          # este es el servidor principal: corre el ping y el backup
+  RUN_JOBS = "true"          # primary instance: runs DB keep-alive ping and weekly backup
 
 [http_service]
   internal_port = 3001
   force_https = true
-  auto_stop_machines = "off"   # siempre encendida: sin arranques en frío
+  auto_stop_machines = "off"   # always-on: no cold starts
   auto_start_machines = true
   min_machines_running = 1
 

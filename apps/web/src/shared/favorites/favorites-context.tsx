@@ -21,7 +21,7 @@ export function savePendingFavorite(productId: string): void {
   try {
     window.sessionStorage.setItem(PENDING_FAVORITE_KEY, productId);
   } catch {
-    // sessionStorage puede no estar disponible.
+    // sessionStorage may not be available.
   }
 }
 
@@ -103,11 +103,11 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
             setIds(new Set(refreshed.productIds));
             setItems(refreshed.items);
           } catch {
-            // Si el producto ya no existe o falla el alta pendiente, dejamos el estado consistente.
+            // Keep state consistent if the product no longer exists or adding the pending favorite fails.
           }
         }
       } catch {
-        // Sin favoritos si falla la carga inicial; no bloqueamos la tienda.
+        // Leave favorites empty if initial load fails; do not block the store.
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -141,7 +141,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
           await removeFavorite(api, productId);
         } else {
           await addFavorite(api, productId);
-          // Recargamos items en segundo plano para que /mi-cuenta tenga el resumen actualizado.
+          // Reload items in the background so /mi-cuenta has an up-to-date summary.
           void getFavorites(api)
             .then((refreshed) => {
               setIds(new Set(refreshed.productIds));

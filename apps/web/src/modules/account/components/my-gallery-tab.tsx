@@ -119,8 +119,8 @@ export function MyGalleryTab({
                     fill
                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                     className="object-cover"
-                    // Sin aprobar llega un enlace firmado que vence: va directo, sin pasar por
-                    // el optimizador (no hay que abrirle más dominios ni dejarle una copia).
+                    // Unapproved photos receive an expiring signed URL: serve directly without
+                    // going through the image optimizer (avoiding extra domains or cached copies).
                     unoptimized={post.status !== 'approved'}
                   />
                   <span

@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { useAuth } from '@/shared/auth/auth-context';
 
 /**
- * Botón discreto de aviso de modo desarrollo para la esquina superior derecha
- * de las tarjetas oscuras de acceso. Solo se muestra cuando `mode === 'dev'`.
+ * Subtle dev-mode notice button for the top-right corner of dark login cards.
+ * Only shown when `mode === 'dev'`.
  */
 export function DevModeInfoButton({ message }: { message?: string }) {
   const { mode } = useAuth();

@@ -7,7 +7,7 @@ import { useApiData, useAuth } from '@/shared/auth/auth-context';
 import { GALLERY_CHANGED } from '../constants/events';
 import { ADMIN_PATHS, deleteGalleryPost, moderateGalleryPost } from '../services/admin.client';
 
-/** Estado y acciones de moderación para la galería de clientes. */
+/** Moderation state and actions for the customer gallery. */
 export function useAdminGallery() {
   const { api } = useAuth();
   const [status, setStatus] = useState<GalleryStatus>('pending');

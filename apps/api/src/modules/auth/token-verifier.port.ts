@@ -1,4 +1,4 @@
-/** Lo que sabemos de una persona después de validar su token. */
+/** What we know about a user after validating their token. */
 export interface VerifiedIdentity {
   id: string;
   email: string;
@@ -6,17 +6,17 @@ export interface VerifiedIdentity {
 }
 
 /**
- * El token es auténtico, pero la cuenta no entró por una vía permitida.
- * Va aparte de "token inválido" porque volver a iniciar sesión no lo arregla.
+ * The token is authentic, but the account used a disallowed sign-in method.
+ * Separate from "invalid token" because signing in again will not fix it.
  */
 export class LoginMethodNotAllowedError extends Error {}
 
 /**
- * PUERTO: cómo se valida el login.
- * La API no hace el login: solo recibe el token que emitió el proveedor
- * (Supabase Auth) y comprueba que sea auténtico.
+ * PORT: login verification.
+ * The API does not handle sign-in directly; it only verifies tokens issued by
+ * the auth provider (Supabase Auth).
  */
 export abstract class TokenVerifier {
-  /** Devuelve la identidad o lanza un error si el token no es válido. */
+  /** Returns the verified identity or throws if the token is invalid. */
   abstract verify(token: string): Promise<VerifiedIdentity>;
 }

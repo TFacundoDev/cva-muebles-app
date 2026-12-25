@@ -4,10 +4,10 @@ import { AdminDevInfoButton } from '../components/admin-dev-info-button';
 import { FurnitureBackdrop } from '../components/furniture-backdrop';
 
 /**
- * Vista de ingreso al panel de administración a pantalla completa.
- * Responsive: tarjeta compacta de 1 columna en celular y diseño amplio de 2 columnas
- * en computadora, manteniendo la identidad en nogal oscuro (bg-ink) y el fondo
- * ilustrado de muebles visible en todos los tamaños de pantalla.
+ * Full-screen admin panel login view.
+ * Responsive: compact 1-column card on mobile and spacious 2-column layout
+ * on desktop, preserving the dark-walnut (bg-ink) identity and illustrated
+ * furniture backdrop across all screen sizes.
  */
 export function AdminLoginView() {
   return (
@@ -16,14 +16,14 @@ export function AdminLoginView() {
 
       <main className="relative z-10 w-full max-w-[420px] md:max-w-[800px]">
         <div className="overflow-hidden rounded-2xl border border-line/80 bg-white/95 shadow-[0_24px_60px_-20px_rgba(45,31,22,0.22)] backdrop-blur-[2px] md:grid md:grid-cols-[1fr_1.1fr]">
-          {/* Cabecera en celular / columna izquierda en computadora (nogal oscuro) */}
+          {/* Header on mobile / left column on desktop (dark walnut) */}
           <div className="relative flex flex-col justify-between gap-4 bg-ink px-6 py-5 text-white md:min-h-[380px] md:gap-8 md:p-9">
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
               <div
                 className="absolute -right-10 -top-10 h-36 w-36 rounded-full opacity-35 blur-2xl md:h-48 md:w-48"
                 style={{ background: 'radial-gradient(circle, rgba(138, 74, 40, 0.75) 0%, transparent 70%)' }}
               />
-              {/* Trazo fino de carpintería/mueble visible en desktop */}
+              {/* Fine carpentry/furniture line art visible on desktop */}
               <svg
                 aria-hidden="true"
                 viewBox="0 0 260 220"
@@ -79,7 +79,7 @@ export function AdminLoginView() {
               </p>
             </div>
 
-            {/* Vuelta a la tienda en desktop (columna izquierda) */}
+            {/* Back to store link on desktop (left column) */}
             <div className="relative z-10 hidden md:block">
               <Link
                 href="/"
@@ -103,7 +103,7 @@ export function AdminLoginView() {
             </div>
           </div>
 
-          {/* Cuerpo en celular / columna derecha en computadora */}
+          {/* Body on mobile / right column on desktop */}
           <div className="flex w-full flex-col justify-center bg-white/95 px-6 py-5 md:p-9">
             <div className="mb-5 hidden md:block">
               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Acceso</p>
@@ -112,7 +112,7 @@ export function AdminLoginView() {
 
             <LoginPanel ownerHint hideDevInfo />
 
-            {/* Vuelta a la tienda en celular */}
+            {/* Back to store link on mobile */}
             <div className="mt-4 border-t border-line/70 pt-3.5 md:hidden">
               <Link
                 href="/"

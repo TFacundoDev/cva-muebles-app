@@ -1,6 +1,6 @@
 'use client';
 
-// Se muestra cuando una página falla al cargar (por ejemplo, si la API no responde).
+// Shown when a page fails to load (for example, if the API does not respond).
 export default function ErrorPage({ retry }: { error: Error; retry: () => void }) {
   return (
     <main className="wrap flex min-h-[70vh] flex-col items-start justify-center gap-5">

@@ -9,7 +9,7 @@ import { TokenVerifier } from './token-verifier.port.js';
 
 @Controller()
 export class AuthController {
-  /** Quién soy: la web lo usa para saber si mostrar el panel. */
+  /** Current user info: used by the web frontend to check whether to show the admin panel. */
   @Get('me')
   @UseGuards(AuthGuard)
   me(@CurrentUser() user: MeDto): MeDto {

@@ -14,7 +14,7 @@ const TABS: { id: ModelSourceKind; label: string }[] = [
   { id: 'custom', label: 'Modelado a medida' },
 ];
 
-/** Selector y paneles de origen para cargar o reemplazar el modelo 3D. */
+/** Source selector and panels for uploading or replacing the 3D model. */
 export function ModelSourceTabs({
   hasExistingModel,
   tab,

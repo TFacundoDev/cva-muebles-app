@@ -23,9 +23,9 @@ import { Models3dService } from '../models3d/models3d.service.js';
 import { ProductsRepository, type ProductWhere } from './products.repository.js';
 
 /**
- * Reglas del catálogo. Para armar una ficha junta datos de otros módulos
- * pidiéndoselos a sus services (categoría, fotos y modelo 3D), nunca
- * leyendo sus tablas.
+ * Catalog rules. To assemble a product sheet, gathers data from other modules
+ * through their services (category, photos, and 3D model), never by reading
+ * their tables directly.
  */
 @Injectable()
 export class ProductsService {
@@ -37,7 +37,7 @@ export class ProductsService {
     private readonly webCache: WebCacheService,
   ) {}
 
-  // ---------- Público: solo productos publicados ----------
+  // ---------- Public: published products only ----------
 
   async list(query: ProductQuery): Promise<Paginated<ProductSummaryDto>> {
     const empty = { items: [], total: 0, page: query.page, pageSize: query.pageSize };
@@ -67,9 +67,9 @@ export class ProductsService {
     return { woods: await this.repository.publishedWoods() };
   }
 
-  // ---------- Para otros módulos ----------
+  // ---------- For other modules ----------
 
-  /** Datos mínimos de productos publicados, para enlazar fotos de la galería. */
+  /** Minimal data for published products, used to link gallery photos. */
   async refs(ids: string[]): Promise<Map<string, GalleryProductRef>> {
     const unique = [...new Set(ids)];
     if (unique.length === 0) return new Map();
@@ -112,7 +112,7 @@ export class ProductsService {
     return { widthCm: row.widthCm, depthCm: row.depthCm, heightCm: row.heightCm };
   }
 
-  // ---------- Panel del dueño ----------
+  // ---------- Owner panel ----------
 
   async adminList(query: AdminProductQuery): Promise<Paginated<ProductAdminSummaryDto>> {
     const where: ProductWhere = {};
@@ -165,14 +165,14 @@ export class ProductsService {
 
   async delete(id: string): Promise<void> {
     await this.getRowOrFail(id);
-    // Primero los archivos; las filas de fotos y modelo se van en cascada.
+    // Delete files first; photo and model rows cascade on delete.
     await this.media.removeAllForProduct(id);
     await this.models.removeForProduct(id);
     await this.repository.delete(id);
     this.webCache.revalidate(CACHE_TAGS.products, CACHE_TAGS.gallery);
   }
 
-  // ---------- Internos ----------
+  // ---------- Internal ----------
 
   private async getRowOrFail(id: string): Promise<Product> {
     const row = await this.repository.findById(id);
@@ -180,7 +180,7 @@ export class ProductsService {
     return row;
   }
 
-  /** Si el slug ya existe le agrega -2, -3... */
+  /** Appends -2, -3, etc. if the slug already exists. */
   private async freeSlug(base: string): Promise<string> {
     if (!base) throw new ConflictException('El nombre no sirve para armar la dirección del producto');
     let slug = base;
@@ -208,7 +208,7 @@ export class ProductsService {
           slug: category?.slug ?? '',
         },
         price: row.price == null ? null : Number(row.price),
-        // Portada: la primera foto; si no hay, la captura del modelo 3D.
+        // Cover: first photo; if none, fall back to the 3D model poster.
         coverUrl: images.get(row.id)?.[0]?.url ?? model?.posterUrl ?? null,
         has3d: !!model,
         woods: row.woods,

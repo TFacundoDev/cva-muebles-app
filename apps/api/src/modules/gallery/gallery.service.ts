@@ -72,8 +72,8 @@ export class GalleryRepository {
   }
 
   /**
-   * Solo actualiza si la fila sigue como se la leyó; si no, Prisma tira P2025.
-   * La ruta sola no alcanza: rechazar una pendiente no la mueve.
+   * Updates only if the row still matches what was read; otherwise Prisma throws P2025.
+   * Checking the path alone is not enough: rejecting a pending post does not move the file.
    */
   setStatus(
     id: string,
@@ -93,9 +93,8 @@ export class GalleryRepository {
 }
 
 /**
- * Galería de clientes. Regla central: nada se publica sin que el dueño lo
- * apruebe. Toda foto nueva entra como "pendiente", en el almacenamiento
- * privado; solo las aprobadas están en el público.
+ * Customer gallery. Core rule: nothing is published without owner approval.
+ * Every new photo enters as "pending" in private storage; only approved ones live in public storage.
  */
 @Injectable()
 export class GalleryService {
@@ -109,10 +108,10 @@ export class GalleryService {
     private readonly webCache: WebCacheService,
   ) {}
 
-  // ---------- Público ----------
+  // ---------- Public ----------
 
   async listApproved(query: GalleryQuery): Promise<Paginated<GalleryPostDto>> {
-    // El NOT es un resguardo: una ruta privada nunca sale por un endpoint público.
+    // The NOT filter is a safeguard: a private path must never leak from a public endpoint.
     const where: Prisma.GalleryPostWhereInput = {
       status: 'approved',
       NOT: { imagePath: { startsWith: PRIVATE_PREFIX } },
@@ -125,7 +124,7 @@ export class GalleryService {
     return { items: await this.toDtos(rows), total, page: query.page, pageSize: query.pageSize };
   }
 
-  // ---------- Cliente con cuenta ----------
+  // ---------- Signed-in customer ----------
 
   createUpload(user: MeDto, request: UploadRequest): Promise<UploadTicketDto> {
     return this.media.createImageUpload(user, request);
@@ -135,7 +134,7 @@ export class GalleryService {
     if (!(await this.products.isPublished(input.productId))) {
       throw new BadRequestException('Ese mueble no está en el catálogo');
     }
-    // Freno al spam: un tope de fotos esperando revisión por persona.
+    // Anti-spam limit: cap pending photos awaiting review per user.
     const pending = await this.repository.count({ userId: user.id, status: 'pending' });
     if (pending >= MAX_PENDING_GALLERY_POSTS) {
       throw new BadRequestException(
@@ -165,15 +164,15 @@ export class GalleryService {
     return dtos.map((dto, index) => ({ ...dto, status: rows[index].status }));
   }
 
-  /** Quien subió la foto la puede borrar, en cualquier estado. */
+  /** The uploader can delete their own photo in any status. */
   async deleteOwn(user: MeDto, id: string): Promise<void> {
     const row = await this.getOrFail(id);
-    // 404 y no 403: no hace falta confirmar que existe una foto ajena.
+    // 404 instead of 403: no need to reveal that another user's photo exists.
     if (row.userId !== user.id) throw new NotFoundException('La foto no existe');
     await this.remove(row);
   }
 
-  // ---------- Dueño ----------
+  // ---------- Owner ----------
 
   async adminList(query: AdminGalleryQuery): Promise<Paginated<GalleryAdminDto>> {
     const { rows, total } = await this.repository.findPage(
@@ -201,9 +200,9 @@ export class GalleryService {
   }
 
   /**
-   * El archivo sigue al estado: público si está aprobada, privado si no.
-   * Orden: copiar, guardar la ruta nueva y recién ahí borrar el original, para
-   * que la base nunca apunte a un archivo que no está.
+   * Storage location follows status: public when approved, private otherwise.
+   * Order: copy, save the new path, then delete the original, so the database
+   * never points to a missing file.
    */
   async moderate(id: string, input: GalleryModerate): Promise<void> {
     const row = await this.getOrFail(id);
@@ -220,10 +219,10 @@ export class GalleryService {
       }
       throw error;
     }
-    // Antes de borrar: la fila ya cambió, aunque el borrado falle.
+    // Before deleting: the DB row already changed, even if file deletion fails.
     this.webCache.revalidate(CACHE_TAGS.gallery);
-    // Si deja de estar publicada se borra la copia pública aunque la fila ya
-    // fuera privada: así un reintento termina un borrado que había fallado.
+    // When unpublishing, delete the public copy even if the row was already private:
+    // this lets a retry clean up a previously failed deletion.
     if (!approving) await this.media.removePublicFile(toPublicKey(from));
     else if (to !== from) await this.media.removeFile(from);
   }
@@ -232,30 +231,30 @@ export class GalleryService {
     await this.remove(await this.getOrFail(id));
   }
 
-  /** Lista de usuarios para el panel, con cuántas fotos subió cada uno. */
+  /** User list for the admin panel, including how many photos each user uploaded. */
   async usersWithCounts(): Promise<UserAdminDto[]> {
     const [users, counts] = await Promise.all([this.users.list(), this.repository.countByUser()]);
     return users.map((user) => ({ ...user, galleryPosts: counts.get(user.id) ?? 0 }));
   }
 
-  // ---------- Internos ----------
+  // ---------- Internal ----------
 
   private async remove(row: GalleryPost): Promise<void> {
-    // La ruta sale de la fila borrada: puede haber cambiado si justo se la moderaba.
+    // Use the path from the deleted row: it may have changed during concurrent moderation.
     const { imagePath } = await this.repository.delete(row.id);
-    // Se borran las dos ubicaciones: si un "ocultar" no pudo borrar la copia
-    // pública, borrar la foto desde "Ocultas" la tiene que sacar igual.
+    // Remove both locations: if hiding failed to remove the public copy,
+    // deleting the photo from "Hidden" must still clean it up.
     await Promise.all([this.media.removeFile(toPublicKey(imagePath)), this.media.removeFile(toPrivateKey(imagePath))]);
     this.webCache.revalidate(CACHE_TAGS.gallery);
   }
 
-  /** Borra la copia de una moderación fallida, salvo que la fila la esté usando. */
+  /** Deletes the copy from a failed moderation attempt unless the row is now using it. */
   private async removeUnusedCopy(id: string, key: string): Promise<void> {
     let current: GalleryPost | null;
     try {
       current = await this.repository.findById(id);
     } catch (error) {
-      // Sin saber qué dice la fila, mejor un archivo de más que una foto rota.
+      // Without knowing the row's state, prefer an extra file over a broken photo.
       this.logger.warn(`No se pudo revisar la foto ${id}, queda la copia ${key}: ${(error as Error).message}`);
       return;
     }
@@ -281,7 +280,7 @@ export class GalleryService {
         id: row.id,
         imageUrl: urls[index],
         caption: row.caption,
-        // Solo el primer nombre: no hace falta mostrar el apellido de un cliente.
+        // First name only: no need to display a customer's last name.
         authorName: (author?.displayName ?? 'Cliente').split(' ')[0],
         authorAvatarUrl: author?.avatarUrl ?? null,
         product: row.productId ? (products.get(row.productId) ?? null) : null,

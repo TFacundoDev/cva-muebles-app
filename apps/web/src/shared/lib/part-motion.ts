@@ -1,14 +1,14 @@
 import type { ModelViewerElement } from '@/types/model-viewer';
 import type { PartClip } from './glb-parts';
 
-// Un pelo antes del final: si la animación arranca justo en el final, three.js
-// la reinicia desde cero y el cierre no se vería.
+// Slightly before the end: starting the animation right at the end causes
+// three.js to restart from zero, hiding the closing motion.
 const EDGE = 0.001;
 
 /**
- * Abre (hacia adelante) o cierra (hacia atrás) una parte. Cada clip se agrega por
- * separado, así puertas y cajón se mueven de forma independiente; al terminar se
- * quedan en el último cuadro. Si todavía se está moviendo, da la vuelta desde donde está.
+ * Opens (forward) or closes (reverse) a part. Each clip is appended separately
+ * so doors and drawers move independently; when finished they stay on the last
+ * frame. If still moving, it reverses from its current position.
  */
 export function movePart(
   viewer: ModelViewerElement,

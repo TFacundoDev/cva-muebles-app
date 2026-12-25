@@ -4,9 +4,9 @@ import { FileStorage } from '../../../infrastructure/storage/file-storage.port.j
 import { type ModelJob, ModelProcessingError, ModelSource } from '../ports.js';
 
 /**
- * ADAPTADOR: el modelo ya es un archivo .glb que alguien subió.
- * Sirve para tres orígenes que técnicamente llegan igual: un archivo propio,
- * un escaneo exportado desde el celular y un modelado hecho a medida.
+ * ADAPTER: the model is an uploaded .glb file.
+ * Handles three sources that arrive identically: a pre-made file,
+ * a mobile scan export, and a custom-modeled file.
  */
 @Injectable()
 export class UploadedFileSource extends ModelSource {

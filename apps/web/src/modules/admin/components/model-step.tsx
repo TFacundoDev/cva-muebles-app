@@ -12,8 +12,8 @@ import { ModelPreview } from './model-step/model-preview';
 import { ModelSourceTabs } from './model-step/model-source-tabs';
 
 /**
- * Paso 3 del editor: conseguir el modelo 3D por cualquiera de los cuatro
- * orígenes. Todos terminan igual: un .glb que la API procesa en segundo plano.
+ * Editor step 3: obtain the 3D model from any of the four sources.
+ * All paths end with a .glb processed by the API in the background.
  */
 export function ModelStep({
   product,

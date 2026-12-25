@@ -58,7 +58,7 @@ export class CategoriesService {
       if (other && other.id !== id) throw new ConflictException('Esa dirección ya la usa otra categoría');
     }
     const row = await this.repository.update(id, input);
-    // El nombre y el slug de la categoría también aparecen en cada producto.
+    // Category name and slug are also embedded in each product payload.
     this.webCache.revalidate(CACHE_TAGS.categories, CACHE_TAGS.products);
     return toDto(row);
   }
@@ -68,7 +68,7 @@ export class CategoriesService {
     try {
       await this.repository.delete(id);
     } catch (error) {
-      // La base no deja borrar una categoría que todavía tiene productos.
+      // The database forbids deleting a category that still has products.
       if ((error as { code?: string }).code === 'P2003') {
         throw new ConflictException('La categoría tiene productos. Movelos o borralos primero');
       }

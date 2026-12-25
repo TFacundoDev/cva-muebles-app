@@ -92,7 +92,7 @@ const ICONS = {
 
 export type IconName = keyof typeof ICONS;
 
-/** Iconos de línea fina, todos con el mismo trazo. Son decorativos: el texto va al lado. */
+/** Thin-line icons sharing a consistent stroke. Decorative only: labels sit alongside them. */
 export function Icon({ name, size = 20, className }: { name: IconName; size?: number; className?: string }) {
   return (
     <svg
@@ -112,7 +112,7 @@ export function Icon({ name, size = 20, className }: { name: IconName; size?: nu
   );
 }
 
-/** Encabezado de sección: título en serif y, si hace falta, una línea de apoyo debajo. */
+/** Section heading: serif title and an optional supporting subtitle below. */
 export function SectionTitle({
   eyebrow,
   title,
@@ -140,7 +140,7 @@ export function SectionTitle({
   );
 }
 
-/** Mensaje de estado dentro de formularios y pantallas del panel. */
+/** Status banner used inside forms and admin panel screens. */
 export function Notice({ kind = 'info', children }: { kind?: 'info' | 'error' | 'ok'; children: ReactNode }) {
   const styles = {
     info: 'border-line bg-tint text-ink',

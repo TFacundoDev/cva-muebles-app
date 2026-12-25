@@ -48,9 +48,9 @@ import { ProductsRepository } from './products.repository.js';
 import { ProductsService } from './products.service.js';
 
 /**
- * Zona pública: lee el catálogo sin login.
- * Sin límite de pedidos: casi todas estas lecturas las hace el servidor de la
- * web (que las cachea) y llegan todas desde la misma IP.
+ * Public area: reads the catalog without authentication.
+ * Unthrottled: nearly all these reads come from the web server (which caches
+ * them) and therefore arrive from the same IP.
  */
 @SkipThrottle()
 @Controller('products')
@@ -73,7 +73,7 @@ export class ProductsController {
   }
 }
 
-/** Zona del dueño: exige token y rol de dueño. */
+/** Owner area: requires a valid token and owner role. */
 @Controller('admin/products')
 @UseGuards(AuthGuard, OwnerGuard)
 export class AdminProductsController {
@@ -112,8 +112,8 @@ export class AdminProductsController {
 }
 
 /**
- * Modelo 3D de un producto. Vive acá y no en models3d porque necesita las
- * medidas del producto para escalar el modelo a tamaño real.
+ * Product 3D model. Lives here instead of models3d because it needs product
+ * dimensions to scale the model to real-world size.
  */
 @Controller('admin')
 @UseGuards(AuthGuard, OwnerGuard)
@@ -135,7 +135,7 @@ export class ProductModelsController {
     @CurrentUser() user: MeDto,
     @Body(new ZodPipe(modelUploadRequestSchema)) body: ModelUploadRequest,
   ): Promise<UploadTicketDto> {
-    // "image" se usa para las fotos de la IA y para la captura de portada.
+    // "image" is used for AI input photos and for the cover poster capture.
     return body.kind === 'image'
       ? this.media.createImageUpload(user, body)
       : this.models.createModelUpload(user, body);
