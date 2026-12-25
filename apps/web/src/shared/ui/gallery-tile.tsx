@@ -4,8 +4,11 @@ import Link from 'next/link';
 import { UserAvatar } from '@/shared/ui/user-avatar';
 
 /**
- * Customer gallery photo. By default the label sits over a bottom dark gradient;
- * with `below`, the furniture name and author are rendered underneath.
+ * Customer gallery photo tile with optional link to the featured product.
+ *
+ * @remarks
+ * By default the label sits over a bottom dark gradient; with `below`, the furniture
+ * name and author are rendered underneath the image.
  */
 export function GalleryTile({ post, label, below = false }: { post: GalleryPostDto; label?: string; below?: boolean }) {
   const caption = label ?? (post.product ? `${post.product.name} · ${post.authorName}` : post.authorName);

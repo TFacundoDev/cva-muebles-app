@@ -26,18 +26,36 @@ import { assertOwnUpload, MediaService, uploadPrefix } from '../media/media.serv
 import { ModelProcessor, type TargetDimensions } from './model-processor.js';
 import { AiModelProvider, MODEL_SOURCE_ADAPTERS, ModelProcessingError, ModelSource } from './ports.js';
 
+/** Repository encapsulating Prisma persistence for product 3D models. */
 @Injectable()
 export class Models3dRepository {
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * Finds the 3D model record associated with a product.
+   *
+   * @param productId - Product ID.
+   * @returns Model record, or `null` if none exists.
+   */
   findByProduct(productId: string): Promise<Model3d | null> {
     return this.prisma.model3d.findUnique({ where: { productId } });
   }
 
+  /**
+   * Batch-loads 3D model records for multiple products.
+   *
+   * @param productIds - Product IDs.
+   * @returns Matching 3D model records.
+   */
   findByProducts(productIds: string[]): Promise<Model3d[]> {
     return this.prisma.model3d.findMany({ where: { productId: { in: productIds } } });
   }
 
+  /**
+   * Returns IDs of all products that have a processed `.glb` file ready.
+   *
+   * @returns Array of product IDs with a ready 3D model.
+   */
   async productIdsWithModel(): Promise<string[]> {
     const rows = await this.prisma.model3d.findMany({
       where: { glbPath: { not: null } },
@@ -46,10 +64,22 @@ export class Models3dRepository {
     return rows.map((row) => row.productId);
   }
 
+  /**
+   * Lists model records left in `pending` or `processing` status.
+   *
+   * @returns Unfinished model records.
+   */
   findUnfinished(): Promise<Model3d[]> {
     return this.prisma.model3d.findMany({ where: { status: { in: ['pending', 'processing'] } } });
   }
 
+  /**
+   * Creates or replaces a product's 3D model record.
+   *
+   * @param productId - Owning product ID.
+   * @param data - Model fields to insert or update.
+   * @returns Upserted model record.
+   */
   upsert(productId: string, data: Omit<Prisma.Model3dUncheckedCreateInput, 'productId'>): Promise<Model3d> {
     return this.prisma.model3d.upsert({
       where: { productId },
@@ -58,18 +88,33 @@ export class Models3dRepository {
     });
   }
 
+  /**
+   * Updates fields on an existing 3D model record.
+   *
+   * @param productId - Owning product ID.
+   * @param data - Partial model fields to update.
+   * @returns Updated model record.
+   */
   update(productId: string, data: Prisma.Model3dUncheckedUpdateInput): Promise<Model3d> {
     return this.prisma.model3d.update({ where: { productId }, data });
   }
 
+  /**
+   * Deletes the 3D model record for a product if one exists.
+   *
+   * @param productId - Owning product ID.
+   */
   async delete(productId: string): Promise<void> {
     await this.prisma.model3d.deleteMany({ where: { productId } });
   }
 }
 
 /**
- * 3D Models: accepts the request, queues it, and processes it in the background.
- * Status transitions: pending -> processing -> ready (or error).
+ * Service managing 3D model ingestion, sequential background processing, and cleanup.
+ *
+ * @remarks
+ * Status lifecycle: `pending` -> `processing` -> `ready` (or `error`).
+ * Jobs run sequentially through an in-memory FIFO queue to bound memory usage.
  */
 @Injectable()
 export class Models3dService implements OnApplicationBootstrap {
@@ -87,7 +132,7 @@ export class Models3dService implements OnApplicationBootstrap {
     @Inject(MODEL_SOURCE_ADAPTERS) private readonly sources: ModelSource[],
   ) {}
 
-  /** Resumes any models left mid-processing if the server restarted. */
+  /** Resumes unfinished model jobs after a server restart or marks unrecoverable ones as `error`. */
   async onApplicationBootstrap(): Promise<void> {
     for (const row of await this.repository.findUnfinished()) {
       if (row.originalPath || row.sourceImages.length > 0) {
@@ -102,11 +147,19 @@ export class Models3dService implements OnApplicationBootstrap {
     }
   }
 
+  /** Whether AI 3D model generation is enabled in the active configuration. */
   get aiEnabled(): boolean {
     return this.ai.enabled;
   }
 
-  /** Signed URL to upload the model file. */
+  /**
+   * Generates a presigned upload ticket for a `.glb` model file.
+   *
+   * @param user - Authenticated owner.
+   * @param request - File size and MIME type metadata.
+   * @returns Presigned upload ticket.
+   * @throws `BadRequestException` when the file exceeds `MAX_MODEL_UPLOAD_BYTES`.
+   */
   createModelUpload(user: MeDto, request: UploadRequest): Promise<UploadTicketDto> {
     if (request.sizeBytes > MAX_MODEL_UPLOAD_BYTES) {
       throw new BadRequestException('El archivo pesa demasiado. El máximo es 100 MB');
@@ -118,7 +171,16 @@ export class Models3dService implements OnApplicationBootstrap {
     );
   }
 
-  /** Records the model source and starts processing. Responds immediately. */
+  /**
+   * Registers a model source for a product and enqueues background processing.
+   *
+   * @param user - Authenticated owner.
+   * @param productId - Target product ID.
+   * @param target - Real-world product dimensions in centimeters.
+   * @param input - Model source registration payload.
+   * @returns Initial `pending` admin model DTO.
+   * @throws `BadRequestException` if another model is already queued/processing or the input is invalid.
+   */
   async start(
     user: MeDto,
     productId: string,
@@ -225,7 +287,15 @@ export class Models3dService implements OnApplicationBootstrap {
     }
   }
 
-  /** Poster image for pre-load display: captured from the viewer in the admin panel and uploaded here. */
+  /**
+   * Ingests a captured poster image for an existing ready 3D model and updates its poster URL.
+   *
+   * @param user - Authenticated owner.
+   * @param productId - Target product ID.
+   * @param tempKey - Temporary storage key of the uploaded poster screenshot.
+   * @returns Updated admin model DTO.
+   * @throws `BadRequestException` if the product has no ready `.glb` model.
+   */
   async setPoster(user: MeDto, productId: string, tempKey: string): Promise<ModelAdminDto> {
     const row = await this.repository.findByProduct(productId);
     if (!row?.glbPath) throw new BadRequestException('El producto todavía no tiene un modelo listo');
@@ -236,18 +306,36 @@ export class Models3dService implements OnApplicationBootstrap {
     return this.toAdmin(updated);
   }
 
+  /**
+   * Retrieves the admin 3D model DTO for a product if one exists.
+   *
+   * @param productId - Product ID.
+   * @returns Admin model DTO, or `null` if the product has no model record.
+   */
   async getAdmin(productId: string): Promise<ModelAdminDto | null> {
     const row = await this.repository.findByProduct(productId);
     return row ? this.toAdmin(row) : null;
   }
 
+  /**
+   * Retrieves the admin 3D model DTO for a product or throws if missing.
+   *
+   * @param productId - Product ID.
+   * @returns Admin model DTO.
+   * @throws `NotFoundException` when the product has no 3D model.
+   */
   async getAdminOrFail(productId: string): Promise<ModelAdminDto> {
     const dto = await this.getAdmin(productId);
     if (!dto) throw new NotFoundException('El producto no tiene modelo 3D');
     return dto;
   }
 
-  /** Published models (with ready .glb) for multiple products. */
+  /**
+   * Returns published 3D model DTOs keyed by product ID for products with a ready `.glb`.
+   *
+   * @param productIds - Product IDs to look up.
+   * @returns Map from product ID to public model DTO.
+   */
   async publicByProducts(productIds: string[]): Promise<Map<string, ModelPublicDto>> {
     const result = new Map<string, ModelPublicDto>();
     if (productIds.length === 0) return result;
@@ -262,17 +350,32 @@ export class Models3dService implements OnApplicationBootstrap {
     return result;
   }
 
+  /**
+   * Batch-loads processing statuses for multiple products.
+   *
+   * @param productIds - Product IDs to look up.
+   * @returns Map from product ID to model status.
+   */
   async statusByProducts(productIds: string[]): Promise<Map<string, ModelStatus>> {
     if (productIds.length === 0) return new Map();
     const rows = await this.repository.findByProducts(productIds);
     return new Map(rows.map((row) => [row.productId, row.status]));
   }
 
+  /**
+   * Lists all product IDs that currently have a ready `.glb` model.
+   *
+   * @returns Array of product IDs.
+   */
   productIdsWithModel(): Promise<string[]> {
     return this.repository.productIdsWithModel();
   }
 
-  /** Removes a product's model (or cleans up everything before deleting the product). */
+  /**
+   * Deletes a product's 3D model record and cleans up all associated files from storage.
+   *
+   * @param productId - Product ID whose 3D model should be removed.
+   */
   async removeForProduct(productId: string): Promise<void> {
     const row = await this.repository.findByProduct(productId);
     if (!row) return;

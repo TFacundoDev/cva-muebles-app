@@ -58,18 +58,30 @@ const envSchema = z.object({
   MESHY_API_KEY: z.string().default(''),
 });
 
+/** Validated API environment configuration inferred from the Zod schema. */
 export type Env = z.infer<typeof envSchema>;
 
 // Example secret from .env.example and docker-compose.yml (publicly committed in the repo).
 const LOCAL_REVALIDATE_SECRET = 'secreto-local';
 
-/** Loads .env (if present) and validates process environment variables. */
+/**
+ * Loads `.env` if present and validates `process.env`.
+ *
+ * @returns Validated environment configuration.
+ * @throws `Error` when environment variables are missing or invalid.
+ */
 export function loadEnv(): Env {
   if (existsSync('.env')) process.loadEnvFile('.env');
   return parseEnv(process.env);
 }
 
-/** Validates without touching disk or process.env so any combination can be tested. */
+/**
+ * Validates environment variables from a plain object without reading disk or `process.env`.
+ *
+ * @param source - Key-value map of raw environment variables.
+ * @returns Validated environment configuration.
+ * @throws `Error` when schema parsing fails or cross-field constraints are violated.
+ */
 export function parseEnv(source: Record<string, string | undefined>): Env {
   const parsed = envSchema.safeParse(source);
   if (!parsed.success) {
@@ -137,18 +149,25 @@ function isSupabaseDatabase(url: string): boolean {
 }
 
 /**
- * Allowed CORS origins. Without a list, development accepts any origin;
- * production never does, even if the validation above changes later.
+ * Resolves allowed CORS origins for the API.
+ *
+ * @remarks
+ * Development accepts any origin when `CORS_ORIGINS` is empty; production never does.
+ *
+ * @param env - Environment subset containing `NODE_ENV` and `CORS_ORIGINS`.
+ * @returns An allowlist of origin URLs, or `true` to allow all origins in non-production.
  */
 export function corsOrigins(env: Pick<Env, 'NODE_ENV' | 'CORS_ORIGINS'>): string[] | true {
   if (env.CORS_ORIGINS.length || env.NODE_ENV === 'production') return env.CORS_ORIGINS;
   return true;
 }
 
+/** Injectable configuration provider exposing validated environment settings. */
 @Injectable()
 export class AppConfig {
   readonly env: Env = loadEnv();
 
+  /** Whether the API is running with `NODE_ENV=production`. */
   get isProduction(): boolean {
     return this.env.NODE_ENV === 'production';
   }

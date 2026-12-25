@@ -9,12 +9,13 @@ import {
 } from 'three';
 import { hash } from './texturas.js';
 
-/** Hacia dónde corre la veta: `v` vertical, `h` horizontal. */
+/** Wood grain orientation: `'v'` for vertical, `'h'` for horizontal. */
 export type Veta = 'v' | 'h';
 
 /** Metros de madera que entran en una repetición de la textura. */
 const ESCALA_VETA = 2.2;
 
+/** 2D board outline expressed as a Three.js `Shape` or an array of `[x, y]` vertices. */
 export type Contorno = Shape | [number, number][];
 
 /** Desfase de la veta derivado de las medidas: tablas distintas no muestran la misma veta. */
@@ -24,8 +25,13 @@ function desfase(...valores: number[]): number {
 }
 
 /**
- * Proyecta la veta en metros reales según hacia dónde mira cada cara. Así un canto y
- * una cara de la misma tabla tienen la veta a la misma escala.
+ * Projects world-scale wood grain UV coordinates onto each face according to its normal,
+ * keeping grain scale consistent across faces and edges of the same board.
+ *
+ * @param geo - Input geometry to assign grain UVs to.
+ * @param dir - Wood grain direction (`'v'` or `'h'`).
+ * @param semilla - Deterministic UV offset seed to vary grain between boards.
+ * @returns Non-indexed geometry with computed `uv` attributes.
  */
 export function proyectarVeta(geo: BufferGeometry, dir: Veta, semilla: number): BufferGeometry {
   const g = geo.index ? geo.toNonIndexed() : geo;
@@ -59,12 +65,32 @@ export function proyectarVeta(geo: BufferGeometry, dir: Veta, semilla: number): 
   return g;
 }
 
-/** Caja dada por dos esquinas opuestas. */
+/**
+ * Creates a wood-grain-mapped axis-aligned box defined by two opposite corners.
+ *
+ * @param x0 - Minimum X coordinate in meters.
+ * @param y0 - Minimum Y coordinate in meters.
+ * @param z0 - Minimum Z coordinate in meters.
+ * @param x1 - Maximum X coordinate in meters.
+ * @param y1 - Maximum Y coordinate in meters.
+ * @param z1 - Maximum Z coordinate in meters.
+ * @param dir - Wood grain direction (`'v'` by default).
+ * @returns Positioned `BufferGeometry` with projected grain UVs.
+ */
 export function caja(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, dir: Veta = 'v') {
   const g = proyectarVeta(new BoxGeometry(x1 - x0, y1 - y0, z1 - z0), dir, desfase(x0, y0, z0, x1, y1, z1));
   return g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
 }
 
+/**
+ * Returns the four corner points of an axis-aligned 2D rectangle.
+ *
+ * @param x0 - Minimum X coordinate.
+ * @param y0 - Minimum Y coordinate.
+ * @param x1 - Maximum X coordinate.
+ * @param y1 - Maximum Y coordinate.
+ * @returns Counter-clockwise corner pairs `[x, y]`.
+ */
 export const rect = (x0: number, y0: number, x1: number, y1: number): [number, number][] => [
   [x0, y0],
   [x1, y0],
@@ -72,19 +98,30 @@ export const rect = (x0: number, y0: number, x1: number, y1: number): [number, n
   [x0, y1],
 ];
 
+/** Bevel and grain-seed options for {@link tabla}. */
 export interface OpcionesTabla {
-  /** Ancho del canto suavizado. */
+  /** Bevel width inset along the board edge in meters. */
   bisel?: number;
-  /** Profundidad del canto suavizado; por defecto igual al ancho. */
+  /** Bevel depth in meters; defaults to `bisel`. */
   biselEspesor?: number;
-  /** Para variar la veta entre tablas de igual forma. */
+  /** Extra seed used to vary wood grain between identically shaped boards. */
   semilla?: number;
 }
 
 /**
- * Contorno plano (en XY) con espesor hacia +Z y el canto suavizado. La cara de adelante
- * queda en z + espesor (ahí se apoyan los tiradores) y el bisel de atrás asoma hasta
- * z - biselEspesor. El bisel queda adentro del contorno: de frente mide lo que dice.
+ * Extrudes a 2D XY outline toward `+Z` with an inset bevel and wood-grain UVs.
+ *
+ * @remarks
+ * The front face sits at `z + espesor` (where handles attach) and the rear bevel
+ * extends back to `z - biselEspesor`. Because the bevel is inset, the outer silhouette
+ * preserves exact front dimensions.
+ *
+ * @param contorno - 2D profile as a `Shape` or array of `[x, y]` points.
+ * @param z - Base Z position in meters.
+ * @param espesor - Board thickness in meters.
+ * @param dir - Wood grain direction.
+ * @param opciones - Optional bevel and grain-seed configuration.
+ * @returns Extruded board geometry with projected grain UVs.
  */
 export function tabla(contorno: Contorno, z: number, espesor: number, dir: Veta, opciones: OpcionesTabla = {}) {
   const bisel = opciones.bisel ?? 0.003;
@@ -104,7 +141,13 @@ export function tabla(contorno: Contorno, z: number, espesor: number, dir: Veta,
   return proyectarVeta(geo, dir, semilla).translate(0, 0, z);
 }
 
-/** Pieza torneada alrededor del eje Y, desde un perfil [radio, altura]. */
+/**
+ * Creates a lathe geometry revolved around the Y axis from `[radius, height]` profile points.
+ *
+ * @param perfil - Sequence of `[radius, height]` profile coordinates in meters.
+ * @param segmentos - Radial segment count around the circumference.
+ * @returns Revolved `LatheGeometry`.
+ */
 export function torneado(perfil: [number, number][], segmentos: number) {
   return new LatheGeometry(
     perfil.map(([r, y]) => new Vector2(r, y)),

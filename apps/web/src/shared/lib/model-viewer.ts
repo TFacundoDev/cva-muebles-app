@@ -1,11 +1,13 @@
 let loading: Promise<void> | null = null;
 
 /**
- * Lazy-loads the 3D viewer library (heavy bundle, so it is only fetched when needed).
+ * Lazy-loads the `@google/model-viewer` 3D viewer library once on demand.
  *
- * Configures it beforehand to use our self-hosted Draco decoder at /draco/ instead
- * of fetching from a Google CDN. The library reads this global setting when the
- * first viewer element is created.
+ * @remarks
+ * Configures the global Draco decoder path to `/draco/` before loading so compressed
+ * `.glb` models decode from self-hosted assets instead of a Google CDN.
+ *
+ * @returns Promise that resolves when the custom element is registered.
  */
 export function loadModelViewer(): Promise<void> {
   if (!loading) {

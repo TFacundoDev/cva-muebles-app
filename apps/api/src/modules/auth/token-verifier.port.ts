@@ -1,4 +1,4 @@
-/** What we know about a user after validating their token. */
+/** Identity claims extracted from a verified authentication token. */
 export interface VerifiedIdentity {
   id: string;
   email: string;
@@ -6,17 +6,29 @@ export interface VerifiedIdentity {
 }
 
 /**
- * The token is authentic, but the account used a disallowed sign-in method.
- * Separate from "invalid token" because signing in again will not fix it.
+ * Error indicating an authentic token whose account used a disallowed sign-in method.
+ *
+ * @remarks
+ * Distinguished from invalid tokens because re-authenticating with the same
+ * account will not resolve it.
  */
 export class LoginMethodNotAllowedError extends Error {}
 
 /**
- * PORT: login verification.
- * The API does not handle sign-in directly; it only verifies tokens issued by
- * the auth provider (Supabase Auth).
+ * Authentication verification port.
+ *
+ * @remarks
+ * The API delegates sign-in to an external provider (e.g., Supabase Auth) and
+ * only verifies issued bearer tokens through this port.
  */
 export abstract class TokenVerifier {
-  /** Returns the verified identity or throws if the token is invalid. */
+  /**
+   * Validates a bearer token and resolves the caller's identity.
+   *
+   * @param token - Raw bearer token string.
+   * @returns Verified user identity.
+   * @throws `Error` when the token is invalid or expired.
+   * @throws `LoginMethodNotAllowedError` when the sign-in provider is disallowed.
+   */
   abstract verify(token: string): Promise<VerifiedIdentity>;
 }

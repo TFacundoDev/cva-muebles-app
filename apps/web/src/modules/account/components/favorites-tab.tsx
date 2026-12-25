@@ -6,7 +6,18 @@ import { ProductCard } from '@/modules/catalog/components/product-card';
 import { useFavorites } from '@/shared/favorites/favorites-context';
 import { Icon, Spinner } from '@/shared/ui/ui';
 
-export function FavoritesTab({ whatsappNumber }: { whatsappNumber: string }) {
+/**
+ * Account tab listing the user's favorited products with a combined WhatsApp inquiry action.
+ *
+ * @param props - Component properties.
+ * @returns Favorites grid, empty state, or loading spinner.
+ */
+export function FavoritesTab({
+  whatsappNumber,
+}: {
+  /** Store WhatsApp number used to build the prefilled inquiry link. */
+  whatsappNumber: string;
+}) {
   const { items, loading } = useFavorites();
 
   if (loading && items.length === 0) {

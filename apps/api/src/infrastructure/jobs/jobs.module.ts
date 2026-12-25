@@ -11,8 +11,11 @@ import { BackupStorage } from '../storage/file-storage.port.js';
 const BACKUPS_TO_KEEP = 8;
 
 /**
- * Scheduled jobs. Run inside the API only when RUN_JOBS=true:
- * set to false on the standby server (Render) so jobs do not run twice.
+ * Scheduled background maintenance service.
+ *
+ * @remarks
+ * Cron handlers only execute when `RUN_JOBS=true` so standby replicas do not
+ * duplicate scheduled work.
  */
 @Injectable()
 export class JobsService {
@@ -25,8 +28,7 @@ export class JobsService {
   ) {}
 
   /**
-   * Supabase pauses free projects after 7 days of inactivity.
-   * One query every 3 days (at 09:00 UTC) prevents that.
+   * Queries the database every 3 days at 09:00 UTC to prevent Supabase free-tier auto-pausing.
    */
   @Cron('0 9 */3 * *')
   async keepDatabaseAwake(): Promise<void> {
@@ -39,7 +41,7 @@ export class JobsService {
     }
   }
 
-  /** Weekly backup: Sundays at 06:00 UTC. */
+  /** Runs the weekly database backup every Sunday at 06:00 UTC. */
   @Cron('0 6 * * 0')
   async weeklyBackup(): Promise<void> {
     if (!this.config.env.RUN_JOBS) return;
@@ -51,9 +53,12 @@ export class JobsService {
   }
 
   /**
-   * Exports all tables to a gzipped JSON file and saves it to private storage.
-   * Replaces the automated backups Supabase only includes on paid plans.
-   * Restored via "pnpm db:restore". Returns the file key, or null if backups are disabled.
+   * Exports all tables to a gzipped JSON archive in private backup storage and prunes older snapshots.
+   *
+   * @remarks
+   * Restorable via `pnpm db:restore`.
+   *
+   * @returns Storage key of the created backup, or `null` if backup storage is disabled.
    */
   async backupNow(): Promise<string | null> {
     if (!this.backups.enabled) {
@@ -74,6 +79,7 @@ export class JobsService {
   }
 }
 
+/** Operational controller exposing health check and manual backup endpoints. */
 @Controller()
 export class OpsController {
   constructor(
@@ -81,7 +87,12 @@ export class OpsController {
     private readonly jobs: JobsService,
   ) {}
 
-  /** Health check endpoint for Fly, Render, and uptime monitoring. */
+  /**
+   * Checks database connectivity for platform health probes and uptime monitoring.
+   *
+   * @param res - Express response used to set HTTP 200 or 503 status.
+   * @returns Health status and database reachability flag.
+   */
   @Get('health')
   @SkipThrottle()
   async health(
@@ -97,7 +108,11 @@ export class OpsController {
     return { status: database ? 'ok' : 'degraded', database };
   }
 
-  /** Manual backup trigger from the admin panel. */
+  /**
+   * Triggers an immediate database backup from the owner admin panel.
+   *
+   * @returns Object containing the created backup key, or `null` if backups are disabled.
+   */
   @Post('admin/backup')
   @HttpCode(200)
   @UseGuards(AuthGuard, OwnerGuard)

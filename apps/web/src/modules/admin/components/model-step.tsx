@@ -14,14 +14,19 @@ import { ModelSourceTabs } from './model-step/model-source-tabs';
 /**
  * Editor step 3: obtain the 3D model from any of the four sources.
  * All paths end with a .glb processed by the API in the background.
+ *
+ * @returns 3D model preview, status notices, source upload/generation tabs, and delete dialog.
  */
 export function ModelStep({
   product,
   onChange,
   onNext,
 }: {
+  /** Product currently being edited. */
   product: ProductAdminDto;
+  /** Callback invoked to reload product data after model changes. */
   onChange(): Promise<void>;
+  /** Callback invoked to advance to the preview and publish step. */
   onNext(): void;
 }) {
   const {

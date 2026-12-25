@@ -22,6 +22,7 @@ function getInitials(name: string): string {
     .join('');
 }
 
+/** Circular user avatar that displays the profile image or falls back to initials on missing/failed loads. */
 export function UserAvatar({
   name,
   avatarUrl,

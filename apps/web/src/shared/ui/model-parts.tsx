@@ -15,8 +15,10 @@ const TAP_DISTANCE = 8;
 const TAP_MS = 500;
 
 /**
- * Doors and drawer that open when tapped directly on the model. Placed inside
- * <model-viewer>; does nothing if the file lacks those animation clips.
+ * Renders interactive door and drawer hotspots inside `<model-viewer>` and handles direct taps on parts.
+ *
+ * @remarks
+ * Renders nothing when the `.glb` file does not expose matching animation clips.
  */
 export function ModelParts({ viewer, src }: { viewer: ModelViewerElement | null; src: string }) {
   const [parts, setParts] = useState<ModelPart[]>([]);

@@ -2,9 +2,16 @@ import { Shape } from 'three';
 import { rect, tabla, torneado } from './tablas.js';
 
 /**
- * Bastidor de una puerta: dos montantes, el travesaño de abajo y el de arriba con la
- * forma que se quiera (arco, hombros). El origen queda en la esquina inferior izquierda,
- * que es donde va la bisagra de una puerta que abre hacia la izquierda.
+ * Builds a four-piece door frame (two stiles, bottom rail, and custom-shaped top rail)
+ * anchored at the bottom-left corner (left-hand hinge origin).
+ *
+ * @param ancho - Total door width in meters.
+ * @param alto - Total door height in meters.
+ * @param montante - Stile width in meters.
+ * @param travesano - Bottom rail height in meters.
+ * @param superior - 2D `Shape` defining the top rail profile.
+ * @param espesor - Frame thickness in meters.
+ * @returns Array of extruded board geometries making up the door frame.
  */
 export function bastidor(
   ancho: number,
@@ -23,8 +30,14 @@ export function bastidor(
 }
 
 /**
- * Agrega a la forma un arco rebajado entre a y b, con la cima en c. Lo usan el travesaño
- * de arriba y el tablero en relieve, por eso es una función aparte.
+ * Appends a segmental arch curve between `a` and `b` peaking at `c` onto a 2D `Shape`.
+ *
+ * @param s - Target Three.js `Shape` path to extend.
+ * @param a - Left X coordinate of the arch span in meters.
+ * @param b - Right X coordinate of the arch span in meters.
+ * @param c - Center X coordinate of the arch crown in meters.
+ * @param y - Base Y coordinate of the arch springline in meters.
+ * @param subida - Arch rise height above `y` in meters.
  */
 export function arco(s: Shape, a: number, b: number, c: number, y: number, subida: number): void {
   s.lineTo(a + 0.03, y);
@@ -32,7 +45,16 @@ export function arco(s: Shape, a: number, b: number, c: number, y: number, subid
   s.bezierCurveTo(c + 0.05, y + subida, b - 0.07, y + subida * 0.9, b - 0.03, y);
 }
 
-/** Travesaño superior con arco: el hueco queda abajo, la madera arriba. */
+/**
+ * Builds an arched top rail `Shape` with the solid wood above and the arch cutout below.
+ *
+ * @param ancho - Total door width in meters.
+ * @param alto - Total door height in meters.
+ * @param montante - Stile width in meters.
+ * @param yArco - Base Y coordinate of the arch springline in meters.
+ * @param subida - Arch rise height in meters.
+ * @returns Closed `Shape` for the arched top rail.
+ */
 export function travesanoArco(ancho: number, alto: number, montante: number, yArco: number, subida: number) {
   const x0 = montante;
   const x1 = ancho - montante;
@@ -46,7 +68,15 @@ export function travesanoArco(ancho: number, alto: number, montante: number, yAr
   return s;
 }
 
-/** Perno metálico de bisagra, vertical, desde (x, y, z) hacia arriba. */
+/**
+ * Builds a vertical cylindrical hinge pin starting at `(x, y, z)` and extending upward.
+ *
+ * @param x - X coordinate in meters.
+ * @param y - Bottom Y coordinate in meters.
+ * @param z - Z coordinate in meters.
+ * @param largo - Pin length in meters.
+ * @returns Lathe geometry for the hinge pin.
+ */
 export function perno(x: number, y: number, z: number, largo: number) {
   return torneado(
     [

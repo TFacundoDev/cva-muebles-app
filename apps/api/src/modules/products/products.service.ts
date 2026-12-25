@@ -23,9 +23,11 @@ import { Models3dService } from '../models3d/models3d.service.js';
 import { ProductsRepository, type ProductWhere } from './products.repository.js';
 
 /**
- * Catalog rules. To assemble a product sheet, gathers data from other modules
- * through their services (category, photos, and 3D model), never by reading
- * their tables directly.
+ * Catalog business logic service assembling products with categories, photos, and 3D models.
+ *
+ * @remarks
+ * Coordinates across module boundaries exclusively through {@link CategoriesService},
+ * {@link MediaService}, and {@link Models3dService}.
  */
 @Injectable()
 export class ProductsService {
@@ -39,6 +41,12 @@ export class ProductsService {
 
   // ---------- Public: published products only ----------
 
+  /**
+   * Lists paginated published products matching the public catalog query.
+   *
+   * @param query - Public catalog filters and pagination options.
+   * @returns Paginated product summaries.
+   */
   async list(query: ProductQuery): Promise<Paginated<ProductSummaryDto>> {
     const empty = { items: [], total: 0, page: query.page, pageSize: query.pageSize };
     const where: ProductWhere = { status: 'published' };
@@ -57,19 +65,36 @@ export class ProductsService {
     return { items: await this.toSummaries(rows), total, page: query.page, pageSize: query.pageSize };
   }
 
+  /**
+   * Fetches full details of a published product by slug.
+   *
+   * @param slug - Product URL slug.
+   * @returns Published product detail DTO.
+   * @throws `NotFoundException` if the product does not exist or is not published.
+   */
   async detailBySlug(slug: string): Promise<ProductDetailDto> {
     const row = await this.repository.findBySlug(slug);
     if (row?.status !== 'published') throw new NotFoundException('El mueble no existe');
     return this.toDetail(row);
   }
 
+  /**
+   * Returns available filter facets derived from published products.
+   *
+   * @returns Product facets DTO.
+   */
   async facets(): Promise<ProductFacetsDto> {
     return { woods: await this.repository.publishedWoods() };
   }
 
   // ---------- For other modules ----------
 
-  /** Minimal data for published products, used to link gallery photos. */
+  /**
+   * Resolves lightweight product references for published products linked to gallery posts.
+   *
+   * @param ids - Product IDs to resolve.
+   * @returns Map from product ID to gallery product reference.
+   */
   async refs(ids: string[]): Promise<Map<string, GalleryProductRef>> {
     const unique = [...new Set(ids)];
     if (unique.length === 0) return new Map();
@@ -88,6 +113,12 @@ export class ProductsService {
     );
   }
 
+  /**
+   * Lists IDs of published products belonging to a category slug.
+   *
+   * @param slug - Category slug.
+   * @returns Matching published product IDs.
+   */
   async publishedIdsByCategorySlug(slug: string): Promise<string[]> {
     const category = await this.categories.findBySlug(slug);
     if (!category) return [];
@@ -95,11 +126,23 @@ export class ProductsService {
     return rows.map((row) => row.id);
   }
 
+  /**
+   * Checks whether a product exists and has `published` status.
+   *
+   * @param id - Product ID.
+   * @returns `true` if the product exists and is published.
+   */
   async isPublished(id: string): Promise<boolean> {
     const row = await this.repository.findById(id);
     return row?.status === 'published';
   }
 
+  /**
+   * Loads summary DTOs for published products matching the provided IDs.
+   *
+   * @param ids - Product IDs to look up.
+   * @returns Summary DTOs for matching published products.
+   */
   async findPublishedSummariesByIds(ids: string[]): Promise<ProductSummaryDto[]> {
     const unique = [...new Set(ids)];
     if (unique.length === 0) return [];
@@ -107,6 +150,13 @@ export class ProductsService {
     return this.toSummaries(rows);
   }
 
+  /**
+   * Returns a product's configured physical dimensions for 3D model scaling.
+   *
+   * @param id - Product ID.
+   * @returns Width, depth, and height in centimeters.
+   * @throws `NotFoundException` when the product does not exist.
+   */
   async dimensions(id: string): Promise<TargetDimensions> {
     const row = await this.getRowOrFail(id);
     return { widthCm: row.widthCm, depthCm: row.depthCm, heightCm: row.heightCm };
@@ -114,6 +164,12 @@ export class ProductsService {
 
   // ---------- Owner panel ----------
 
+  /**
+   * Lists paginated products across all statuses for the admin panel.
+   *
+   * @param query - Admin product filter and pagination parameters.
+   * @returns Paginated admin product summaries including 3D model status.
+   */
   async adminList(query: AdminProductQuery): Promise<Paginated<ProductAdminSummaryDto>> {
     const where: ProductWhere = {};
     if (query.status) where.status = query.status;
@@ -133,6 +189,13 @@ export class ProductsService {
     };
   }
 
+  /**
+   * Fetches full admin product details including 3D model administration state.
+   *
+   * @param id - Product ID.
+   * @returns Product admin detail DTO.
+   * @throws `NotFoundException` when the product does not exist.
+   */
   async adminGet(id: string): Promise<ProductAdminDto> {
     const row = await this.getRowOrFail(id);
     return {
@@ -143,6 +206,14 @@ export class ProductsService {
     };
   }
 
+  /**
+   * Creates a product with a unique slug and revalidates product cache.
+   *
+   * @param input - Validated product creation payload.
+   * @returns Created product admin detail DTO.
+   * @throws `NotFoundException` if the referenced category does not exist.
+   * @throws `ConflictException` if a valid slug cannot be generated from the name.
+   */
   async create(input: ProductInput): Promise<ProductAdminDto> {
     await this.categories.getOrFail(input.categoryId);
     const slug = await this.freeSlug(input.slug ?? slugify(input.name));
@@ -151,6 +222,15 @@ export class ProductsService {
     return this.adminGet(row.id);
   }
 
+  /**
+   * Updates a product and revalidates product and gallery caches.
+   *
+   * @param id - Product ID.
+   * @param input - Partial product update payload.
+   * @returns Updated product admin detail DTO.
+   * @throws `NotFoundException` if the product or target category does not exist.
+   * @throws `ConflictException` if the updated slug is already taken by another product.
+   */
   async update(id: string, input: ProductUpdate): Promise<ProductAdminDto> {
     const current = await this.getRowOrFail(id);
     if (input.categoryId) await this.categories.getOrFail(input.categoryId);
@@ -163,6 +243,12 @@ export class ProductsService {
     return this.adminGet(id);
   }
 
+  /**
+   * Deletes a product along with its stored photos and 3D model files.
+   *
+   * @param id - Product ID.
+   * @throws `NotFoundException` when the product does not exist.
+   */
   async delete(id: string): Promise<void> {
     await this.getRowOrFail(id);
     // Delete files first; photo and model rows cascade on delete.

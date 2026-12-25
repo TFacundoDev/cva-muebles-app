@@ -90,6 +90,7 @@ const ICONS = {
   ),
 } as const;
 
+/** Union of supported SVG icon identifiers in {@link Icon}. */
 export type IconName = keyof typeof ICONS;
 
 /** Thin-line icons sharing a consistent stroke. Decorative only: labels sit alongside them. */
@@ -155,6 +156,7 @@ export function Notice({ kind = 'info', children }: { kind?: 'info' | 'error' | 
   );
 }
 
+/** Loading spinner with an accessible status message. */
 export function Spinner({ label = 'Cargando…' }: { label?: string }) {
   return (
     <div role="status" className="flex items-center gap-3 py-10 text-[14px] text-muted">

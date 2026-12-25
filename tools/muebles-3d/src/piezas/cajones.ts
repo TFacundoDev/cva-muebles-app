@@ -1,8 +1,15 @@
 import { caja } from './tablas.js';
 
 /**
- * Caja interior de un cajón (piso, costados y fondo), detrás del frente. Va de z = 0 hacia
- * atrás. Los márgenes dejan lugar a las guías contra el cuerpo del mueble.
+ * Creates the interior drawer box (bottom, sides, and back) extending from `z = 0` toward `-fondo`.
+ *
+ * @remarks
+ * Side margins leave clearance for drawer slides against the cabinet carcass.
+ *
+ * @param ancho - Front bay width in meters.
+ * @param fondo - Drawer depth in meters.
+ * @param alto - Side wall height in meters.
+ * @returns Array of box geometries forming the drawer interior.
  */
 export function cajaCajon(ancho: number, fondo: number, alto = 0.15) {
   const a = 0.05;

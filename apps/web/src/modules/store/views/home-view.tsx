@@ -30,6 +30,13 @@ const BENEFITS: { icon: IconName; title: string; text: string }[] = [
   },
 ];
 
+/**
+ * Storefront landing view composed of the hero carousel, benefits bar, category cards,
+ * featured products, customer gallery preview, workshop story, and showroom contact section.
+ *
+ * @param props - Component properties.
+ * @returns Complete storefront home page sections.
+ */
 export function HomeView({
   settings,
   categories,
@@ -41,6 +48,7 @@ export function HomeView({
   categories: CategoryDto[];
   products: ProductSummaryDto[];
   galleryPosts: GalleryPostDto[];
+  /** Total catalog product count used to verify whether per-category counts are complete. */
   catalogTotal?: number;
 }) {
   const featured = products.filter((product) => product.featured);

@@ -4,7 +4,11 @@ import { buildWhatsAppLink } from '@cva/shared';
 import { Notice, Spinner } from '@/shared/ui/ui';
 import { useAdminSettings } from '../hooks/use-admin-settings';
 
-/** Store details shown on the storefront: contact info, address, map, and copy. */
+/**
+ * Store details shown on the storefront: contact info, address, map, and copy.
+ *
+ * @returns Store settings form and manual backup trigger section.
+ */
 export function AdminSettingsView() {
   const { settings, form, set, saving, message, backup, save, runBackup } = useAdminSettings();
 

@@ -4,8 +4,11 @@ import { AppConfig } from '../../config/app-config.js';
 import { PrismaClient } from '../../generated/prisma/client.js';
 
 /**
- * Prisma is used directly inside each repository without an intermediate port:
- * the database is not going to change, and an interface here would add boilerplate for no gain.
+ * Injectable Prisma client configured for PostgreSQL via `@prisma/adapter-pg`.
+ *
+ * @remarks
+ * Used directly by repositories without an intermediate port because the
+ * database engine is fixed to PostgreSQL.
  */
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
@@ -20,10 +23,12 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
     });
   }
 
+  /** Connects the Prisma client when the NestJS module initializes. */
   async onModuleInit(): Promise<void> {
     await this.$connect();
   }
 
+  /** Gracefully closes database connections on module shutdown. */
   async onModuleDestroy(): Promise<void> {
     await this.$disconnect();
   }

@@ -1,6 +1,6 @@
 import sharp from 'sharp';
 
-/** Imagen lista para meter en el .glb. */
+/** Encoded texture image ready to embed into a `.glb` document. */
 export interface Imagen {
   datos: Uint8Array;
   tipo: 'image/jpeg' | 'image/png';
@@ -8,16 +8,31 @@ export interface Imagen {
   alto: number;
 }
 
+/** RGB color triplet `[r, g, b]`. */
 export type Rgb = readonly [number, number, number];
 
-/** Hash entero → [0, 1]. Determinista: el mismo código da siempre el mismo .glb. */
+/**
+ * Deterministic 2D integer hash mapped to `[0, 1]` so generated `.glb` files are reproducible.
+ *
+ * @param x - Integer X lattice coordinate.
+ * @param y - Integer Y lattice coordinate.
+ * @returns Deterministic pseudo-random value in `[0, 1]`.
+ */
 export function hash(x: number, y: number): number {
   let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263)) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
 }
 
-/** Ruido de valores. px y py son el período: con ellos la textura se repite sin costura. */
+/**
+ * Smooth periodic 2D value noise; setting `px` and `py` produces seamlessly tileable textures.
+ *
+ * @param x - Horizontal sample coordinate.
+ * @param y - Vertical sample coordinate.
+ * @param px - Horizontal wrapping period.
+ * @param py - Vertical wrapping period.
+ * @returns Interpolated noise sample in `[0, 1]`.
+ */
 export function ruido(x: number, y: number, px = 1e6, py = 1e6): number {
   const i = Math.floor(x);
   const j = Math.floor(y);
@@ -36,7 +51,14 @@ export function ruido(x: number, y: number, px = 1e6, py = 1e6): number {
   return p + (q - p) * u + (r - p) * v + (p - q - r + s) * u * v;
 }
 
-/** Recorre la imagen y arma el buffer RGB crudo. Reemplaza al canvas del navegador. */
+/**
+ * Evaluates a pixel shader callback over an image grid to produce a raw 8-bit RGB buffer.
+ *
+ * @param ancho - Image width in pixels.
+ * @param alto - Image height in pixels.
+ * @param fn - Callback receiving normalized `(u, v)` coordinates in `[0, 1)` and returning RGB values.
+ * @returns Packed RGB byte buffer (`ancho * alto * 3`).
+ */
 export function pintar(ancho: number, alto: number, fn: (u: number, v: number) => Rgb): Uint8Array {
   const datos = new Uint8Array(ancho * alto * 3);
   for (let y = 0, k = 0; y < alto; y++) {
@@ -50,7 +72,15 @@ export function pintar(ancho: number, alto: number, fn: (u: number, v: number) =
   return datos;
 }
 
-/** Las texturas opacas van en JPEG: pesan una fracción del PNG. */
+/**
+ * Compresses a raw RGB buffer into a JPEG {@link Imagen} with `4:4:4` chroma subsampling.
+ *
+ * @param rgb - Packed 8-bit RGB pixel buffer.
+ * @param ancho - Image width in pixels.
+ * @param alto - Image height in pixels.
+ * @param calidad - JPEG quality factor (1–100).
+ * @returns Encoded JPEG image descriptor.
+ */
 export async function aJpeg(rgb: Uint8Array, ancho: number, alto: number, calidad = 85): Promise<Imagen> {
   const datos = await sharp(rgb, { raw: { width: ancho, height: alto, channels: 3 } })
     .jpeg({ quality: calidad, chromaSubsampling: '4:4:4' })
@@ -67,21 +97,39 @@ const aSrgb = (l: number) => {
   return Math.round(Math.min(1, Math.max(0, s)) * 255);
 };
 
+/**
+ * Parses a `#RRGGBB` hex string into 8-bit sRGB channels `[0..255]`.
+ *
+ * @param hex - Hex color string with or without a leading `#`.
+ * @returns 8-bit RGB triplet.
+ */
 export function hexARgb(hex: string): Rgb {
   const n = Number.parseInt(hex.replace('#', ''), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-/** Color en espacio lineal, como lo espera baseColorFactor. */
+/**
+ * Converts a `#RRGGBB` hex color to linear-space `[0..1]` components for glTF `baseColorFactor`.
+ *
+ * @param hex - Hex color string.
+ * @returns Linear RGB triplet.
+ */
 export function hexALineal(hex: string): Rgb {
   const [r, g, b] = hexARgb(hex);
   return [aLineal(r), aLineal(g), aLineal(b)];
 }
 
 /**
- * Tiñe una textura gris con un tono, multiplicando en espacio lineal como lo haría
- * el visor. Así el tono queda horneado en la imagen y el color base puede ser blanco:
- * el AR del iPhone ignora el color multiplicado pero respeta el cambio de textura.
+ * Tints a grayscale RGB texture by a target hex color in linear space so the finish tone
+ * is baked directly into the texture image.
+ *
+ * @remarks
+ * Baking the tint allows `baseColorFactor` to remain white, which avoids iOS Quick Look
+ * ignoring multiplied color factors while still honoring variant texture swaps.
+ *
+ * @param gris - Raw grayscale RGB pixel buffer.
+ * @param tono - Target `#RRGGBB` tint color.
+ * @returns Tinted raw RGB pixel buffer.
  */
 export function tenir(gris: Uint8Array, tono: string): Uint8Array {
   const t = hexALineal(tono);
@@ -93,9 +141,14 @@ export function tenir(gris: Uint8Array, tono: string): Uint8Array {
 
 /* ---------- Texturas de los materiales ---------- */
 
+/** Side length in pixels of the seamless procedural wood grain texture. */
 export const LADO_VETA = 512;
 
-/** Veta de madera clara, sin teñir. Se repite sin costura en los dos ejes. */
+/**
+ * Generates a seamlessly tileable untinted light wood grain RGB buffer.
+ *
+ * @returns Raw RGB pixel buffer of size `LADO_VETA × LADO_VETA`.
+ */
 export function veta(): Uint8Array {
   return pintar(LADO_VETA, LADO_VETA, (u, v) => {
     const curva = ruido(u * 4, v * 2, 4, 2) * 0.09;
@@ -107,9 +160,14 @@ export function veta(): Uint8Array {
   });
 }
 
+/** Pixel dimensions of the procedural granite countertop texture. */
 export const GRANITO = { ancho: 1024, alto: 512 } as const;
 
-/** Granito oscuro con motas y alguna vena. Se mapea una sola vez sobre la mesada. */
+/**
+ * Generates a dark speckled granite texture with subtle mineral veins for the countertop.
+ *
+ * @returns Raw RGB pixel buffer of size `GRANITO.ancho × GRANITO.alto`.
+ */
 export function granito(): Uint8Array {
   return pintar(GRANITO.ancho, GRANITO.alto, (u, v) => {
     const x = u * 30;
@@ -135,11 +193,14 @@ export function granito(): Uint8Array {
   });
 }
 
+/** Side length in pixels of the wavy glass normal map texture. */
 export const LADO_ONDA = 256;
 
 /**
- * Ondas del vidrio como mapa de normales. El original usaba un mapa de relieve (bump),
- * que glTF no tiene: se deriva la normal de la altura con diferencias finitas.
+ * Generates an OpenGL-convention tangent-space normal map simulating wavy cathedral glass.
+ *
+ * @param fuerza - Slope amplification factor controlling wave steepness.
+ * @returns Raw RGB normal map buffer of size `LADO_ONDA × LADO_ONDA`.
  */
 export function ondasNormal(fuerza = 2.5): Uint8Array {
   const n = LADO_ONDA;

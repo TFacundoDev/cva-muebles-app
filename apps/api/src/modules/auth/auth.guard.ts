@@ -13,7 +13,9 @@ import { LoginMethodNotAllowedError, TokenVerifier, type VerifiedIdentity } from
 
 type RequestWithUser = Request & { user?: MeDto };
 
-/** Requires a valid token and attaches the user profile to request.user. */
+/**
+ * Route guard that verifies a Bearer token and attaches the user profile to `request.user`.
+ */
 @Injectable()
 export class AuthGuard implements CanActivate {
   constructor(
@@ -21,6 +23,14 @@ export class AuthGuard implements CanActivate {
     private readonly users: UsersService,
   ) {}
 
+  /**
+   * Validates the Authorization Bearer token and hydrates `request.user`.
+   *
+   * @param context - NestJS execution context.
+   * @returns `true` when authentication succeeds.
+   * @throws `UnauthorizedException` when the token is missing or invalid.
+   * @throws `ForbiddenException` when the account used a disallowed sign-in provider.
+   */
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<RequestWithUser>();
     const header = req.headers.authorization ?? '';
@@ -40,9 +50,18 @@ export class AuthGuard implements CanActivate {
   }
 }
 
-/** Runs after AuthGuard: allows only the store owner. */
+/**
+ * Route guard restricting access to store owners; must run after {@link AuthGuard}.
+ */
 @Injectable()
 export class OwnerGuard implements CanActivate {
+  /**
+   * Ensures the authenticated user has the `owner` role.
+   *
+   * @param context - NestJS execution context.
+   * @returns `true` if `request.user.role === 'owner'`.
+   * @throws `ForbiddenException` when the user is not an owner.
+   */
   canActivate(context: ExecutionContext): boolean {
     const req = context.switchToHttp().getRequest<RequestWithUser>();
     if (req.user?.role !== 'owner') {
@@ -52,7 +71,7 @@ export class OwnerGuard implements CanActivate {
   }
 }
 
-/** @CurrentUser() on a controller parameter injects the authenticated profile. */
+/** Parameter decorator injecting the authenticated {@link MeDto} profile from the request. */
 export const CurrentUser = createParamDecorator((_: unknown, context: ExecutionContext): MeDto => {
   const req = context.switchToHttp().getRequest<RequestWithUser>();
   if (!req.user) throw new UnauthorizedException();

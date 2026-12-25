@@ -4,9 +4,13 @@ import { UsersController } from './users.controller.js';
 import { UsersRepository } from './users.repository.js';
 import { UsersService } from './users.service.js';
 
-// The admin users screen lives in the gallery module (AdminUsersController),
-// because it displays how many photos each person uploaded.
-// Global: auth guards need it from any module.
+/**
+ * Global user profile module used by auth guards across the application.
+ *
+ * @remarks
+ * The read-only admin users listing lives in `GalleryModule`
+ * (`AdminUsersController`) because it aggregates each user's uploaded photo count.
+ */
 @Global()
 @Module({
   imports: [MediaModule],

@@ -24,6 +24,8 @@ const TABS = [
  * Admin panel shell. Decides what to render based on session state: login,
  * "no access", or the panel. This is only for UX convenience: real protection
  * lives in the API, which rejects any /admin request without an owner token.
+ *
+ * @returns The admin layout shell, login passthrough, or access-denied state.
  */
 export function AdminShell({ children }: { children: ReactNode }) {
   const { status, me, signOut } = useAuth();

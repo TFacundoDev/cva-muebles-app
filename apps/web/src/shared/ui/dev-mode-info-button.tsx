@@ -5,7 +5,9 @@ import { useAuth } from '@/shared/auth/auth-context';
 
 /**
  * Subtle dev-mode notice button for the top-right corner of dark login cards.
- * Only shown when `mode === 'dev'`.
+ *
+ * @remarks
+ * Renders nothing outside `dev` auth mode.
  */
 export function DevModeInfoButton({ message }: { message?: string }) {
   const { mode } = useAuth();

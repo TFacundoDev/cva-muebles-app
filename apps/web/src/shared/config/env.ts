@@ -13,5 +13,8 @@ export const SITE_URL = clean(process.env.NEXT_PUBLIC_SITE_URL, 'http://localhos
 export const AUTH_MODE: 'supabase' | 'dev' =
   process.env.NEXT_PUBLIC_AUTH_MODE === 'dev' ? 'dev' : 'supabase';
 
+/** Supabase project URL used for browser OAuth sign-in. */
 export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
+
+/** Public Supabase anonymous key used to initialize the browser auth client. */
 export const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '';

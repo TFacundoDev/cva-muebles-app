@@ -6,7 +6,11 @@ import { errorMessage } from '@/shared/api/browser-client';
 import { useApiData, useAuth } from '@/shared/auth/auth-context';
 import { ADMIN_PATHS, createAdminBackup, saveAdminSettings } from '../services/admin.client';
 
-/** State and actions for store settings and manual backup. */
+/**
+ * Manages store settings form state, validation, saving, and manual backup execution.
+ *
+ * @returns Settings query state, form field bindings, feedback messages, and save/backup actions.
+ */
 export function useAdminSettings() {
   const { api } = useAuth();
   const settings = useApiData<StoreSettings>(ADMIN_PATHS.settings);

@@ -10,14 +10,11 @@ interface SupabaseClaims extends JWTPayload {
 }
 
 /**
- * ADAPTER: Supabase Auth.
- * Newer projects sign with asymmetric keys and publish public keys via JWKS;
- * older ones sign with a shared secret (HS256). Uses the secret if
- * SUPABASE_JWT_SECRET is set; otherwise falls back to JWKS.
+ * Supabase Auth {@link TokenVerifier} adapter verifying JWTs via HS256 secret or remote JWKS.
  *
- * Only Google-created accounts are allowed. Owner role is derived from email,
- * and Google guarantees a verified email; with email/password, if unconfirmed
- * signups were enabled, anyone could register using the owner's address.
+ * @remarks
+ * Only accounts created with Google are accepted because the owner role is granted
+ * by email and Google guarantees verified ownership.
  */
 export class SupabaseTokenVerifier implements TokenVerifier {
   private readonly issuer: string;
@@ -31,6 +28,14 @@ export class SupabaseTokenVerifier implements TokenVerifier {
     this.jwks = createRemoteJWKSet(new URL(`${this.issuer}/.well-known/jwks.json`));
   }
 
+  /**
+   * Verifies a Supabase JWT and extracts the user's identity.
+   *
+   * @param token - Raw JWT string from the Authorization header.
+   * @returns Verified user ID, lowercase email, and display name.
+   * @throws `Error` when JWT verification fails or required claims are missing.
+   * @throws `LoginMethodNotAllowedError` when the account was not created via Google.
+   */
   async verify(token: string): Promise<VerifiedIdentity> {
     const options = { issuer: this.issuer, audience: 'authenticated' };
     const { payload } = this.secret

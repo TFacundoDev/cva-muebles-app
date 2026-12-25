@@ -8,6 +8,7 @@ import type {
 } from '@cva/shared';
 import type { Api } from '@/shared/api/browser-client';
 
+/** Endpoint builders and paths consumed by admin panel hooks. */
 export const ADMIN_PATHS = {
   products: (query?: string) => `/admin/products?pageSize=100${query ? `&q=${encodeURIComponent(query)}` : ''}`,
   categories: '/categories',
@@ -18,27 +19,59 @@ export const ADMIN_PATHS = {
   modelCapabilities: '/admin/model-capabilities',
 } as const;
 
-/** Fetches full product details for editing in the admin panel. */
+/**
+ * Fetches full product details for editing in the admin panel.
+ *
+ * @param api - Authenticated browser API client.
+ * @param id - Product identifier.
+ * @returns Admin product detail DTO.
+ */
 export function getAdminProduct(api: Api, id: string): Promise<ProductAdminDto> {
   return api.get<ProductAdminDto>(`/admin/products/${id}`);
 }
 
-/** Creates a new product from the admin editor. */
+/**
+ * Creates a new product from the admin editor.
+ *
+ * @param api - Authenticated browser API client.
+ * @param data - Product input payload.
+ * @returns Newly created admin product DTO.
+ */
 export function createAdminProduct(api: Api, data: Record<string, unknown>): Promise<ProductAdminDto> {
   return api.post<ProductAdminDto>('/admin/products', data);
 }
 
-/** Partially updates an existing product (details or status). */
+/**
+ * Partially updates an existing product's details or publication status.
+ *
+ * @param api - Authenticated browser API client.
+ * @param id - Product identifier.
+ * @param data - Partial product fields to update.
+ * @returns Updated admin product DTO.
+ */
 export function updateAdminProduct(api: Api, id: string, data: Record<string, unknown>): Promise<ProductAdminDto> {
   return api.patch<ProductAdminDto>(`/admin/products/${id}`, data);
 }
 
-/** Deletes a product from the catalog. */
+/**
+ * Deletes a product from the catalog.
+ *
+ * @param api - Authenticated browser API client.
+ * @param id - Product identifier.
+ */
 export function deleteAdminProduct(api: Api, id: string): Promise<void> {
   return api.del(`/admin/products/${id}`);
 }
 
-/** Uploads a product image and returns its storage key. */
+/**
+ * Uploads a product image directly to object storage and returns its storage key.
+ *
+ * @param api - Authenticated browser API client.
+ * @param productId - Product identifier.
+ * @param file - Image binary to upload.
+ * @param onProgress - Optional progress callback receiving a fraction in `[0, 1]`.
+ * @returns Uploaded storage object key.
+ */
 export function uploadProductImage(
   api: Api,
   productId: string,
@@ -48,27 +81,62 @@ export function uploadProductImage(
   return api.upload(`/admin/products/${productId}/images/upload-url`, file, undefined, onProgress);
 }
 
-/** Registers an uploaded image on a product. */
+/**
+ * Registers an uploaded image key on a product.
+ *
+ * @param api - Authenticated browser API client.
+ * @param productId - Product identifier.
+ * @param key - Storage key returned by {@link uploadProductImage}.
+ * @returns Created image DTO.
+ */
 export function addProductImage(api: Api, productId: string, key: string): Promise<ImageDto> {
   return api.post<ImageDto>(`/admin/products/${productId}/images`, { key });
 }
 
-/** Reorders a product's images according to the given array of IDs. */
+/**
+ * Reorders a product's images to match the given array of image IDs.
+ *
+ * @param api - Authenticated browser API client.
+ * @param productId - Product identifier.
+ * @param ids - Ordered list of image identifiers.
+ * @returns Reordered product image DTOs.
+ */
 export function reorderProductImages(api: Api, productId: string, ids: string[]): Promise<ImageDto[]> {
   return api.put<ImageDto[]>(`/admin/products/${productId}/images/order`, { ids });
 }
 
-/** Deletes an image from a product. */
+/**
+ * Deletes an image from a product.
+ *
+ * @param api - Authenticated browser API client.
+ * @param productId - Product identifier.
+ * @param imageId - Image identifier.
+ */
 export function deleteProductImage(api: Api, productId: string, imageId: string): Promise<void> {
   return api.del(`/admin/products/${productId}/images/${imageId}`);
 }
 
-/** Fetches the 3D model status for a product. */
+/**
+ * Fetches the 3D model processing status and metadata for a product.
+ *
+ * @param api - Authenticated browser API client.
+ * @param productId - Product identifier.
+ * @returns Admin 3D model DTO.
+ */
 export function getProductModel(api: Api, productId: string): Promise<ModelAdminDto> {
   return api.get<ModelAdminDto>(`/admin/products/${productId}/model`);
 }
 
-/** Uploads a file (.glb or image) associated with a product's 3D model. */
+/**
+ * Uploads a `.glb` model or reference/poster image associated with a product's 3D model.
+ *
+ * @param api - Authenticated browser API client.
+ * @param productId - Product identifier.
+ * @param file - File blob to upload.
+ * @param kind - Upload slot kind (`'model'` or `'image'`).
+ * @param onProgress - Optional progress callback receiving a fraction in `[0, 1]`.
+ * @returns Uploaded storage object key.
+ */
 export function uploadProductModelFile(
   api: Api,
   productId: string,
@@ -79,7 +147,14 @@ export function uploadProductModelFile(
   return api.upload(`/admin/products/${productId}/model/upload-url`, file, { kind }, onProgress);
 }
 
-/** Attaches a manually uploaded 3D model to the product. */
+/**
+ * Attaches an uploaded 3D model file to a product.
+ *
+ * @param api - Authenticated browser API client.
+ * @param productId - Product identifier.
+ * @param payload - Model source kind and uploaded storage key.
+ * @returns Updated admin 3D model DTO.
+ */
 export function attachProductModel(
   api: Api,
   productId: string,
@@ -88,7 +163,14 @@ export function attachProductModel(
   return api.post<ModelAdminDto>(`/admin/products/${productId}/model`, payload);
 }
 
-/** Requests AI 3D model generation from uploaded photos. */
+/**
+ * Requests AI 3D model generation from uploaded product photos.
+ *
+ * @param api - Authenticated browser API client.
+ * @param productId - Product identifier.
+ * @param imageKeys - Storage keys of uploaded reference photos.
+ * @returns Queued admin 3D model DTO.
+ */
 export function generateProductModelWithAi(
   api: Api,
   productId: string,
@@ -97,22 +179,47 @@ export function generateProductModelWithAi(
   return api.post<ModelAdminDto>(`/admin/products/${productId}/model`, { source: 'ai', imageKeys });
 }
 
-/** Saves the generated poster image for a product's 3D model. */
+/**
+ * Saves the captured poster image for a product's 3D model.
+ *
+ * @param api - Authenticated browser API client.
+ * @param productId - Product identifier.
+ * @param key - Storage key of the uploaded poster image.
+ * @returns Updated admin 3D model DTO.
+ */
 export function saveProductModelPoster(api: Api, productId: string, key: string): Promise<ModelAdminDto> {
   return api.post<ModelAdminDto>(`/admin/products/${productId}/model/poster`, { key });
 }
 
-/** Deletes the 3D model associated with a product. */
+/**
+ * Deletes the 3D model associated with a product.
+ *
+ * @param api - Authenticated browser API client.
+ * @param productId - Product identifier.
+ */
 export function deleteProductModel(api: Api, productId: string): Promise<void> {
   return api.del(`/admin/products/${productId}/model`);
 }
 
-/** Creates a new product category. */
+/**
+ * Creates a new product category.
+ *
+ * @param api - Authenticated browser API client.
+ * @param name - Display name of the new category.
+ * @returns Server response payload.
+ */
 export function createAdminCategory(api: Api, name: string): Promise<unknown> {
   return api.post('/admin/categories', { name });
 }
 
-/** Updates a category's name or sort order. */
+/**
+ * Updates a category's name or sort order.
+ *
+ * @param api - Authenticated browser API client.
+ * @param id - Category identifier.
+ * @param data - Fields to update (`name` and/or `sortOrder`).
+ * @returns Server response payload.
+ */
 export function updateAdminCategory(
   api: Api,
   id: string,
@@ -121,27 +228,55 @@ export function updateAdminCategory(
   return api.patch(`/admin/categories/${id}`, data);
 }
 
-/** Deletes a category. */
+/**
+ * Deletes a category.
+ *
+ * @param api - Authenticated browser API client.
+ * @param id - Category identifier.
+ */
 export function deleteAdminCategory(api: Api, id: string): Promise<void> {
   return api.del(`/admin/categories/${id}`);
 }
 
-/** Updates the moderation status of a gallery post. */
+/**
+ * Updates the moderation status of a customer gallery post.
+ *
+ * @param api - Authenticated browser API client.
+ * @param id - Gallery post identifier.
+ * @param status - Target moderation status.
+ * @returns Server response payload.
+ */
 export function moderateGalleryPost(api: Api, id: string, status: GalleryStatus): Promise<unknown> {
   return api.patch(`/admin/gallery/${id}`, { status });
 }
 
-/** Permanently deletes a gallery post. */
+/**
+ * Permanently deletes a gallery post.
+ *
+ * @param api - Authenticated browser API client.
+ * @param id - Gallery post identifier.
+ */
 export function deleteGalleryPost(api: Api, id: string): Promise<void> {
   return api.del(`/admin/gallery/${id}`);
 }
 
-/** Saves general store settings. */
+/**
+ * Saves general store settings.
+ *
+ * @param api - Authenticated browser API client.
+ * @param data - Validated store settings payload.
+ * @returns Saved store settings.
+ */
 export function saveAdminSettings(api: Api, data: StoreSettings): Promise<StoreSettings> {
   return api.patch<StoreSettings>('/admin/settings', data);
 }
 
-/** Triggers a manual backup of store data. */
+/**
+ * Triggers a manual backup of store data.
+ *
+ * @param api - Authenticated browser API client.
+ * @returns Backup result containing the archive filename, or `null` if backups are unconfigured.
+ */
 export function createAdminBackup(api: Api): Promise<{ file: string | null }> {
   return api.post<{ file: string | null }>('/admin/backup');
 }

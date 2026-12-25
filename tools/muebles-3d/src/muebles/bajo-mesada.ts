@@ -8,24 +8,26 @@ import { ruido } from '../piezas/texturas.js';
 import { tirador } from '../piezas/tiradores.js';
 
 /**
- * Medidas en metros. OJO: son DE EJEMPLO (150 × 90 × 56 cm), sacadas del boceto.
- * Hay que confirmarlas con el mueble real antes de publicarlo como producto.
+ * Reference dimensions in meters for the under-counter cabinet (150 × 90 × 56 cm).
+ *
+ * @remarks
+ * Sketch-derived example dimensions; verify against the physical piece before publishing.
  */
 export const MEDIDAS = {
-  /** Ancho de la mesada, que es lo más ancho del mueble. */
+  /** Overall countertop width (widest span of the unit). */
   ancho: 1.5,
-  /** Alto total, con la mesada. */
+  /** Total unit height including the granite countertop. */
   alto: 0.9,
-  /** Profundidad de la mesada. Con los tiradores llega a ~59,7 cm. */
+  /** Countertop depth (~59.7 cm including front knobs). */
   fondoMesada: 0.56,
   espesorMesada: 0.032,
-  /** Ancho del cuerpo, debajo de la mesada. */
+  /** Cabinet carcass width beneath the countertop. */
   anchoCuerpo: 1.44,
-  /** Z de la cara del frente del cuerpo y de su fondo. */
+  /** Front face Z coordinate of the cabinet carcass. */
   frente: 0.25,
   fondo: -0.27,
   espesorPuerta: 0.022,
-  /** X de la división entre la puerta vidriada y el resto. */
+  /** X coordinate dividing the glazed door bay from the right-hand bay. */
   division: -0.2,
 } as const;
 
@@ -224,7 +226,12 @@ function unirConUV(geos: BufferGeometry[]): BufferGeometry {
   return unida;
 }
 
-/** Bajo mesada de cocina: puerta vidriada, dos puertas con arco y un cajón. */
+/**
+ * Builds the `bajo-mesada` under-counter kitchen cabinet with a glazed door,
+ * twin arched panel doors, a drawer, and a granite countertop.
+ *
+ * @returns Assembled `Mueble` definition for the under-counter cabinet.
+ */
 export function bajoMesada(): Mueble {
   return {
     nombre: 'bajo-mesada',

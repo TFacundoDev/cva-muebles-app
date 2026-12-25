@@ -6,7 +6,11 @@ import { errorMessage } from '@/shared/api/browser-client';
 import { useApiData, useAuth } from '@/shared/auth/auth-context';
 import { ADMIN_PATHS, deleteAdminProduct, updateAdminProduct } from '../services/admin.client';
 
-/** State and CRUD actions for the admin products list. */
+/**
+ * Manages search, visibility toggling, and deletion state for the admin products list.
+ *
+ * @returns Products query state, search controls, status toggle, and delete confirmation handlers.
+ */
 export function useAdminProducts() {
   const { api } = useAuth();
   const [search, setSearch] = useState('');

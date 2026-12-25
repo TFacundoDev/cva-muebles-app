@@ -30,7 +30,12 @@ const STATUS_BADGES: Record<string, { label: string; className: string }> = {
   },
 };
 
-/** Form for a customer to upload a photo of their furniture to the gallery. */
+/**
+ * Customer gallery submission flow (`/galeria/subir`).
+ * Prompts unauthenticated visitors to sign in, then presents the photo upload form and submission history.
+ *
+ * @returns Loading spinner, sign-in card, or upload form alongside previous submissions.
+ */
 export function UploadPhotoForm() {
   const {
     status,

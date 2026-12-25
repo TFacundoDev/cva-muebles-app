@@ -11,9 +11,13 @@ const KNOWN_TAGS = new Set<string>(Object.values(CACHE_TAGS));
 const STALE_SECONDS = 24 * 60 * 60;
 
 /**
- * Called by the API when the owner changes data so the store regenerates
- * without waiting for the cache to expire. Protected by a shared secret
- * (REVALIDATE_SECRET, matching on both web and API).
+ * Handles on-demand ISR cache revalidation triggered by the API when store data changes.
+ *
+ * @remarks
+ * Protected by the shared `REVALIDATE_SECRET` header matching between web and API.
+ *
+ * @param request - Incoming POST request containing a JSON `tags` array.
+ * @returns JSON response listing the revalidated tags, or 401 when unauthorized.
  */
 export async function POST(request: NextRequest) {
   const secret = process.env.REVALIDATE_SECRET;

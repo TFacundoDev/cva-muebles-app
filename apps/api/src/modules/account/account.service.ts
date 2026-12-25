@@ -7,8 +7,11 @@ import { UsersService } from '../users/users.service.js';
 import { AccountRepository } from './account.repository.js';
 
 /**
- * Account deletion: deletes store data, not the Supabase Auth user
- * (the API does not hold the admin service key).
+ * Service coordinating store account deletion and orphaned media cleanup.
+ *
+ * @remarks
+ * Deletes store database records and uploaded files, but does not delete the
+ * external Supabase Auth user because the API does not hold the service role key.
  */
 @Injectable()
 export class AccountService {
@@ -21,6 +24,11 @@ export class AccountService {
     private readonly webCache: WebCacheService,
   ) {}
 
+  /**
+   * Deletes all store data and storage files belonging to the given user.
+   *
+   * @param user - Authenticated user requesting deletion.
+   */
   async deleteAccount(user: MeDto): Promise<void> {
     const { avatarPath, imagePaths } = await this.repository.deleteUserData(user.id);
     this.users.forget(user.id);

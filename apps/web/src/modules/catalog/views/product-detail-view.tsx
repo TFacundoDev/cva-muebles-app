@@ -15,6 +15,13 @@ import { Icon, SectionTitle } from '@/shared/ui/ui';
 import { ProductGrid } from '../components/product-card';
 import { ArButton, ProductStage, ViewerProvider } from '../components/product-viewer';
 
+/**
+ * Product detail view featuring breadcrumbs, 3D/photo stage, specifications, AR/WhatsApp actions,
+ * customer gallery submissions, and related products.
+ *
+ * @param props - Component properties.
+ * @returns Complete product detail page layout.
+ */
 export function ProductDetailView({
   product,
   settings,
@@ -22,8 +29,11 @@ export function ProductDetailView({
   relatedProducts,
 }: {
   product: ProductDetailDto;
+  /** Store settings providing WhatsApp contact number and message template. */
   settings: StoreSettings;
+  /** Approved customer gallery photos featuring this product. */
   galleryPosts: GalleryPostDto[];
+  /** Candidate products from the same category (excluding the current item). */
   relatedProducts: ProductSummaryDto[];
 }) {
   const others = relatedProducts.filter((item) => item.id !== product.id).slice(0, 4);

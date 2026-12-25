@@ -6,16 +6,21 @@ import { useAuth } from '@/shared/auth/auth-context';
 import { Notice } from '@/shared/ui/ui';
 
 /**
- * Sign-in screen. In production it shows only a Google button; in dev mode
- * it allows signing in with any email to test without Supabase.
+ * Sign-in control. Shows a Google OAuth button in Supabase mode or a passwordless email/name form in dev mode.
+ *
+ * @param props - Component properties.
+ * @returns Rendered authentication action button or dev-mode login form.
  */
 export function LoginPanel({
   ownerHint = false,
   hideDevInfo = false,
   redirectTo,
 }: {
+  /** Pre-fills owner credentials and displays an `OWNER_EMAILS` hint in dev mode. */
   ownerHint?: boolean;
+  /** Hides the inline dev-mode info toggle when the parent container already provides one. */
   hideDevInfo?: boolean;
+  /** Relative or absolute URL to redirect to after Google OAuth completes. */
   redirectTo?: string;
 }) {
   const { mode, signInWithGoogle, signInDev, error } = useAuth();

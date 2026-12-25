@@ -3,6 +3,7 @@ import { AccountController } from './account.controller.js';
 import { AccountRepository } from './account.repository.js';
 import { AccountService } from './account.service.js';
 
+/** Self-service customer account management module (account deletion). */
 @Module({
   controllers: [AccountController],
   providers: [AccountRepository, AccountService],

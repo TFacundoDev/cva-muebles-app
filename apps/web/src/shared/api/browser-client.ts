@@ -4,7 +4,15 @@ import { PUBLIC_API_URL } from '@/shared/config/env';
 // Browser API client (owner panel and photo uploads).
 // Attaches the session token to each request.
 
+/** Error thrown by the browser API client for HTTP errors and network failures. */
 export class ApiError extends Error {
+  /**
+   * Creates an {@link ApiError} instance.
+   *
+   * @param status - HTTP status code, or 0 for network failures.
+   * @param message - Human-readable error message.
+   * @param details - Optional validation detail messages from the server.
+   */
   constructor(
     readonly status: number,
     message: string,
@@ -19,17 +27,29 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Extracts a user-facing error message from an unknown thrown value.
+ *
+ * @param error - Caught error value.
+ * @returns Formatted error message suitable for UI display.
+ */
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) return error.full;
   if (error instanceof Error) return error.message;
   return 'Ocurrió un error inesperado';
 }
 
+/** Authenticated browser API client for owner panel and user actions. */
 export interface Api {
+  /** Sends a GET request and parses the JSON response. */
   get<T>(path: string): Promise<T>;
+  /** Sends a POST request with an optional JSON body. */
   post<T>(path: string, body?: unknown): Promise<T>;
+  /** Sends a PATCH request with a JSON body. */
   patch<T>(path: string, body: unknown): Promise<T>;
+  /** Sends a PUT request with a JSON body. */
   put<T>(path: string, body: unknown): Promise<T>;
+  /** Sends a DELETE request. */
   del<T = void>(path: string): Promise<T>;
   /** Uploads a file in two steps: requests a signed URL and uploads directly to storage. */
   upload(
@@ -40,6 +60,12 @@ export interface Api {
   ): Promise<string>;
 }
 
+/**
+ * Creates a browser API client that attaches the bearer token to each request.
+ *
+ * @param getToken - Async callback returning the current session token or null.
+ * @returns Configured API client instance.
+ */
 export function createApi(getToken: () => Promise<string | null>): Api {
   async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
     const token = await getToken();

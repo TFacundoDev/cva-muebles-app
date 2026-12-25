@@ -9,6 +9,8 @@ import { useModelPreview } from '../../hooks/use-model-step';
 /**
  * Displays the published model and captures the cover poster directly from the
  * viewer itself so the server does not need to render anything.
+ *
+ * @returns Interactive 3D model viewer with cover poster capture button.
  */
 export function ModelPreview({
   productId,
@@ -17,10 +19,15 @@ export function ModelPreview({
   hasPoster,
   onPoster,
 }: {
+  /** Identifier of the product owning this model. */
   productId: string;
+  /** Product display name used for accessible viewer alt text. */
   name: string;
+  /** Public or signed URL of the `.glb` model file. */
   glbUrl: string;
+  /** Whether a poster image has already been saved for the model. */
   hasPoster: boolean;
+  /** Callback invoked with the updated model DTO after saving a poster. */
   onPoster(model: ModelAdminDto): void;
 }) {
   const { ready, state, capture, setViewer } = useModelPreview({ productId, hasPoster, onSaved: onPoster });

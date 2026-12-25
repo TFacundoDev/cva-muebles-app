@@ -3,8 +3,7 @@ import { FileStorage } from '../../../infrastructure/storage/file-storage.port.j
 import { AiModelProvider, type ModelJob, ModelProcessingError, ModelSource } from '../ports.js';
 
 /**
- * ADAPTER: generates the 3D model with AI from furniture photos.
- * Provider-agnostic: delegates generation to the AiModelProvider port.
+ * {@link ModelSource} adapter that generates a raw `.glb` model from product photos via {@link AiModelProvider}.
  */
 @Injectable()
 export class AiPhotosSource extends ModelSource {
@@ -17,6 +16,13 @@ export class AiPhotosSource extends ModelSource {
     super();
   }
 
+  /**
+   * Reads stored WebP reference photos and delegates 3D generation to the configured AI provider.
+   *
+   * @param job - Model job descriptor containing `sourceImages` keys.
+   * @returns Raw `.glb` binary buffer returned by the AI provider.
+   * @throws `ModelProcessingError` if AI generation is disabled or no reference images were provided.
+   */
   async fetchOriginal(job: ModelJob): Promise<Buffer> {
     if (!this.provider.enabled) {
       throw new ModelProcessingError('La generación con IA no está configurada.');

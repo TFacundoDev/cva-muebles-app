@@ -11,7 +11,11 @@ import {
   updateAdminCategory,
 } from '../services/admin.client';
 
-/** State and CRUD actions for catalog categories. */
+/**
+ * Manages state and CRUD actions for catalog categories in the admin panel.
+ *
+ * @returns Categories query state, form state, and create/rename/reorder/delete actions.
+ */
 export function useAdminCategories() {
   const { api } = useAuth();
   const categories = useApiData<CategoryDto[]>(ADMIN_PATHS.categories);

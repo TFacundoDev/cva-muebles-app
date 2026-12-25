@@ -5,20 +5,36 @@ import { Icon } from '@/shared/ui/ui';
 import { ProductGrid } from '../components/product-card';
 import { getCategories, getFacets, getProducts } from '../services/catalog.server';
 
+/** URL query parameters supported by the catalog filter and pagination views. */
 export interface CatalogSearch {
+  /** Selected wood type filter. */
   madera?: string;
+  /** Free-text search query. */
   q?: string;
+  /** Set to `'1'` to filter products that include a 3D model. */
   con3d?: string;
+  /** 1-based page number string. */
   pagina?: string;
 }
 
 const PAGE_SIZE = 24;
 
 /**
- * Filterable catalog shared by /muebles and /muebles/[categoria].
- * Filters live in the URL so they are shareable and work without JavaScript.
+ * Filterable catalog server view shared by `/muebles` and `/muebles/[categoria]`.
+ * Filters are persisted in URL query parameters so results remain shareable without JavaScript.
+ *
+ * @param props - Component properties.
+ * @returns Rendered catalog section with sidebar filters, search bar, product grid, and pagination.
  */
-export async function CatalogView({ category, search }: { category: CategoryDto | null; search: CatalogSearch }) {
+export async function CatalogView({
+  category,
+  search,
+}: {
+  /** Active category when viewing a category route, or `null` for the full catalog. */
+  category: CategoryDto | null;
+  /** Parsed URL search parameters controlling filters and pagination. */
+  search: CatalogSearch;
+}) {
   const page = Math.max(1, Number(search.pagina) || 1);
   const with3d = search.con3d === '1';
   const [categories, facets, result] = await Promise.all([

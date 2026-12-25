@@ -19,6 +19,9 @@ import { UsersRepository } from './users.repository.js';
 const CACHE_MS = 60_000;
 const AVATAR_SIZE = 256;
 
+/**
+ * Service managing user profiles, role resolution, avatars, and short-lived in-memory profile caching.
+ */
 @Injectable()
 export class UsersService {
   // Avoids hitting the DB on every authenticated request. Purely an in-memory
@@ -36,15 +39,25 @@ export class UsersService {
     private readonly webCache: WebCacheService,
   ) {}
 
-  /** Role comes from OWNER_EMAILS: listed emails are owners; everyone else is a customer. */
+  /**
+   * Resolves a user's authorization role from their email against `OWNER_EMAILS`.
+   *
+   * @param email - User email address.
+   * @returns `'owner'` if listed in `OWNER_EMAILS`, otherwise `'customer'`.
+   */
   roleFor(email: string): Role {
     return this.config.env.OWNER_EMAILS.includes(email.toLowerCase()) ? 'owner' : 'customer';
   }
 
   /**
-   * Creates the profile on first sign-in and keeps the role up to date.
-   * Consequently, a user who deleted their account and signs back in starts
-   * with a fresh empty profile, since their Supabase Auth user is not deleted.
+   * Ensures a profile exists for a verified identity and keeps its email and role synchronized.
+   *
+   * @remarks
+   * Uses a 60-second in-memory cache guarded by a deletion generation counter so
+   * concurrent requests during account deletion cannot repopulate stale entries.
+   *
+   * @param identity - Verified authentication identity.
+   * @returns Current user profile DTO.
    */
   async ensureProfile(identity: VerifiedIdentity): Promise<MeDto> {
     const cached = this.cache.get(identity.id);
@@ -68,12 +81,23 @@ export class UsersService {
     return profile;
   }
 
-  /** Evicts the in-memory shortcut: after account deletion that profile no longer exists. */
+  /**
+   * Evicts a user's cached profile and increments their deletion generation counter.
+   *
+   * @param userId - Deleted user ID.
+   */
   forget(userId: string): void {
     this.cache.delete(userId);
     this.generations.set(userId, (this.generations.get(userId) ?? 0) + 1);
   }
 
+  /**
+   * Updates the user's display name and invalidates profile and gallery caches.
+   *
+   * @param user - Authenticated user.
+   * @param dto - Validated profile update payload.
+   * @returns Updated user profile DTO.
+   */
   async updateProfile(user: MeDto, dto: ProfileUpdate): Promise<MeDto> {
     const row = await this.repository.updateDisplayName(user.id, dto.displayName);
     this.cache.delete(user.id);
@@ -81,10 +105,24 @@ export class UsersService {
     return this.toMe(row);
   }
 
+  /**
+   * Issues a signed upload URL for a user's avatar image.
+   *
+   * @param user - Authenticated user.
+   * @param request - Image upload request metadata.
+   * @returns Presigned upload ticket.
+   */
   createAvatarUpload(user: MeDto, request: UploadRequest): Promise<UploadTicketDto> {
     return this.media.createImageUpload(user, request);
   }
 
+  /**
+   * Processes an uploaded avatar into a square WebP image, updates the profile, and deletes the old avatar.
+   *
+   * @param user - Authenticated user.
+   * @param dto - Uploaded temporary key confirmation payload.
+   * @returns Updated user profile DTO.
+   */
   async confirmAvatar(user: MeDto, dto: AvatarConfirm): Promise<MeDto> {
     const current = await this.repository.findById(user.id);
     const safeUserId = user.id.replace(/[^a-zA-Z0-9_-]/g, '');
@@ -100,6 +138,12 @@ export class UsersService {
     return this.toMe(row);
   }
 
+  /**
+   * Removes the user's custom avatar from storage and clears it from their profile.
+   *
+   * @param user - Authenticated user.
+   * @returns Updated user profile DTO.
+   */
   async removeAvatar(user: MeDto): Promise<MeDto> {
     const current = await this.repository.findById(user.id);
     if (current?.avatarPath) {
@@ -111,6 +155,12 @@ export class UsersService {
     return this.toMe(row);
   }
 
+  /**
+   * Batch-loads user profiles by IDs into a lookup map.
+   *
+   * @param userIds - User IDs (duplicates are ignored).
+   * @returns Map keyed by user ID.
+   */
   async findByIds(userIds: string[]): Promise<Map<string, MeDto>> {
     const unique = [...new Set(userIds)];
     if (unique.length === 0) return new Map();
@@ -118,6 +168,11 @@ export class UsersService {
     return new Map(rows.map((row) => [row.userId, this.toMe(row)]));
   }
 
+  /**
+   * Lists user profiles with ISO creation timestamps for admin reporting.
+   *
+   * @returns Array of user DTOs augmented with `createdAt`.
+   */
   async list(): Promise<(MeDto & { createdAt: string })[]> {
     const rows = await this.repository.list();
     return rows.map((row) => ({ ...this.toMe(row), createdAt: row.createdAt.toISOString() }));

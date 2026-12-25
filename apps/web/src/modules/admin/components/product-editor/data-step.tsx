@@ -5,14 +5,21 @@ import Link from 'next/link';
 import { Notice } from '@/shared/ui/ui';
 import { useProductDataStep } from '../../hooks/use-product-editor';
 
-/** Editor step 1: basic details, dimensions, and product attributes. */
+/**
+ * Editor step 1: basic details, dimensions, and product attributes.
+ *
+ * @returns Product metadata form with validation feedback and save button.
+ */
 export function DataStep({
   product,
   categories,
   onSaved,
 }: {
+  /** Existing product to edit, or `null` when creating a new product. */
   product: ProductAdminDto | null;
+  /** Available categories for the product category selector. */
   categories: CategoryDto[];
+  /** Callback invoked after saving, indicating whether the product was newly created. */
   onSaved(product: ProductAdminDto, created: boolean): void;
 }) {
   const { form, saving, message, set, setFeatured, save } = useProductDataStep({ product, onSaved });

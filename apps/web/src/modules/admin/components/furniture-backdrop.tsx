@@ -1,6 +1,8 @@
 /**
  * Decorative fine-line carpentry and furniture editorial backdrop.
  * Accompanies the admin login screen without competing with the form.
+ *
+ * @returns Decorative SVG and gradient background container.
  */
 export function FurnitureBackdrop() {
   return (

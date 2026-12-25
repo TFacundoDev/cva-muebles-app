@@ -21,6 +21,7 @@ import {
   uploadProductImage,
 } from '../services/admin.client';
 
+/** Ordered wizard steps for the admin product editor. */
 export const STEPS = [
   { id: 'datos', label: '1. Datos' },
   { id: 'fotos', label: '2. Fotos' },
@@ -28,8 +29,10 @@ export const STEPS = [
   { id: 'publicar', label: '4. Vista previa y publicar' },
 ] as const;
 
+/** Identifier of a step in the admin product editor wizard. */
 export type StepId = (typeof STEPS)[number]['id'];
 
+/** Controlled form field values for step 1 of the product editor. */
 export interface ProductDataForm {
   name: string;
   categoryId: string;
@@ -43,12 +46,18 @@ export interface ProductDataForm {
   featured: boolean;
 }
 
+/** Feedback banner message emitted by {@link useProductDataStep}. */
 export interface ProductDataMessage {
   kind: 'ok' | 'error';
   text: string;
 }
 
-/** Main state for the four-step product editor. */
+/**
+ * Coordinates top-level state for the four-step admin product editor.
+ *
+ * @param id - Product ID or `'nuevo'` when creating a new product.
+ * @returns Loaded product, categories list, active step state, and reload helper.
+ */
 export function useProductEditor(id: string) {
   const isNew = id === 'nuevo';
   const { api } = useAuth();
@@ -76,7 +85,11 @@ export function useProductEditor(id: string) {
   return { isNew, categories, product, setProduct, loadError, step, setStep, reload };
 }
 
-/** Step 1: basic details form with shared Zod validation. */
+/**
+ * Manages step 1 of the product editor: basic details form with shared Zod validation.
+ *
+ * @returns Form fields, saving flag, status message, field setters, and submit handler.
+ */
 export function useProductDataStep({
   product,
   onSaved,
@@ -146,7 +159,11 @@ export function useProductDataStep({
   return { form, saving, message, set, setFeatured, save };
 }
 
-/** Step 2: upload, reorder, and delete product photos. */
+/**
+ * Manages step 2 of the product editor: uploading, reordering, and deleting product photos.
+ *
+ * @returns File input ref, upload progress, error message, and photo mutation handlers.
+ */
 export function useProductPhotosStep({
   product,
   onChange,
@@ -206,7 +223,11 @@ export function useProductPhotosStep({
   return { inputRef, progress, error, add, move, remove };
 }
 
-/** Step 4: requirements check and publication status toggle. */
+/**
+ * Manages step 4 of the product editor: readiness checklist and publication status toggling.
+ *
+ * @returns Busy flag, error message, readiness checks, public URL, and status setter.
+ */
 export function useProductPublishStep({
   product,
   onChange,

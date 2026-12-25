@@ -16,7 +16,19 @@ import { ProfileTab } from './profile-tab';
 
 type AccountTab = 'favorites' | 'profile' | 'gallery';
 
-export function AccountView({ whatsappNumber }: { whatsappNumber: string }) {
+/**
+ * Customer account dashboard displaying saved favorites, profile settings, and gallery submissions.
+ * Redirects unauthenticated users to the sign-in page unless account deletion is in progress.
+ *
+ * @param props - Component properties.
+ * @returns Rendered account view, loading skeleton, or sign-in prompt.
+ */
+export function AccountView({
+  whatsappNumber,
+}: {
+  /** Store WhatsApp number used to compose favorite inquiries. */
+  whatsappNumber: string;
+}) {
   const auth = useAuth();
   const router = useRouter();
   const { count: favoritesCount } = useFavorites();

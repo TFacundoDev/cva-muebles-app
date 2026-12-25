@@ -8,6 +8,11 @@ import { Icon, Notice, Spinner } from '@/shared/ui/ui';
 import { ModelBadge } from '../components/model-badge';
 import { useAdminProducts } from '../hooks/use-admin-products';
 
+/**
+ * Admin products listing view with search, status toggling, and product deletion.
+ *
+ * @returns Products table, search bar, create action link, and delete confirmation dialog.
+ */
 export function AdminProductsView() {
   const {
     products,

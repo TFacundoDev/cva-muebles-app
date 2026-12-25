@@ -6,6 +6,11 @@ import { errorMessage } from '@/shared/api/browser-client';
 import { useAuth } from '@/shared/auth/auth-context';
 import { deleteMyPhoto, listMyGallery } from '../services/account.client';
 
+/**
+ * Loads and manages the authenticated user's own gallery submissions.
+ *
+ * @returns Gallery posts, loading/error state, and reload/remove actions.
+ */
 export function useMyGallery() {
   const { status, api } = useAuth();
   const [posts, setPosts] = useState<GalleryMineDto[]>([]);

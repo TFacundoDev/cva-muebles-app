@@ -12,7 +12,7 @@ import {
   veta,
 } from './texturas.js';
 
-/** Tonos de madera que ofrece la tienda. El nombre es el de la variante del .glb. */
+/** Available wood finish tones exported as `KHR_materials_variants` options in `.glb` files. */
 export const TONOS = [
   { nombre: 'cerezo', color: '#6b2a1b' },
   { nombre: 'nogal', color: '#4d3122' },
@@ -25,27 +25,33 @@ export const TONOS = [
  */
 const COLOR_INTERIOR = '#8a5a3a';
 
+/** Material specification consumed by the glTF exporter when creating PBR materials and textures. */
 export interface DefMaterial {
-  /** Único en el archivo: la API deduplica materiales pero conserva los de nombre distinto. */
+  /** Unique material name within the document so the API preserves distinct entries. */
   nombre: string;
-  /** Nombre de la variante (tono) que lo usa, si es un material con tonos. */
+  /** Wood tone variant name associated with this material, when applicable. */
   variante?: string;
-  /** Textura ya coloreada. Si hay textura, el color base queda blanco. */
+  /** Pre-tinted albedo texture; when set, `baseColorFactor` stays white. */
   textura?: Imagen;
   normal?: Imagen;
-  /** Color base lineal con alfa, solo para materiales sin textura. */
+  /** Linear RGBA base color factor used when no albedo texture is provided. */
   color?: [number, number, number, number];
   metal: number;
   rugosidad: number;
   transparente?: boolean;
   dobleCara?: boolean;
-  /** Si sus mallas necesitan coordenadas UV. */
+  /** Whether meshes using this material require UV texture coordinates. */
   usaUV: boolean;
 }
 
+/** Material catalog mapping each {@link ClaveMaterial} slot to its material definitions. */
 export type Catalogo = Record<ClaveMaterial, DefMaterial[]>;
 
-/** Arma todas las texturas y materiales. Tarda alrededor de un segundo. */
+/**
+ * Generates procedural textures and builds the complete material catalog.
+ *
+ * @returns Populated {@link Catalogo} ready for glTF export.
+ */
 export async function crearCatalogo(): Promise<Catalogo> {
   const gris = veta();
   const madera = await Promise.all(

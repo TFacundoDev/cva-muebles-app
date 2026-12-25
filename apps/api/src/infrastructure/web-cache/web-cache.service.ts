@@ -3,9 +3,10 @@ import type { CacheTag } from '@cva/shared';
 import { AppConfig } from '../../config/app-config.js';
 
 /**
- * Notifies the web frontend (Next.js) to revalidate pages that use specific tags.
- * Keeps the storefront cached and fast, while owner edits appear by the
- * second visit (the first visit triggers background regeneration).
+ * Triggers on-demand cache revalidation on configured web frontends.
+ *
+ * @remarks
+ * Keeps storefront responses cached while ensuring owner edits appear promptly.
  */
 @Injectable()
 export class WebCacheService {
@@ -13,7 +14,15 @@ export class WebCacheService {
 
   constructor(private readonly config: AppConfig) {}
 
-  /** Fire-and-forget: if the web frontend is unreachable, stale data refreshes when cache TTL expires. */
+  /**
+   * Sends a fire-and-forget revalidation request for the given cache tags.
+   *
+   * @remarks
+   * If `REVALIDATE_SECRET` is unset or a frontend is unreachable, stale entries
+   * expire naturally via their cache TTL.
+   *
+   * @param tags - Cache tags to invalidate across configured `WEB_URLS`.
+   */
   revalidate(...tags: CacheTag[]): void {
     const { WEB_URLS, REVALIDATE_SECRET } = this.config.env;
     if (!REVALIDATE_SECRET) return;

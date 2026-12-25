@@ -12,20 +12,26 @@ import { SERVER_API_URL } from '@/shared/config/env';
 //
 // If the API is down, the read fails (never returning a fabricated empty list)
 // so Next.js discards the failed regeneration and keeps serving the last good copy.
+/** Default ISR revalidation interval in seconds when on-demand revalidation is missed. */
 export const REVALIDATE_SECONDS = 300;
 
-// If the API hangs without responding, the page cannot wait forever:
-// after this timeout, the read is aborted and treated as an API outage.
+/** Maximum time in milliseconds to wait for a server-side API read before aborting. */
 export const API_TIMEOUT_MS = 8000;
 
+/** Error thrown when the backend API is unreachable or fails unexpectedly during SSR. */
 export class ApiDownError extends Error {}
 
 /**
- * Aborts the read when the API fails. `connection()` runs before throwing so
- * nothing built without data gets persisted as a static page:
+ * Aborts the read when the API fails.
+ *
+ * @remarks
+ * `connection()` runs before throwing so nothing built without data gets persisted as a static page:
  * - during `next build` without an API, the page falls back to per-request rendering;
  * - when regenerating an already published page, Next keeps the previous one;
  * - on a regular visit it does nothing, and the error reaches the caller.
+ *
+ * @param message - Diagnostic error message describing the failed read.
+ * @returns Never resolves; always throws {@link ApiDownError}.
  */
 async function failRead(message: string): Promise<never> {
   console.error(message);
@@ -45,7 +51,13 @@ const request = cache(async (path: string, tags: string) => {
   return { status: response.status, ok: response.ok, body: response.ok ? await response.json() : null };
 });
 
-/** Returns null if the API responds with 404. Throws ApiDownError on network or server errors. */
+/**
+ * Fetches a JSON resource from the API for server components using Next.js cache tags.
+ *
+ * @param path - API path relative to `SERVER_API_URL`.
+ * @param tags - Cache tags attached to the cached response.
+ * @returns Parsed response body, or `null` if the API responds with 404.
+ */
 export async function read<T>(path: string, tags: CacheTag[]): Promise<T | null> {
   let response: Awaited<ReturnType<typeof request>>;
   try {
@@ -58,12 +70,24 @@ export async function read<T>(path: string, tags: CacheTag[]): Promise<T | null>
   return response.body as T;
 }
 
-/** For resources that must always exist (lists, settings): 404 is treated as a failure, not empty. */
+/**
+ * Fetches a required JSON resource from the API, treating 404 as a failure.
+ *
+ * @param path - API path relative to `SERVER_API_URL`.
+ * @param tags - Cache tags attached to the cached response.
+ * @returns Parsed response body.
+ */
 export async function readExisting<T>(path: string, tags: CacheTag[]): Promise<T> {
   return (await read<T>(path, tags)) ?? failRead(`La API respondió 404 (${path})`);
 }
 
-/** For non-critical data only: returns `fallback` when the API is down and no cached copy exists. */
+/**
+ * Returns a fallback value when a non-critical server read fails with {@link ApiDownError}.
+ *
+ * @param data - Promise produced by a server API read.
+ * @param fallback - Value returned if the API is down and no cached copy exists.
+ * @returns Resolved API data or the provided fallback.
+ */
 export async function orWhenDown<T>(data: Promise<T>, fallback: T): Promise<T> {
   try {
     return await data;
@@ -74,6 +98,12 @@ export async function orWhenDown<T>(data: Promise<T>, fallback: T): Promise<T> {
   }
 }
 
+/**
+ * Serializes a parameter map into a URL query string, skipping undefined, empty, and false values.
+ *
+ * @param params - Query parameter key-value pairs.
+ * @returns Query string prefixed with `?`, or an empty string when no parameters apply.
+ */
 export function toQuery(params: Record<string, string | number | boolean | undefined>): string {
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {

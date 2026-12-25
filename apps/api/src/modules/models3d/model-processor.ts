@@ -8,17 +8,19 @@ import { MeshoptDecoder } from 'meshoptimizer';
 import sharp from 'sharp';
 import { ModelProcessingError } from './ports.js';
 
+/** Target real-world product dimensions in centimeters used to scale a 3D model. */
 export interface TargetDimensions {
   widthCm: number | null;
   depthCm: number | null;
   heightCm: number | null;
 }
 
+/** Output of {@link ModelProcessor.process}. */
 export interface ProcessedModel {
   glb: Buffer;
-  /** Warning for the owner (does not block publishing). */
+  /** Non-blocking warning surfaced to the owner in the admin panel. */
   warning: string | null;
-  /** Final model dimensions in centimeters. */
+  /** Final normalized model bounding box dimensions in centimeters. */
   sizeCm: { width: number; depth: number; height: number };
 }
 
@@ -29,9 +31,10 @@ const PROPORTION_TOLERANCE = 0.15;
 const TEXTURE_SIZE: [number, number] = [1024, 1024];
 
 /**
- * Converts any .glb into a lightweight, centered, real-scale model.
- * Decoupled from HTTP, the database, and file origins: takes bytes and returns
- * bytes, so it can be unit-tested in isolation.
+ * Normalizes and optimizes raw `.glb` 3D models into centered, real-scale, compressed binaries.
+ *
+ * @remarks
+ * Pure byte-in/byte-out processor decoupled from HTTP, storage, and database state.
  */
 @Injectable()
 export class ModelProcessor {
@@ -47,6 +50,14 @@ export class ModelProcessor {
     return this.io;
   }
 
+  /**
+   * Validates, scales, centers, and Draco/texture-compresses a raw `.glb` buffer.
+   *
+   * @param input - Raw `.glb` binary buffer.
+   * @param target - Target product dimensions in centimeters for real-world scaling.
+   * @returns Optimized `.glb` buffer, final dimensions, and any non-blocking warnings.
+   * @throws `ModelProcessingError` if the input is not a valid `.glb` or has no visible meshes.
+   */
   async process(input: Buffer, target: TargetDimensions): Promise<ProcessedModel> {
     // 1. Validate: .glb files start with the "glTF" magic bytes.
     if (input.length < 20 || input.toString('latin1', 0, 4) !== 'glTF') {

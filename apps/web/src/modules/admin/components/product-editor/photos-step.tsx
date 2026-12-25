@@ -5,14 +5,21 @@ import Image from 'next/image';
 import { Icon, Notice } from '@/shared/ui/ui';
 import { useProductPhotosStep } from '../../hooks/use-product-editor';
 
-/** Editor step 2: upload, reorder, and delete product photos. */
+/**
+ * Editor step 2: upload, reorder, and delete product photos.
+ *
+ * @returns Photo grid with upload tile, reorder/delete controls, and next-step button.
+ */
 export function PhotosStep({
   product,
   onChange,
   onNext,
 }: {
+  /** Product whose gallery images are being managed. */
   product: ProductAdminDto;
+  /** Callback invoked with the updated product DTO after photo mutations. */
   onChange(product: ProductAdminDto): void;
+  /** Callback invoked to advance to the 3D model step. */
   onNext(): void;
 }) {
   const { inputRef, progress, error, add, move, remove } = useProductPhotosStep({ product, onChange });

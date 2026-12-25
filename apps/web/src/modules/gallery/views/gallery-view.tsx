@@ -5,6 +5,12 @@ import { Icon, SectionTitle } from '@/shared/ui/ui';
 
 const PAGE_SIZE = 24;
 
+/**
+ * Customer photo gallery view with category filter pills, pagination, and an upload call-to-action.
+ *
+ * @param props - Component properties.
+ * @returns Rendered community gallery section.
+ */
 export function GalleryView({
   categories,
   gallery,
@@ -12,8 +18,11 @@ export function GalleryView({
   page,
 }: {
   categories: CategoryDto[];
+  /** Paginated list of approved customer gallery posts. */
   gallery: Paginated<GalleryPostDto>;
+  /** Currently selected category slug filter, if any. */
   activeCategory?: string;
+  /** Current 1-based page index. */
   page: number;
 }) {
   const pages = Math.max(1, Math.ceil(gallery.total / PAGE_SIZE));

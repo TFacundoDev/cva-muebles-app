@@ -27,6 +27,12 @@ const STATUS_BADGE: Record<GalleryStatus, { label: string; className: string }> 
   },
 };
 
+/**
+ * Account tab displaying the customer's submitted gallery photos, moderation statuses, and delete controls.
+ *
+ * @param props - Component properties.
+ * @returns User gallery list, empty/error states, and deletion confirmation dialog.
+ */
 export function MyGalleryTab({
   posts,
   loading,
@@ -34,10 +40,13 @@ export function MyGalleryTab({
   onRetry,
   onDelete,
 }: {
+  /** Customer's gallery submissions with moderation status. */
   posts: GalleryMineDto[];
   loading: boolean;
   error: string | null;
+  /** Callback invoked to retry loading submissions after an error. */
   onRetry: () => void;
+  /** Callback that deletes a gallery submission by ID. */
   onDelete: (id: string) => Promise<void>;
 }) {
   const [pendingId, setPendingId] = useState<string | null>(null);

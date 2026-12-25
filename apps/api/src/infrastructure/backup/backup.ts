@@ -35,12 +35,13 @@ const ROWS_PER_INSERT = 500;
 // Prisma's default 5s transaction timeout is too short for a remote database.
 const TRANSACTION_TIMEOUT_MS = 10 * 60 * 1000;
 
+/** Serialized database snapshot produced by {@link exportBackup}. */
 export interface BackupDump {
   createdAt: string;
   tables: Partial<Record<TableName, Row[]>>;
 }
 
-/** Expected operational error whose message is shown as-is (without a stack trace). */
+/** Expected operational error whose message is displayed directly without a stack trace. */
 export class RestoreError extends Error {}
 
 /** Common delegate subset used per Prisma table; real model types cannot be iterated in a loop. */
@@ -57,9 +58,14 @@ function delegate(db: PrismaClient | Prisma.TransactionClient, model: Prisma.Mod
 }
 
 /**
- * Reads all tables from a single database snapshot (RepeatableRead). Otherwise,
- * a record created mid-export could reference a row missing from the dump,
- * making the backup unrestorable.
+ * Reads all backup tables from a single `RepeatableRead` database snapshot.
+ *
+ * @remarks
+ * A single snapshot guarantees referential consistency so rows created mid-export
+ * cannot reference parent rows omitted from the dump.
+ *
+ * @param prisma - Prisma client connected to the source database.
+ * @returns Complete backup dump with creation timestamp and table rows.
  */
 export async function exportBackup(prisma: PrismaClient): Promise<BackupDump> {
   const rows = await prisma.$transaction(
@@ -72,6 +78,12 @@ export async function exportBackup(prisma: PrismaClient): Promise<BackupDump> {
   };
 }
 
+/**
+ * Serializes and gzip-compresses a backup dump into a binary buffer.
+ *
+ * @param dump - Backup snapshot to compress.
+ * @returns Gzipped JSON buffer.
+ */
 export function packBackup(dump: BackupDump): Promise<Buffer> {
   return gzipAsync(JSON.stringify(dump));
 }
@@ -81,7 +93,13 @@ const dumpSchema = z.object({
   tables: z.record(z.string(), z.array(z.record(z.string(), z.unknown()))),
 });
 
-/** Opens a backup archive and validates its structure. `missing`: tables that did not exist yet when the backup was created. */
+/**
+ * Decompresses and validates a `.json.gz` backup archive.
+ *
+ * @param file - Gzipped backup archive bytes.
+ * @returns Parsed dump and any known tables missing from the archive (e.g. newly added tables).
+ * @throws `RestoreError` when the archive is corrupted, invalid, empty, or contains unknown tables.
+ */
 export async function unpackBackup(file: Buffer): Promise<{ dump: BackupDump; missing: TableName[] }> {
   let content: unknown;
   try {
@@ -114,11 +132,17 @@ export async function unpackBackup(file: Buffer): Promise<{ dump: BackupDump; mi
 }
 
 /**
- * Restores the backup in a single transaction: either everything succeeds or nothing changes.
+ * Restores a backup dump inside a single atomic transaction.
  *
- * Rows are passed straight from JSON: Prisma parses ISO dates and decimals
- * (stored as strings) according to the schema. Because `updatedAt` already
- * has a value, @updatedAt does not overwrite it.
+ * @remarks
+ * Rows are passed straight from JSON so Prisma parses ISO dates and decimal strings.
+ * Because `updatedAt` already has a value, `@updatedAt` does not overwrite it.
+ *
+ * @param prisma - Prisma client connected to the target database.
+ * @param dump - Validated backup dump to restore.
+ * @param options - Restore options; `force: true` wipes existing rows before inserting.
+ * @returns Count of restored rows per table.
+ * @throws `RestoreError` when the target database is non-empty and `options.force` is false.
  */
 export async function restoreBackup(
   prisma: PrismaClient,

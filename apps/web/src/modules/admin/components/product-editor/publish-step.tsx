@@ -9,12 +9,18 @@ import Image from 'next/image';
 import { Icon, Notice } from '@/shared/ui/ui';
 import { useProductPublishStep } from '../../hooks/use-product-editor';
 
-/** Editor step 4: preview, checklist, and product publishing. */
+/**
+ * Editor step 4: preview, checklist, and product publishing.
+ *
+ * @returns Storefront card preview, readiness checklist, and status transition buttons.
+ */
 export function PublishStep({
   product,
   onChange,
 }: {
+  /** Product to preview and publish or hide. */
   product: ProductAdminDto;
+  /** Callback invoked with the updated product DTO after a status change. */
   onChange(product: ProductAdminDto): void;
 }) {
   const { busy, error, checks, publicUrl, setStatus } = useProductPublishStep({ product, onChange });

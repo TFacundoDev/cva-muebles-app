@@ -8,6 +8,8 @@ import { FurnitureBackdrop } from '../components/furniture-backdrop';
  * Responsive: compact 1-column card on mobile and spacious 2-column layout
  * on desktop, preserving the dark-walnut (bg-ink) identity and illustrated
  * furniture backdrop across all screen sizes.
+ *
+ * @returns Centered login card over the decorative furniture backdrop.
  */
 export function AdminLoginView() {
   return (

@@ -8,6 +8,10 @@ import helmet from 'helmet';
 import { AppModule } from './app.module.js';
 import { AppConfig, corsOrigins } from './config/app-config.js';
 
+/**
+ * Bootstraps the NestJS HTTP server with security headers, CORS, optional
+ * local file serving in dev mode, and graceful shutdown hooks.
+ */
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const { env } = app.get(AppConfig);

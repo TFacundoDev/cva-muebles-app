@@ -2,7 +2,19 @@ import { buildWhatsAppLink, type StoreSettings } from '@cva/shared';
 import Link from 'next/link';
 import { Icon, SectionTitle } from '@/shared/ui/ui';
 
-export function ContactView({ settings }: { settings: StoreSettings }) {
+/**
+ * Store contact and workshop location view featuring business hours, WhatsApp link,
+ * custom-measurement guidance, and an embedded map.
+ *
+ * @param props - Component properties.
+ * @returns Rendered contact page section.
+ */
+export function ContactView({
+  settings,
+}: {
+  /** Store configuration with address, hours, WhatsApp number, and map URLs. */
+  settings: StoreSettings;
+}) {
   const fullAddress = [settings.address, settings.city].filter(Boolean).join(', ');
   const whatsappLink = buildWhatsAppLink(settings.whatsappNumber, 'Hola, quería hacer una consulta.');
 

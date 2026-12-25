@@ -6,7 +6,7 @@ Wood furniture showroom with product catalog, interactive 3D viewer, augmented r
 - **API:** NestJS 12 + Prisma 7 on PostgreSQL — `apps/api`
 - **Shared:** TypeScript types and Zod schemas shared by both — `packages/shared`
 
-Everything is written in TypeScript in a pnpm monorepo. See [docs/adr/README.md](./docs/adr/README.md) for Architecture Decision Records (ADRs).
+Everything is written in TypeScript in a pnpm monorepo. See [docs/README.md](./docs/README.md) for architecture diagrams, guides, reference tables, and [Architecture Decision Records (ADRs)](./docs/adr/README.md).
 
 ## Running locally
 

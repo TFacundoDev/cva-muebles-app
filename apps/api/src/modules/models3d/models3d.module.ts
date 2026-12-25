@@ -8,9 +8,14 @@ import { ModelProcessor } from './model-processor.js';
 import { Models3dRepository, Models3dService } from './models3d.service.js';
 import { AiModelProvider, MODEL_SOURCE_ADAPTERS, type ModelSource } from './ports.js';
 
-// The /admin/products/:id/model endpoints live in the products module
-// (ProductModelsController): they need product dimensions, and this keeps
-// models3d from depending on products and avoids a module cycle.
+/**
+ * 3D model processing and generation module.
+ *
+ * @remarks
+ * The `/admin/products/:id/model` endpoints live in `ProductsModule`
+ * (`ProductModelsController`) because they require product dimensions, keeping
+ * `Models3dModule` decoupled from `ProductsModule` to prevent circular dependencies.
+ */
 @Module({
   imports: [MediaModule],
   providers: [

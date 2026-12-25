@@ -1,6 +1,6 @@
 import type { Document } from '@gltf-transform/core';
 
-/** Límites que cumple todo mueble para verse fluido y entrar en el AR de los celulares. */
+/** Resource limits enforced on every furniture `.glb` to keep mobile AR smooth. */
 export const LIMITES = {
   bytes: 2 * 1024 * 1024,
   triangulos: 50_000,
@@ -10,14 +10,18 @@ export const LIMITES = {
 } as const;
 
 /**
- * Scene Viewer (AR de Android) reproduce en bucle la primera animación del archivo:
- * por eso la primera es una quieta.
+ * Name of the static idle animation clip placed first in each `.glb`.
+ *
+ * @remarks
+ * Android Scene Viewer automatically loops the first animation clip in a file,
+ * so keeping an idle clip first prevents doors and drawers from animating on load.
  */
 export const CLIP_REPOSO = 'reposo';
 
-/** Movimientos posibles, en el orden en que van en el archivo. Cada mueble trae solo los suyos. */
+/** Supported interactive animation clip names in canonical glTF export order. */
 export const MOVIMIENTOS = ['puertas', 'cajon', 'desarmar'] as const;
 
+/** Measured geometry, material, and texture metrics for a glTF document. */
 export interface Medicion {
   triangulos: number;
   materiales: number;
@@ -25,7 +29,12 @@ export interface Medicion {
   ladoTexturaMax: number;
 }
 
-/** Cuenta lo que importa para los límites. Lo usan el armado y los tests. */
+/**
+ * Measures triangle count, material count, transparent materials, and maximum texture dimension.
+ *
+ * @param doc - glTF-Transform document to inspect.
+ * @returns Aggregated complexity metrics checked against {@link LIMITES}.
+ */
 export function medir(doc: Document): Medicion {
   const root = doc.getRoot();
   let triangulos = 0;

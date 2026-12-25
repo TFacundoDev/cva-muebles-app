@@ -4,6 +4,11 @@ import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
 import { Icon, Notice, Spinner } from '@/shared/ui/ui';
 import { useAdminCategories } from '../hooks/use-admin-categories';
 
+/**
+ * Admin categories management view for creating, renaming, reordering, and deleting categories.
+ *
+ * @returns Categories management page with creation form, ordered list, and delete dialog.
+ */
 export function AdminCategoriesView() {
   const {
     categories,

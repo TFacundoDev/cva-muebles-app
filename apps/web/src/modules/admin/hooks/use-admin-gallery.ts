@@ -7,7 +7,11 @@ import { useApiData, useAuth } from '@/shared/auth/auth-context';
 import { GALLERY_CHANGED } from '../constants/events';
 import { ADMIN_PATHS, deleteGalleryPost, moderateGalleryPost } from '../services/admin.client';
 
-/** Moderation state and actions for the customer gallery. */
+/**
+ * Manages customer gallery moderation state and actions in the admin panel.
+ *
+ * @returns Active status filter, paginated posts, status counts, and moderation/deletion actions.
+ */
 export function useAdminGallery() {
   const { api } = useAuth();
   const [status, setStatus] = useState<GalleryStatus>('pending');

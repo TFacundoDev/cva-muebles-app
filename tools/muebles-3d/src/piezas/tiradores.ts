@@ -15,10 +15,18 @@ const PERFIL_TIRADOR: [number, number][] = [
   [0, 0.0405],
 ];
 
-/** Largo del tirador a escala 1: define cuánto sobresale del frente. */
+/** Protrusion length in meters of a turned wood knob at scale `1`. */
 export const LARGO_TIRADOR = 0.0405;
 
-/** Tirador de madera torneada que sale del frente (+Z) desde el punto dado. */
+/**
+ * Creates a turned wooden knob protruding along `+Z` from the given attachment point.
+ *
+ * @param x - X coordinate of the knob base in meters.
+ * @param y - Y coordinate of the knob base in meters.
+ * @param z - Z coordinate of the knob base in meters.
+ * @param escala - Uniform scale multiplier applied to the base profile.
+ * @returns Positioned `LatheGeometry` for the knob.
+ */
 export function tirador(x: number, y: number, z: number, escala = 1) {
   return torneado(
     PERFIL_TIRADOR.map(([r, h]) => [r * escala, h * escala]),

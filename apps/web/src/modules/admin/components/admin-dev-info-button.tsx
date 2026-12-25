@@ -6,6 +6,8 @@ import { useAuth } from '@/shared/auth/auth-context';
 /**
  * Subtle dev-mode notice button for the top-right corner of the dark
  * `/admin/login` header. Only shown when `mode === 'dev'`.
+ *
+ * @returns Info button and popover note in dev mode, or `null` otherwise.
  */
 export function AdminDevInfoButton() {
   const { mode } = useAuth();

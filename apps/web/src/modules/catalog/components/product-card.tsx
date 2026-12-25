@@ -4,12 +4,28 @@ import Link from 'next/link';
 import { FavoriteButton } from '@/shared/favorites/favorite-button';
 import { Icon } from '@/shared/ui/ui';
 
+/**
+ * Builds the canonical catalog detail path for a product.
+ *
+ * @param product - Object containing the product slug and its category slug.
+ * @returns Relative URL path under `/muebles`.
+ */
 export function productHref(product: { slug: string; category: { slug: string } }): string {
   return `/muebles/${product.category.slug}/${product.slug}`;
 }
 
-/** Catalog card: lead photo, subtle 3D/AR badge, category, name, and price. */
-export function ProductCard({ product }: { product: ProductSummaryDto }) {
+/**
+ * Catalog product card displaying the cover photo, favorite toggle, 3D/AR badge, category, name, and price.
+ *
+ * @param props - Component properties.
+ * @returns Linked product card element.
+ */
+export function ProductCard({
+  product,
+}: {
+  /** Product summary data to display. */
+  product: ProductSummaryDto;
+}) {
   return (
     <Link
       href={productHref(product)}
@@ -52,7 +68,20 @@ export function ProductCard({ product }: { product: ProductSummaryDto }) {
   );
 }
 
-export function ProductGrid({ products, wide = false }: { products: ProductSummaryDto[]; wide?: boolean }) {
+/**
+ * Responsive grid of catalog product cards.
+ *
+ * @param props - Component properties.
+ * @returns Grid container of {@link ProductCard} elements.
+ */
+export function ProductGrid({
+  products,
+  wide = false,
+}: {
+  products: ProductSummaryDto[];
+  /** Limits desktop columns to three instead of four when rendered alongside a filter sidebar. */
+  wide?: boolean;
+}) {
   return (
     <div
       className={`grid grid-cols-2 gap-3 md:gap-4 ${

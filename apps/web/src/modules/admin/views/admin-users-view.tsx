@@ -5,7 +5,11 @@ import { useApiData } from '@/shared/auth/auth-context';
 import { Notice, Spinner } from '@/shared/ui/ui';
 import { ADMIN_PATHS } from '../services/admin.client';
 
-/** Users: read-only for now. */
+/**
+ * Users: read-only for now.
+ *
+ * @returns Read-only table of registered accounts, roles, and gallery post counts.
+ */
 export function AdminUsersView() {
   const users = useApiData<UserAdminDto[]>(ADMIN_PATHS.users);
 

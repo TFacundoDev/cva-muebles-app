@@ -6,6 +6,13 @@ import { useOptionalAuth } from '@/shared/auth/auth-context';
 import { Icon } from '@/shared/ui/ui';
 import { savePendingFavorite, useOptionalFavorites } from './favorites-context';
 
+/**
+ * Toggle button for saving or removing a product from the user's favorites.
+ *
+ * @remarks
+ * Guests clicking the button have the product ID stored as a pending favorite and are
+ * redirected to the sign-in page.
+ */
 export function FavoriteButton({
   productId,
   productName,

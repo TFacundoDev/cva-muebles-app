@@ -1,21 +1,29 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../infrastructure/database/prisma.service.js';
 
+/** Storage keys orphaned when a user's database records are deleted. */
 export interface DeletedUserFiles {
   avatarPath: string | null;
   imagePaths: string[];
 }
 
 /**
- * Sole exception to "each module owns its own tables": account deletion must
- * be all-or-nothing, so all three tables are updated in a single transaction.
- * Never touches products or the catalog, even for an owner account.
+ * Repository handling atomic cross-table deletion of a user's store data.
+ *
+ * @remarks
+ * Sole exception to single-table ownership: favorites, gallery posts, and profile
+ * must be deleted together in one transaction. Never modifies catalog products.
  */
 @Injectable()
 export class AccountRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Deletes the user's rows and returns the storage keys left orphaned. */
+  /**
+   * Deletes the user's favorites, gallery posts, and profile in a single transaction.
+   *
+   * @param userId - Authenticated user ID.
+   * @returns Storage keys for the user's avatar and gallery photos to be cleaned up.
+   */
   deleteUserData(userId: string): Promise<DeletedUserFiles> {
     return this.prisma.$transaction(async (tx) => {
       const profile = await tx.profile.findUnique({ where: { userId }, select: { avatarPath: true } });

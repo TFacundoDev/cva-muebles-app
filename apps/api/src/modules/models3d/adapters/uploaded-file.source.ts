@@ -4,9 +4,10 @@ import { FileStorage } from '../../../infrastructure/storage/file-storage.port.j
 import { type ModelJob, ModelProcessingError, ModelSource } from '../ports.js';
 
 /**
- * ADAPTER: the model is an uploaded .glb file.
- * Handles three sources that arrive identically: a pre-made file,
- * a mobile scan export, and a custom-modeled file.
+ * {@link ModelSource} adapter reading user-uploaded `.glb` files from storage.
+ *
+ * @remarks
+ * Handles `upload`, `scan`, and `custom` source kinds identically.
  */
 @Injectable()
 export class UploadedFileSource extends ModelSource {
@@ -16,6 +17,13 @@ export class UploadedFileSource extends ModelSource {
     super();
   }
 
+  /**
+   * Validates the uploaded file's presence and size, then reads its bytes from storage.
+   *
+   * @param job - Model job descriptor containing `originalPath`.
+   * @returns Raw `.glb` binary buffer.
+   * @throws `ModelProcessingError` if the file is missing or exceeds `MAX_MODEL_UPLOAD_BYTES`.
+   */
   async fetchOriginal(job: ModelJob): Promise<Buffer> {
     if (!job.originalPath) throw new ModelProcessingError('No se encontró el archivo subido.');
     const info = await this.storage.stat(job.originalPath);

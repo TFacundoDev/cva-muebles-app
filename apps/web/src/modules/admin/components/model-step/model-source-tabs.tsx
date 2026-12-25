@@ -14,7 +14,11 @@ const TABS: { id: ModelSourceKind; label: string }[] = [
   { id: 'custom', label: 'Modelado a medida' },
 ];
 
-/** Source selector and panels for uploading or replacing the 3D model. */
+/**
+ * Source selector and panels for uploading or replacing the 3D model.
+ *
+ * @returns Tabbed section for direct upload, mobile scan, AI generation, or custom modeling.
+ */
 export function ModelSourceTabs({
   hasExistingModel,
   tab,
@@ -27,15 +31,25 @@ export function ModelSourceTabs({
   onUploadModel,
   onGenerateWithAi,
 }: {
+  /** Whether the product already has a published `.glb` model. */
   hasExistingModel: boolean;
+  /** Currently selected model source tab. */
   tab: ModelSourceKind;
+  /** Updates the active model source tab. */
   selectTab(tab: ModelSourceKind): void;
+  /** Whether server-side AI 3D model generation is configured and enabled. */
   aiEnabled: boolean;
+  /** Reference photos selected for AI 3D generation. */
   aiFiles: File[];
+  /** Handles file selection for AI reference images. */
   selectAiFiles(files: FileList | null): void;
+  /** Whether a model processing or AI generation job is currently running. */
   working: boolean;
+  /** Human-readable upload or processing progress message, or `null` when idle. */
   progress: string | null;
+  /** Uploads a `.glb` file for the specified model source kind. */
   onUploadModel(file: File | undefined, source: ModelSourceKind): void | Promise<void>;
+  /** Triggers AI 3D model generation using the selected reference photos. */
   onGenerateWithAi(): void | Promise<void>;
 }) {
   const picker = (source: ModelSourceKind, label: string) => (

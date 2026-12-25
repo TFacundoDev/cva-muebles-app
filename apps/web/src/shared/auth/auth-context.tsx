@@ -75,6 +75,7 @@ function hasSupabaseSessionHint(): boolean {
   );
 }
 
+/** Provides authentication state, session actions, and an authenticated API client. */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthContextValue['status']>('loading');
   const [me, setMe] = useState<MeDto | null>(null);
@@ -165,17 +166,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
+/**
+ * Returns the current authentication context.
+ *
+ * @returns Active authentication state, session actions, and API client.
+ */
 export function useAuth(): AuthContextValue {
   const value = useContext(AuthContext);
   if (!value) throw new Error('useAuth se usa dentro de <AuthProvider>');
   return value;
 }
 
+/**
+ * Returns the current authentication context when inside `<AuthProvider>`, or `null` otherwise.
+ *
+ * @returns Active authentication context value or `null`.
+ */
 export function useOptionalAuth(): AuthContextValue | null {
   return useContext(AuthContext);
 }
 
-/** Loads data from the API inside a panel component. */
+/**
+ * Loads authenticated API data inside a client panel component.
+ *
+ * @param path - API path to request, or `null` to skip loading.
+ * @returns Data, error, loading state, reload callback, and state setter.
+ */
 export function useApiData<T>(path: string | null): {
   data: T | null;
   error: string | null;

@@ -53,7 +53,20 @@ function waitFor(condition: () => boolean, timeoutMs: number): Promise<boolean> 
   });
 }
 
-export function ViewerProvider({ model, children }: { model: ModelPublicDto | null; children: ReactNode }) {
+/**
+ * Coordinates 3D viewer state and AR activation between {@link ProductStage} and {@link ArButton}.
+ *
+ * @param props - Component properties.
+ * @returns Context provider wrapping product detail columns.
+ */
+export function ViewerProvider({
+  model,
+  children,
+}: {
+  /** Published 3D model metadata, or `null` when the product has no 3D model. */
+  model: ModelPublicDto | null;
+  children: ReactNode;
+}) {
   const [show3d, setShow3d] = useState(false);
   const elementRef = useRef<ModelViewerElement | null>(null);
 
@@ -86,8 +99,20 @@ export function ViewerProvider({ model, children }: { model: ModelPublicDto | nu
   return <ViewerContext.Provider value={value}>{children}</ViewerContext.Provider>;
 }
 
-/** Product page stage: photos and, if a model exists, the interactive 3D view. */
-export function ProductStage({ name, images }: { name: string; images: ImageDto[] }) {
+/**
+ * Product media stage showing product photos and, when available, an interactive lazy-loaded 3D model viewer.
+ *
+ * @param props - Component properties.
+ * @returns Interactive photo gallery and 3D stage with thumbnail selector.
+ */
+export function ProductStage({
+  name,
+  images,
+}: {
+  /** Product display name used for image and 3D model alt text. */
+  name: string;
+  images: ImageDto[];
+}) {
   const { model, show3d, setShow3d, register } = useViewer();
   const [photo, setPhoto] = useState(0);
   const [libraryReady, setLibraryReady] = useState(false);
@@ -217,11 +242,13 @@ export function ProductStage({ name, images }: { name: string; images: ImageDto[
 }
 
 /**
- * "Ver en mi casa" button: opens the camera and places the furniture on the floor at real size.
+ * Augmented-reality trigger button ("Ver en mi casa") that opens the device camera with real-scale placement.
  *
- * Browsers only allow opening the camera in direct response to a user tap.
- * If the model was not loaded yet, the first tap downloads it and the
- * second opens the camera.
+ * @remarks
+ * Browsers require a direct user gesture to open the camera. When the 3D model is not yet loaded,
+ * the first tap downloads it and the second tap activates AR.
+ *
+ * @returns AR button with device/browser guidance, or `null` if the product has no 3D model.
  */
 export function ArButton() {
   const { model, prepare, activateAr, isLoaded } = useViewer();

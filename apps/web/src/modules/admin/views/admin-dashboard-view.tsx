@@ -6,7 +6,11 @@ import { useApiData } from '@/shared/auth/auth-context';
 import { Notice, Spinner } from '@/shared/ui/ui';
 import { ADMIN_PATHS } from '../services/admin.client';
 
-/** Dashboard overview: catalog counts and notices for missing configuration. */
+/**
+ * Dashboard overview: catalog counts and notices for missing configuration.
+ *
+ * @returns Summary KPI cards, actionable configuration notices, and quick action links.
+ */
 export function AdminDashboardView() {
   const products = useApiData<Paginated<ProductAdminSummaryDto>>(ADMIN_PATHS.products());
   const counts = useApiData<GalleryCountsDto>(ADMIN_PATHS.galleryCounts);

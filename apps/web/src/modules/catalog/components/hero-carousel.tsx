@@ -10,11 +10,20 @@ import { productHref } from './product-card';
 const AUTOPLAY_MS = 6000;
 
 /**
- * Home hero: fixed value proposition on the left and rectangular carousel
- * for featured furniture on the right. Keeps the bundle lightweight by not loading
- * `@google/model-viewer` on the home page.
+ * Home hero section pairing a fixed value proposition with a featured furniture carousel.
+ * Avoids loading `@google/model-viewer` on the home page to keep the initial bundle lightweight.
+ *
+ * @param props - Component properties.
+ * @returns Rendered storefront hero section.
  */
-export function HeroCarousel({ products }: { products: ProductSummaryDto[]; tagline?: string }) {
+export function HeroCarousel({
+  products,
+}: {
+  /** Featured products displayed in the carousel slides. */
+  products: ProductSummaryDto[];
+  /** Optional store tagline accepted by the hero contract. */
+  tagline?: string;
+}) {
   const [index, setIndex] = useState(0);
   const [auto, setAuto] = useState(true);
   const current = products[index];

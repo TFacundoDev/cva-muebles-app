@@ -4,6 +4,7 @@ import { FavoritesController } from './favorites.controller.js';
 import { FavoritesRepository } from './favorites.repository.js';
 import { FavoritesService } from './favorites.service.js';
 
+/** Customer favorites module for saving and listing bookmarked products. */
 @Module({
   imports: [ProductsModule],
   controllers: [FavoritesController],

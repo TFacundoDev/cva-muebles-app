@@ -1,7 +1,7 @@
 import type { Mueble } from '../modelo.js';
 import { bajoMesada } from './bajo-mesada.js';
 
-/** Todos los muebles que se arman. Cada uno nuevo se suma acá y los tests lo revisan solos. */
+/** Registry mapping furniture identifiers to their builder functions. */
 export const MUEBLES: Record<string, () => Mueble> = {
   'bajo-mesada': bajoMesada,
 };

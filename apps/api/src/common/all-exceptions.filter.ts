@@ -16,11 +16,20 @@ const PRISMA_ERRORS: Record<string, { status: number; message: string }> = {
   P2025: { status: HttpStatus.NOT_FOUND, message: 'No se encontró el registro' },
 };
 
-/** All error responses share the same shape: { statusCode, message, details? }. */
+/**
+ * Global exception filter that normalizes all unhandled errors into the shared
+ * `{ statusCode, message, details? }` response shape.
+ */
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger('Errores');
 
+  /**
+   * Catches an exception thrown during request handling and writes a formatted JSON error response.
+   *
+   * @param exception - The thrown error or HTTP exception.
+   * @param host - NestJS execution arguments host.
+   */
   catch(exception: unknown, host: ArgumentsHost): void {
     const res = host.switchToHttp().getResponse<Response>();
     const body = this.toBody(exception);

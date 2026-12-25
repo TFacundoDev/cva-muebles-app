@@ -2,14 +2,22 @@
 // where they are. Bounding boxes are output in glb scene coordinates, matching
 // model-viewer's positionAndNormalFromPoint().
 
+/** Supported animation clip names representing interactive furniture parts. */
 export const PART_CLIPS = ['puertas', 'cajon'] as const;
+
+/** Identifier of an interactive animated part clip. */
 export type PartClip = (typeof PART_CLIPS)[number];
 
+/** 3D coordinate tuple `[x, y, z]` in glTF scene meters. */
 export type Vec3 = [number, number, number];
+
+/** Axis-aligned 3D bounding box in glTF scene coordinates. */
 export interface Box {
   min: Vec3;
   max: Vec3;
 }
+
+/** Parsed interactive furniture part with closed and open bounding boxes. */
 export interface ModelPart {
   clip: PartClip;
   /** Motion duration in seconds. */
@@ -38,6 +46,7 @@ interface GltfAccessor {
   min?: number[];
   max?: number[];
 }
+/** Minimal glTF 2.0 JSON structure needed to compute animated part bounding boxes. */
 export interface GltfJson {
   scene?: number;
   scenes?: { nodes?: number[] }[];
@@ -59,6 +68,12 @@ const GLB_MAGIC = 0x46546c67;
 const CHUNK_JSON = 0x4e4f534a;
 const CHUNK_BIN = 0x004e4942;
 
+/**
+ * Parses a binary `.glb` buffer into its JSON descriptor and binary chunk view.
+ *
+ * @param buffer - Raw `.glb` file bytes.
+ * @returns Parsed glTF JSON object and optional binary data view.
+ */
 export function parseGlb(buffer: ArrayBuffer): { json: GltfJson; bin: DataView | null } {
   const view = new DataView(buffer);
   if (view.byteLength < 20 || view.getUint32(0, true) !== GLB_MAGIC) throw new Error('No es un .glb');
@@ -99,6 +114,13 @@ function readElement(json: GltfJson, bin: DataView, accessor: GltfAccessor, inde
   return Array.from({ length: width }, (_, i) => normalize(accessor, component.read(bin, start + i * component.size)));
 }
 
+/**
+ * Computes a node's 4x4 column-major local transform matrix, applying an optional animation pose override.
+ *
+ * @param node - glTF scene node.
+ * @param pose - Optional animated translation, rotation, or scale overrides.
+ * @returns 16-element column-major transformation matrix.
+ */
 export function localMatrix(node: GltfNode, pose: Partial<Record<Path, number[]>> = {}): Matrix {
   if (node.matrix) return node.matrix;
   const [tx, ty, tz] = pose.translation ?? node.translation ?? [0, 0, 0];
@@ -124,6 +146,13 @@ export function localMatrix(node: GltfNode, pose: Partial<Record<Path, number[]>
   ];
 }
 
+/**
+ * Multiplies two 4x4 column-major matrices (`a * b`).
+ *
+ * @param a - Left-hand 4x4 matrix.
+ * @param b - Right-hand 4x4 matrix.
+ * @returns Resulting 4x4 column-major matrix.
+ */
 export function multiply(a: Matrix, b: Matrix): Matrix {
   return Array.from({ length: 16 }, (_, i) => {
     const column = Math.floor(i / 4) * 4;
@@ -185,6 +214,13 @@ function parentMatrices(json: GltfJson): Map<number, Matrix> {
   return result;
 }
 
+/**
+ * Extracts interactive animated parts and their closed/open bounding boxes from a parsed glTF scene.
+ *
+ * @param json - Parsed glTF JSON descriptor.
+ * @param bin - Binary chunk view, or `null` if absent.
+ * @returns List of interactive model parts found in `PART_CLIPS`.
+ */
 export function readParts(json: GltfJson, bin: DataView | null): ModelPart[] {
   const parents = parentMatrices(json);
   const parts: ModelPart[] = [];
@@ -227,7 +263,15 @@ export function readParts(json: GltfJson, bin: DataView | null): ModelPart[] {
   return parts;
 }
 
-/** Picks the tapped part. If the point falls inside multiple boxes, the smallest wins. */
+/**
+ * Picks the tapped interactive part at a 3D hit point; when multiple boxes overlap, the smallest wins.
+ *
+ * @param parts - Available interactive model parts.
+ * @param point - 3D hit coordinates in glTF scene space.
+ * @param isOpen - Callback returning whether a given part clip is currently open.
+ * @param margin - Hit-testing padding in meters around each bounding box.
+ * @returns Matching {@link PartClip}, or `null` if the point does not hit any part.
+ */
 export function pickPart(
   parts: ModelPart[],
   point: { x: number; y: number; z: number },
@@ -246,7 +290,12 @@ export function pickPart(
   return best?.clip ?? null;
 }
 
-/** Where to place a part's button: front-center of its largest piece. */
+/**
+ * Computes the `model-viewer` hotspot position string at the front-center of the largest bounding box.
+ *
+ * @param boxes - Bounding boxes belonging to a part's closed pose.
+ * @returns Space-separated coordinate string formatted with meter units (`"x m y m z m"`).
+ */
 export function hotspotPosition(boxes: Box[]): string {
   const area = (box: Box) => (box.max[0] - box.min[0]) * (box.max[1] - box.min[1]);
   const main = boxes.reduce((largest, box) => (area(box) > area(largest) ? box : largest));

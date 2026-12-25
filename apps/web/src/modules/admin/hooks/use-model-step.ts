@@ -23,8 +23,12 @@ import {
 } from '../services/admin.client';
 
 /**
- * Logic for editor step 3: manual/scan/custom upload, AI generation,
- * deletion, and polling every 2000ms while the API processes the model.
+ * Manages admin product editor step 3: 3D model upload, AI generation, deletion, and status polling.
+ *
+ * @remarks
+ * Polls the API every 2000ms while the model status is `'pending'` or `'processing'`.
+ *
+ * @returns Model upload/AI state, capabilities, and action handlers.
  */
 export function useModelStep({
   product,
@@ -161,8 +165,12 @@ export function useModelStep({
 }
 
 /**
- * Loads the 3D viewer and captures the poster image (automatically 600ms after
- * `load` when the model lacks a poster yet, or on user request).
+ * Loads the 3D viewer for an admin product and captures its poster image.
+ *
+ * @remarks
+ * Automatically captures a poster 600ms after `load` when the model lacks one, or on user request.
+ *
+ * @returns Viewer readiness, capture status, manual capture trigger, and ref callback.
  */
 export function useModelPreview({
   productId,

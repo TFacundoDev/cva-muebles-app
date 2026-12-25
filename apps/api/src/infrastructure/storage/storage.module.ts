@@ -22,11 +22,26 @@ import { R2Storage } from './r2.storage.js';
 
 const CONTENT_TYPES: Record<string, string> = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
 
-/** Mimics signed URLs (upload and private read) when storage is local disk. */
+/**
+ * Controller that mimics signed upload and private-read URLs when using {@link LocalStorage}.
+ */
 @Controller('storage/local')
 export class LocalUploadController {
   constructor(private readonly storage: FileStorage) {}
 
+  /**
+   * Accepts a signed binary upload and stores it on local disk.
+   *
+   * @param key - Target storage key.
+   * @param contentType - Expected MIME type.
+   * @param exp - Expiration timestamp in epoch milliseconds.
+   * @param sig - HMAC upload signature.
+   * @param req - Raw Express request carrying the binary body.
+   * @returns Confirmation object `{ ok: true }`.
+   * @throws `NotFoundException` if local storage is not active.
+   * @throws `ForbiddenException` if the signature or expiration is invalid.
+   * @throws `BadRequestException` if the request body is missing or empty.
+   */
   @Put('upload')
   async upload(
     @Query('key') key: string,
@@ -47,6 +62,16 @@ export class LocalUploadController {
   }
 
   // Unthrottled: the admin panel renders many photos at once and the signature already protects access.
+  /**
+   * Streams a private file from local disk after verifying its signed read URL.
+   *
+   * @param key - Private storage key.
+   * @param exp - Expiration timestamp in epoch milliseconds.
+   * @param sig - HMAC read signature.
+   * @returns Streamable file response with appropriate `Content-Type`.
+   * @throws `NotFoundException` if local storage is inactive or the file does not exist.
+   * @throws `ForbiddenException` if the key is not private or the signature is invalid.
+   */
   @Get('read')
   @SkipThrottle()
   @Header('Cache-Control', 'private, no-store')

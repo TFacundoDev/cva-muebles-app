@@ -14,7 +14,12 @@ function getSafeNext(raw: string | null): string | null {
   return raw;
 }
 
-/** Page /ingresar: renders login or redirects to the target route if already signed in. */
+/**
+ * Sign-in page panel (`/ingresar`) that renders the login card or redirects authenticated users
+ * to the validated `next` query route (defaulting to `/mi-cuenta`).
+ *
+ * @returns Loading spinner, redirect notice, or two-column sign-in card.
+ */
 export function AccountPanel() {
   const { status } = useAuth();
   const router = useRouter();

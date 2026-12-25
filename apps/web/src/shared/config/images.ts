@@ -32,13 +32,17 @@ function allow(url: URL, folder = ''): RemotePattern {
 }
 
 /**
- * Allowed sources for Next.js's image optimizer. It is a public endpoint
- * (/_next/image?url=...): accepting any domain would let third parties burn
- * hosting quota with their own images.
+ * Builds the `images` configuration for Next.js's image optimizer.
  *
- * - NEXT_PUBLIC_FILES_URL: public files domain (the API's R2_PUBLIC_URL).
- * - NEXT_PUBLIC_API_URL: with STORAGE_DRIVER=local, files are served by the API under /files.
- * - API_URL: the API as seen from the Next.js server, if different (docker-compose).
+ * @remarks
+ * Accepting arbitrary origins on `/_next/image` would let third parties consume hosting quota,
+ * so only the configured API and public file hosts are permitted:
+ * - `NEXT_PUBLIC_FILES_URL`: public files domain (matching `R2_PUBLIC_URL` in the API).
+ * - `NEXT_PUBLIC_API_URL`: with `STORAGE_DRIVER=local`, files are served under `/files`.
+ * - `API_URL`: API origin as seen from the Next.js server when different (e.g. Docker Compose).
+ *
+ * @param env - Process environment variables record.
+ * @returns Next.js `images` configuration object.
  */
 export function buildImagesConfig(env: Env): ImagesConfig {
   const api = parseUrl('NEXT_PUBLIC_API_URL', env.NEXT_PUBLIC_API_URL || 'http://localhost:3001');

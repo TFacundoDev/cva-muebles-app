@@ -2,11 +2,19 @@ import { createHash } from 'node:crypto';
 import type { TokenVerifier, VerifiedIdentity } from './token-verifier.port.js';
 
 /**
- * Development-only ADAPTER: accepts unsigned "dev.<base64 of {email,name}>"
- * tokens to test the admin panel and gallery without configuring Supabase.
- * AppConfig forbids using it when NODE_ENV=production.
+ * Development-only {@link TokenVerifier} adapter accepting unsigned `dev.<base64url>` tokens.
+ *
+ * @remarks
+ * Enables local testing without Supabase; forbidden when `NODE_ENV=production` by `AppConfig`.
  */
 export class DevTokenVerifier implements TokenVerifier {
+  /**
+   * Decodes and validates a development token payload containing an email and optional name.
+   *
+   * @param token - Unsigned `dev.<base64url>` token string.
+   * @returns Deterministic verified identity derived from the email address.
+   * @throws `Error` when the token prefix or email payload is invalid.
+   */
   async verify(token: string): Promise<VerifiedIdentity> {
     if (!token.startsWith('dev.')) throw new Error('Token de desarrollo inválido');
     const data = JSON.parse(Buffer.from(token.slice(4), 'base64url').toString('utf8')) as {

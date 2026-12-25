@@ -16,7 +16,12 @@ import {
   uploadGalleryPhoto,
 } from '../services/gallery.client';
 
-/** State and actions for the customer gallery photo upload form. */
+/**
+ * Manages state, client-side file validation, preview URL lifecycle, and submission
+ * for the customer gallery photo upload form.
+ *
+ * @returns Auth state, catalog/submission queries, form fields, upload progress, and handlers.
+ */
 export function useUploadPhoto() {
   const { status, me, api, signOut } = useAuth();
   const products = useApiData<Paginated<ProductSummaryDto>>(

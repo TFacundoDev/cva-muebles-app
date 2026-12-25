@@ -1,0 +1,53 @@
+# How to Create a Procedural 3D Furniture Model
+
+`tools/muebles-3d` is a private, non-deployed workspace package (`@cva/muebles-3d`) that builds furniture `.glb` models in TypeScript using Three.js, `sharp`, and `@gltf-transform`.
+
+> Straight-lined and modular furniture (cabinets, tables, desks, shelves, beds) should be built here. Heavily carved or upholstered pieces work better as mobile 3D scans uploaded directly through the admin panel.
+
+## 1. Gather Real Inputs
+
+Before coding a new piece, collect:
+- Front, side, and detail photos.
+- Real-world dimensions in centimeters (width, height, depth).
+- Wood finish / materials and which parts move (doors, drawers, hinge side).
+
+## 2. Build the Model Module
+
+1. Create a new file under `tools/muebles-3d/src/muebles/<slug>.ts` (use `bajo-mesada.ts` as the reference template).
+2. Reuse the primitive builders in `tools/muebles-3d/src/piezas/`:
+   - `tablas.ts` — boards and structural panels
+   - `puertas.ts` — doors with node origin placed at the hinge
+   - `cajones.ts` — sliding drawers
+   - `tiradores.ts` — handles
+   - `materiales.ts` & `texturas.ts` — procedural wood grain (`cerezo`, `nogal`, `roble`), granite, and glass
+3. Register the new model in `tools/muebles-3d/src/muebles/index.ts`.
+
+## 3. Contract Rules Every Model Must Satisfy
+
+Defined in `tools/muebles-3d/src/contrato.ts` and enforced automatically by `contrato.test.ts`:
+
+| Rule | Requirement |
+|---|---|
+| First animation clip | `reposo` (static) — Android Scene Viewer loops clip 0 automatically |
+| Interactive clips | `puertas`, `cajon`, `desarmar` (only include those the piece has) |
+| Wood variants | `KHR_materials_variants` (`cerezo`, `nogal`, `roble`), pre-tinted textures with white base color |
+| Coordinate system | Meters, Y-up, resting on floor (`Y = 0`), centered on X/Z, no decorative props |
+| Budgets | ≤ 2 MB, ≤ 50,000 triangles, ≤ 10 materials (≤ 2 transparent), 1 UV set, 1024 px textures |
+| Spec compliance | 0 errors in Khronos `gltf-validator` |
+
+## 4. Generate & Verify
+
+```bash
+# Build all .glb files into tools/muebles-3d/salida/ (gitignored)
+pnpm --filter @cva/muebles-3d build
+
+# Run contract tests + Khronos gltf-validator + byte-for-byte determinism check
+pnpm --filter @cva/muebles-3d test
+```
+
+## 5. Upload Through the Admin Panel
+
+1. Create or edit the product in `/admin/productos` with the exact real-world dimensions in cm.
+2. Upload the generated `.glb` from `tools/muebles-3d/salida/`.
+3. `apps/api` (`ModelProcessor`) automatically validates, scales by product height, compresses textures (JPEG 1024 px, keeping PNG for transparency/normals), and applies Draco geometry compression.
+4. Test interactive doors/drawers and real-scale AR on both iOS (Quick Look) and Android (WebXR / Scene Viewer).

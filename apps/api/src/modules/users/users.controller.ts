@@ -14,11 +14,19 @@ import { ZodPipe } from '../../common/zod.pipe.js';
 import { AuthGuard, CurrentUser } from '../auth/auth.guard.js';
 import { UsersService } from './users.service.js';
 
+/** Controller for managing the authenticated user's profile and avatar. */
 @Controller('me')
 @UseGuards(AuthGuard)
 export class UsersController {
   constructor(private readonly service: UsersService) {}
 
+  /**
+   * Updates the authenticated user's display name.
+   *
+   * @param user - Authenticated user.
+   * @param body - Validated profile update payload.
+   * @returns Updated user profile DTO.
+   */
   @Patch()
   updateProfile(
     @CurrentUser() user: MeDto,
@@ -27,6 +35,13 @@ export class UsersController {
     return this.service.updateProfile(user, body);
   }
 
+  /**
+   * Issues a signed upload URL for a new user avatar image.
+   *
+   * @param user - Authenticated user.
+   * @param body - Validated image upload request.
+   * @returns Presigned upload ticket.
+   */
   @Post('avatar/upload-url')
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   uploadAvatarUrl(
@@ -36,6 +51,13 @@ export class UsersController {
     return this.service.createAvatarUpload(user, body);
   }
 
+  /**
+   * Processes an uploaded avatar image and sets it on the user's profile.
+   *
+   * @param user - Authenticated user.
+   * @param body - Uploaded temporary key confirmation payload.
+   * @returns Updated user profile DTO.
+   */
   @Post('avatar')
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   confirmAvatar(
@@ -45,6 +67,12 @@ export class UsersController {
     return this.service.confirmAvatar(user, body);
   }
 
+  /**
+   * Removes the authenticated user's custom avatar.
+   *
+   * @param user - Authenticated user.
+   * @returns Updated user profile DTO with `avatarUrl: null`.
+   */
   @Delete('avatar')
   removeAvatar(@CurrentUser() user: MeDto): Promise<MeDto> {
     return this.service.removeAvatar(user);

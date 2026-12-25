@@ -6,9 +6,15 @@ import type { PartClip } from './glb-parts';
 const EDGE = 0.001;
 
 /**
- * Opens (forward) or closes (reverse) a part. Each clip is appended separately
- * so doors and drawers move independently; when finished they stay on the last
- * frame. If still moving, it reverses from its current position.
+ * Animates an interactive furniture part forward (open) or in reverse (close).
+ *
+ * @remarks
+ * Each clip is appended separately so doors and drawers move independently; when finished
+ * they hold on the last frame, and if still moving they reverse from their current time.
+ *
+ * @param viewer - Active `<model-viewer>` element.
+ * @param clip - Animation clip identifier to animate.
+ * @param options - Target open state, clip duration in seconds, and reduced-motion flag.
  */
 export function movePart(
   viewer: ModelViewerElement,

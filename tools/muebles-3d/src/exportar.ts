@@ -19,11 +19,24 @@ const PASOS = 8;
 /** Arranca y frena suave, como una puerta de verdad. */
 const suave = (t: number) => t * t * (3 - 2 * t);
 
+/**
+ * Creates a glTF-Transform `NodeIO` instance configured with `KHRMaterialsVariants`.
+ *
+ * @returns Configured `NodeIO` reader/writer.
+ */
 export function crearIO(): NodeIO {
   return new NodeIO().registerExtensions([KHRMaterialsVariants]);
 }
 
-/** Arma el documento glTF del mueble: geometría, materiales con tonos y animaciones. */
+/**
+ * Assembles a complete glTF document for a furniture model, including merged meshes,
+ * material variants, and interaction animations.
+ *
+ * @param mueble - Furniture definition containing named parts and local meshes.
+ * @param catalogo - Material and texture catalog used to resolve part material keys.
+ * @returns Assembled glTF-Transform `Document`.
+ * @throws Error if a referenced material or variant is missing, or if geometry merging fails.
+ */
 export function armarDocumento(mueble: Mueble, catalogo: Catalogo): Document {
   const doc = new Document();
   doc.getRoot().getAsset().generator = '@cva/muebles-3d';
@@ -73,6 +86,13 @@ export function armarDocumento(mueble: Mueble, catalogo: Catalogo): Document {
   return doc;
 }
 
+/**
+ * Serializes a furniture model and its material catalog into a binary `.glb` buffer.
+ *
+ * @param mueble - Furniture definition to export.
+ * @param catalogo - Material and texture catalog.
+ * @returns Binary `.glb` payload.
+ */
 export async function exportarGlb(mueble: Mueble, catalogo: Catalogo): Promise<Uint8Array> {
   return crearIO().writeBinary(armarDocumento(mueble, catalogo));
 }

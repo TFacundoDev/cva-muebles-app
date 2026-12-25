@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef } from 'react';
 
+/** Props for the {@link ConfirmDialog} modal component. */
 export interface ConfirmDialogProps {
   open: boolean;
   title: string;

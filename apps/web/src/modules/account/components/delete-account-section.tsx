@@ -7,8 +7,21 @@ import { Icon, Notice } from '@/shared/ui/ui';
 
 const CONFIRM_WORD = 'ELIMINAR';
 
-/** Account deletion. Requires typing a confirmation word to prevent accidental taps. */
-export function DeleteAccountSection({ isOwner, onDelete }: { isOwner: boolean; onDelete: () => Promise<void> }) {
+/**
+ * Account deletion section requiring a typed confirmation word to prevent accidental taps.
+ *
+ * @param props - Component properties.
+ * @returns Rendered account deletion card.
+ */
+export function DeleteAccountSection({
+  isOwner,
+  onDelete,
+}: {
+  /** Whether the signed-in user is the store owner (clarifies catalog retention). */
+  isOwner: boolean;
+  /** Callback that permanently deletes the user's account data. */
+  onDelete: () => Promise<void>;
+}) {
   const [confirming, setConfirming] = useState(false);
   const [word, setWord] = useState('');
   const [busy, setBusy] = useState(false);
