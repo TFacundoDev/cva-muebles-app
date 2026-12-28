@@ -160,6 +160,79 @@ export function veta(): Uint8Array {
   });
 }
 
+/** Side length in pixels of the seamless pine grain texture. */
+export const LADO_PINO = 1024;
+
+/**
+ * Generates a seamlessly tileable untinted pine grain: wide growth rings with a sharp dark
+ * latewood edge, cathedral arches, and a few knots the rings flow around.
+ *
+ * @returns Raw RGB pixel buffer of size `LADO_PINO × LADO_PINO`.
+ */
+export function vetaPino(): Uint8Array {
+  // Posición (u, v), radio y fuerza de cada nudo
+  const nudos = [
+    [0.18, 0.27, 0.011, 1],
+    [0.61, 0.71, 0.014, 1],
+    [0.84, 0.12, 0.008, 0.8],
+  ];
+  // Distancia más corta dando la vuelta al borde: así el nudo no se corta en la repetición
+  const vuelta = (d: number) => d - Math.round(d);
+  return pintar(LADO_PINO, LADO_PINO, (u, v) => {
+    let desvio = 0;
+    let nudo = 0;
+    for (const [nu, nv, radio, fuerza] of nudos) {
+      const du = vuelta(u - nu) / radio;
+      const dv = vuelta(v - nv) / (radio * 0.75);
+      const d2 = du * du + dv * dv;
+      // Los anillos se abren a los costados del nudo
+      desvio += (fuerza * 0.9 * du) / (1 + d2 * 0.12) / 3;
+      nudo = Math.max(nudo, fuerza * Math.exp(-d2 * 0.9));
+    }
+    // Pocas ondas a lo ancho y largas a lo largo: la veta corre casi derecha y se abre en arcos suaves
+    const onda = ruido(u * 3, v * 2, 3, 2) * 2.6 + ruido(u * 11 + 3, v, 11, 1) * 1.5;
+    const fibra = ruido(u * 260, v * 7, 260, 7);
+    const hebra = ruido(u * 90 + 4, v * 5, 90, 5);
+    // Las fibras deshilachan el borde de cada anillo, que si no parece dibujado
+    const anillo = u * 24 + onda - desvio + hebra * 0.35 + fibra * 0.2;
+    const fase = anillo - Math.floor(anillo);
+    // Madera temprana clara que se oscurece hasta el borde neto de la tardía
+    const tardia = fase < 0.85 ? (fase / 0.85) ** 2.5 : (1 - fase) / 0.15;
+    // El contraste cambia por zonas: hay tablas muy marcadas y otras casi lisas
+    const zona = ruido(u * 3 + 11, v * 2 + 5, 3, 2);
+    const contraste = 0.05 + 0.33 * zona * zona;
+    const nube = ruido(u * 5 + 2, v * 4 + 7, 5, 4) * 0.7 + ruido(u * 14, v * 7, 14, 7) * 0.3;
+    const poro = ruido(u * 420, v * 22, 420, 22);
+    let l = 0.84 + nube * 0.22 - tardia * contraste - fibra * 0.1 - hebra * 0.06 - (poro > 0.82 ? 0.06 : 0);
+    l *= 1 - nudo * 0.55;
+    l = Math.min(1, Math.max(0, l)) * 255;
+    // Lo oscuro tira a rojizo, como el pino teñido
+    const k = 1 - l / 255;
+    return [l, l * (1 - k * 0.1), l * (1 - k * 0.2)];
+  });
+}
+
+/** Side length in pixels of the seamless plywood texture. */
+export const LADO_TERCIADO = 512;
+
+/**
+ * Generates a seamlessly tileable untinted plywood face: soft, wide, low-contrast waves.
+ *
+ * @returns Raw RGB pixel buffer of size `LADO_TERCIADO × LADO_TERCIADO`.
+ */
+export function terciado(): Uint8Array {
+  return pintar(LADO_TERCIADO, LADO_TERCIADO, (u, v) => {
+    const onda = ruido(u * 3, v * 2, 3, 2) * 2.4 + ruido(u * 8, v * 3, 8, 3) * 0.6;
+    const fibra = ruido(u * 150, v * 5, 150, 5);
+    const banda = u * 6 + onda + fibra * 0.4;
+    const fase = banda - Math.floor(banda);
+    const suave = fase < 0.6 ? fase / 0.6 : (1 - fase) / 0.4;
+    const nube = ruido(u * 4 + 9, v * 2, 4, 2);
+    const l = (0.93 + nube * 0.07 - suave * suave * 0.045 - fibra * 0.05) * 255;
+    return [l, l * 0.98, l * 0.95];
+  });
+}
+
 /** Pixel dimensions of the procedural granite countertop texture. */
 export const GRANITO = { ancho: 1024, alto: 512 } as const;
 

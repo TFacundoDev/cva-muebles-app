@@ -9,7 +9,10 @@ export type Vec3 = [number, number, number];
  * @remarks
  * `madera` is the only slot with multiple finish variants, exported via `KHR_materials_variants`.
  */
-export type ClaveMaterial = 'madera' | 'interior' | 'granito' | 'vidrio' | 'metal';
+export type ClaveMaterial = 'madera' | 'interior' | 'terciado' | 'junta' | 'granito' | 'vidrio' | 'metal';
+
+/** Finishes that belong to specific furniture pieces instead of the standard tone range. */
+export type TonoPropio = 'pino';
 
 /** Geometry mesh paired with the material slot key it uses. */
 export interface Malla {
@@ -39,6 +42,11 @@ export interface Pieza {
 /** Complete 3D furniture definition composed of named parts. */
 export interface Mueble {
   nombre: string;
+  /**
+   * Real finish of the piece when it is not one of the standard tones. It becomes the default
+   * material, which is the one the store shows, ahead of the standard variants.
+   */
+  tonoPropio?: TonoPropio;
   piezas: Pieza[];
 }
 

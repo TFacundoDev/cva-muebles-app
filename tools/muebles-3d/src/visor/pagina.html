@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Muebles 3D</title>
+    <link rel="icon" href="data:," />
+    <script type="module" src="/model-viewer.js"></script>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; height: 100dvh; display: flex; flex-direction: column; font: 15px/1.4 system-ui, sans-serif; color: #2b2320; background: #f3f1ee; }
+      header, footer { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; padding: 10px 16px; background: #fff; }
+      .grupo { margin: 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+      button { font: inherit; min-height: 36px; padding: 4px 14px; border: 1px solid #cfc7bf; border-radius: 6px; background: #fff; color: inherit; cursor: pointer; }
+      button:hover { border-color: #7a5a3c; }
+      button[aria-pressed='true'] { background: #5b4029; border-color: #5b4029; color: #fff; }
+      button:focus-visible { outline: 3px solid #c58b4e; outline-offset: 2px; }
+      #estado { margin-left: auto; color: #6b5f57; }
+      #datos { color: #6b5f57; }
+      main { flex: 1; min-height: 0; position: relative; }
+      model-viewer { width: 100%; height: 100%; --progress-bar-color: #5b4029; }
+      #error { position: absolute; inset: 16px 16px auto; max-height: 60%; overflow: auto; margin: 0; padding: 14px; border-radius: 6px; background: #4a1512; color: #ffe9e6; white-space: pre-wrap; font: 13px/1.5 ui-monospace, monospace; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <fieldset class="grupo" id="modelos" aria-label="Mueble"></fieldset>
+      <span id="estado" role="status"></span>
+    </header>
+    <main>
+      <model-viewer id="visor" camera-controls shadow-intensity="1" shadow-softness="0.9" interaction-prompt="none" alt="Vista previa del mueble en 3D"></model-viewer>
+      <pre id="error" hidden></pre>
+    </main>
+    <footer>
+      <fieldset class="grupo" id="movimientos" aria-label="Movimientos"></fieldset>
+      <fieldset class="grupo" id="tonos" aria-label="Tono de la madera"></fieldset>
+      <span id="datos"></span>
+    </footer>
+    <script type="module">
+      const $ = (id) => document.getElementById(id);
+      const visor = $('visor');
+      const MOVIMIENTOS = { puertas: 'Puertas', cajon: 'Cajones', desarmar: 'Desarmar' };
+      // Un pelo antes del final: si arranca justo en el borde, three.js vuelve a cero sin animar
+      const FIN = 0.999;
+      let modelos = [];
+      let actual = null;
+      let camara = null;
+
+      const boton = (texto, activo, alTocar) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = texto;
+        b.setAttribute('aria-pressed', activo);
+        b.addEventListener('click', () => alTocar(b));
+        return b;
+      };
+      const marcar = (grupo, elegido) => {
+        for (const b of grupo.children) b.setAttribute('aria-pressed', b === elegido);
+      };
+
+      function mover(clip, abrir) {
+        const time = !abrir && !visor.appendedAnimations.includes(clip) ? FIN : undefined;
+        visor.appendAnimation(clip, { repetitions: 1, timeScale: abrir ? 1 : -1, time });
+      }
+
+      function mostrar(modelo, conservarCamara) {
+        camara = conservarCamara && visor.loaded ? [visor.getCameraOrbit(), visor.getCameraTarget()].map(String) : null;
+        actual = modelo;
+        location.hash = modelo.nombre;
+        document.title = `${modelo.nombre} · Muebles 3D`;
+        visor.src = `/modelos/${encodeURIComponent(modelo.nombre)}.glb?v=${modelo.version}`;
+      }
+
+      visor.addEventListener('load', () => {
+        // Al rearmar se mantiene el ángulo, para comparar el cambio desde el mismo lugar
+        visor.cameraOrbit = camara?.[0] ?? '-25deg 78deg 105%';
+        visor.cameraTarget = camara?.[1] ?? 'auto auto auto';
+        visor.jumpCameraToGoal();
+        for (const clip of [...visor.appendedAnimations]) visor.detachAnimation(clip, { fade: false });
+        visor.variantName = null;
+
+        $('movimientos').replaceChildren(
+          ...Object.keys(MOVIMIENTOS)
+            .filter((clip) => visor.availableAnimations.includes(clip))
+            .map((clip) =>
+              boton(MOVIMIENTOS[clip], false, (b) => {
+                const abrir = b.getAttribute('aria-pressed') !== 'true';
+                b.setAttribute('aria-pressed', abrir);
+                mover(clip, abrir);
+              }),
+            ),
+        );
+        $('tonos').replaceChildren(
+          ...visor.availableVariants.map((tono, i) =>
+            boton(tono, i === 0, (b) => {
+              visor.variantName = tono;
+              marcar($('tonos'), b);
+            }),
+          ),
+        );
+        const { x, y, z } = visor.getDimensions();
+        const cm = (m) => Math.round(m * 100);
+        $('datos').textContent = `${cm(x)} × ${cm(y)} × ${cm(z)} cm (ancho × alto × fondo) · ${Math.round(actual.bytes / 1024)} KB`;
+      });
+      visor.addEventListener('error', () => {
+        $('error').textContent = 'No se pudo mostrar el modelo.';
+        $('error').hidden = false;
+      });
+
+      async function actualizar() {
+        modelos = await (await fetch('/modelos')).json();
+        const buscado = actual?.nombre ?? decodeURIComponent(location.hash.slice(1));
+        const elegido = modelos.find((m) => m.nombre === buscado) ?? modelos[0];
+        $('modelos').replaceChildren(
+          ...modelos.map((m) =>
+            boton(m.nombre, m === elegido, (b) => {
+              marcar($('modelos'), b);
+              mostrar(m, false);
+            }),
+          ),
+        );
+        if (elegido && (elegido.nombre !== actual?.nombre || elegido.version !== actual.version)) {
+          mostrar(elegido, elegido.nombre === actual?.nombre);
+        }
+      }
+
+      const avisos = new EventSource('/avisos');
+      avisos.addEventListener('message', ({ data }) => {
+        const { tipo, detalle } = JSON.parse(data);
+        $('estado').textContent = { armando: 'Armando…', listo: 'Al día', error: 'Error al armar' }[tipo];
+        $('error').hidden = tipo !== 'error';
+        $('error').textContent = detalle ?? '';
+        if (tipo !== 'armando') actualizar();
+      });
+      avisos.addEventListener('error', () => {
+        $('estado').textContent = 'Visor cerrado: volvé a correr pnpm ver';
+      });
+    </script>
+  </body>
+</html>

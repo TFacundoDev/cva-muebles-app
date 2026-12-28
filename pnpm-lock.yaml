@@ -210,6 +210,9 @@ importers:
         specifier: ^0.183.2
         version: 0.183.2
     devDependencies:
+      '@google/model-viewer':
+        specifier: ^4.4.0
+        version: 4.4.0(three@0.183.2)
       '@types/node':
         specifier: ^24.0.0
         version: 24.19.2

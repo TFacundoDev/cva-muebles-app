@@ -1,5 +1,5 @@
-import { Shape } from 'three';
-import { rect, tabla, torneado } from './tablas.js';
+import { BufferAttribute, BufferGeometry, Shape } from 'three';
+import { proyectarVeta, rect, tabla, torneado } from './tablas.js';
 
 /**
  * Builds a four-piece door frame (two stiles, bottom rail, and custom-shaped top rail)
@@ -66,6 +66,40 @@ export function travesanoArco(ancho: number, alto: number, montante: number, yAr
   s.lineTo(x1, alto);
   s.closePath();
   return s;
+}
+
+/**
+ * Builds a rectangular door frame with 45° mitered corners by sweeping a molding profile
+ * around it, anchored at the bottom-left corner.
+ *
+ * @param ancho - Total frame width in meters.
+ * @param alto - Total frame height in meters.
+ * @param perfil - Closed cross-section as `[inset, z]` points: `inset` is measured from the outer
+ * edge inward, ordered outer edge → front face → inner edge.
+ * @returns The four frame members, with the grain running along each one.
+ */
+export function marcoInglete(ancho: number, alto: number, perfil: [number, number][]): BufferGeometry[] {
+  const esquina = (n: number, d: number): [number, number] =>
+    [
+      [d, d],
+      [ancho - d, d],
+      [ancho - d, alto - d],
+      [d, alto - d],
+    ][n % 4] as [number, number];
+  return [0, 1, 2, 3].map((lado) => {
+    const puntos: number[] = [];
+    perfil.forEach(([d0, z0], i) => {
+      const [d1, z1] = perfil[(i + 1) % perfil.length];
+      const a0 = [...esquina(lado, d0), z0];
+      const a1 = [...esquina(lado + 1, d0), z0];
+      const b0 = [...esquina(lado, d1), z1];
+      const b1 = [...esquina(lado + 1, d1), z1];
+      puntos.push(...a0, ...a1, ...b1, ...a0, ...b1, ...b0);
+    });
+    const geo = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(puntos), 3));
+    geo.computeVertexNormals();
+    return proyectarVeta(geo, lado % 2 ? 'v' : 'h', 1.7 + lado * 2.3 + ancho * 5 + alto * 3);
+  });
 }
 
 /**

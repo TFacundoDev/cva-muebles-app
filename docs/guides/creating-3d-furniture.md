@@ -13,14 +13,15 @@ Before coding a new piece, collect:
 
 ## 2. Build the Model Module
 
-1. Create a new file under `tools/muebles-3d/src/muebles/<slug>.ts` (use `bajo-mesada.ts` as the reference template).
+1. Create a new file under `tools/muebles-3d/src/muebles/<slug>.ts` (use `bajo-mesada.ts` or `placard.ts` as the reference template).
 2. Reuse the primitive builders in `tools/muebles-3d/src/piezas/`:
    - `tablas.ts` — boards and structural panels
-   - `puertas.ts` — doors with node origin placed at the hinge
+   - `puertas.ts` — doors with node origin placed at the hinge, including mitered molding frames (`marcoInglete`)
    - `cajones.ts` — sliding drawers
    - `tiradores.ts` — handles
-   - `materiales.ts` & `texturas.ts` — procedural wood grain (`cerezo`, `nogal`, `roble`), granite, and glass
-3. Register the new model in `tools/muebles-3d/src/muebles/index.ts`.
+   - `materiales.ts` & `texturas.ts` — procedural wood grain (`cerezo`, `nogal`, `roble`, `pino`), plywood, granite, glass, and dark joint lines
+3. If the real piece does not match a standard tone, add its finish to `TONOS_PROPIOS` and set `tonoPropio` on the model. The storefront only shows the default material, so without it the piece appears in `cerezo`.
+4. Register the new model in `tools/muebles-3d/src/muebles/index.ts`.
 
 ## 3. Contract Rules Every Model Must Satisfy
 
@@ -30,7 +31,7 @@ Defined in `tools/muebles-3d/src/contrato.ts` and enforced automatically by `con
 |---|---|
 | First animation clip | `reposo` (static) — Android Scene Viewer loops clip 0 automatically |
 | Interactive clips | `puertas`, `cajon`, `desarmar` (only include those the piece has) |
-| Wood variants | `KHR_materials_variants` (`cerezo`, `nogal`, `roble`), pre-tinted textures with white base color |
+| Wood variants | `KHR_materials_variants` (`cerezo`, `nogal`, `roble`), pre-tinted textures with white base color; an optional `tonoPropio` goes first and is the default |
 | Coordinate system | Meters, Y-up, resting on floor (`Y = 0`), centered on X/Z, no decorative props |
 | Budgets | ≤ 2 MB, ≤ 50,000 triangles, ≤ 10 materials (≤ 2 transparent), 1 UV set, 1024 px textures |
 | Spec compliance | 0 errors in Khronos `gltf-validator` |
@@ -38,6 +39,9 @@ Defined in `tools/muebles-3d/src/contrato.ts` and enforced automatically by `con
 ## 4. Generate & Verify
 
 ```bash
+# Preview in the browser, with live rebuild on save (from the repo root)
+pnpm ver
+
 # Build all .glb files into tools/muebles-3d/salida/ (gitignored)
 pnpm --filter @cva/muebles-3d build
 

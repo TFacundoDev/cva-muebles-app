@@ -11,7 +11,7 @@ import type { BufferGeometry } from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CLIP_REPOSO } from './contrato.js';
 import type { ClaveMaterial, Mueble, Pieza, Vec3 } from './modelo.js';
-import type { Catalogo, DefMaterial } from './piezas/materiales.js';
+import { type Catalogo, type DefMaterial, definicionesDe } from './piezas/materiales.js';
 
 /** Cada clip va de cerrado (t = 0) a abierto (t = 1 s): el visor lo puede pasar al revés para cerrar. */
 const DURACION = 1;
@@ -45,7 +45,7 @@ export function armarDocumento(mueble: Mueble, catalogo: Catalogo): Document {
 
   const materiales = crearMateriales(doc, catalogo, mueble);
   const variantePorNombre = new Map<string, ReturnType<typeof variantes.createVariant>>();
-  for (const def of catalogo.madera) {
+  for (const def of definicionesDe(catalogo, 'madera', mueble)) {
     if (def.variante && materiales.has('madera')) {
       variantePorNombre.set(def.variante, variantes.createVariant(def.variante));
     }
@@ -99,6 +99,8 @@ export async function exportarGlb(mueble: Mueble, catalogo: Catalogo): Promise<U
 
 /* ---------- Materiales ---------- */
 
+const ORDEN_MATERIALES: ClaveMaterial[] = ['madera', 'interior', 'terciado', 'junta', 'granito', 'vidrio', 'metal'];
+
 interface MaterialCreado {
   def: DefMaterial;
   material: Material;
@@ -108,11 +110,11 @@ interface MaterialCreado {
 function crearMateriales(doc: Document, catalogo: Catalogo, mueble: Mueble): Map<ClaveMaterial, MaterialCreado[]> {
   const usados = new Set(mueble.piezas.flatMap((p) => p.mallas.map((m) => m.material)));
   const salida = new Map<ClaveMaterial, MaterialCreado[]>();
-  for (const clave of Object.keys(catalogo) as ClaveMaterial[]) {
+  for (const clave of ORDEN_MATERIALES) {
     if (!usados.has(clave)) continue;
     salida.set(
       clave,
-      catalogo[clave].map((def) => ({ def, material: crearMaterial(doc, def) })),
+      definicionesDe(catalogo, clave, mueble).map((def) => ({ def, material: crearMaterial(doc, def) })),
     );
   }
   return salida;

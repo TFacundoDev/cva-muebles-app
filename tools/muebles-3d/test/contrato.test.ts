@@ -4,7 +4,7 @@ import sharp from 'sharp';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { CLIP_REPOSO, LIMITES, MOVIMIENTOS, medir } from '../src/contrato.js';
 import { MUEBLES } from '../src/muebles/index.js';
-import { TONOS } from '../src/piezas/materiales.js';
+import { TONOS, TONOS_PROPIOS, tonosDe } from '../src/piezas/materiales.js';
 import { armar, caja, cajaLocal, type MuebleArmado } from './ayudas.js';
 
 /** Valores de salida de un canal, agrupados por fotograma. */
@@ -83,15 +83,16 @@ describe.each(Object.entries(MUEBLES))('contrato: %s', (_, crear) => {
   });
 
   describe('tonos', () => {
-    it('ofrece cerezo, nogal y roble como variantes', () => {
+    it('ofrece cerezo, nogal y roble como variantes, con el tono propio primero si lo tiene', () => {
       const ext = m.doc
         .getRoot()
         .listExtensionsUsed()
         .find((e) => e.extensionName === 'KHR_materials_variants') as KHRMaterialsVariants | undefined;
-      expect(ext?.listVariants().map((v) => v.getName())).toEqual(TONOS.map((t) => t.nombre));
+      expect(ext?.listVariants().map((v) => v.getName())).toEqual(tonosDe(m.mueble));
     });
 
     it('cada tono usa un material propio con su textura y color base blanco', () => {
+      const tonos = tonosDe(m.mueble);
       let conTonos = 0;
       for (const mesh of m.doc.getRoot().listMeshes()) {
         for (const prim of mesh.listPrimitives()) {
@@ -108,14 +109,16 @@ describe.each(Object.entries(MUEBLES))('contrato: %s', (_, crear) => {
               porTono.set(v.getName(), mat);
             }
           }
-          expect([...porTono.keys()].sort()).toEqual(TONOS.map((t) => t.nombre).sort());
+          expect([...porTono.keys()].sort()).toEqual([...tonos].sort());
+          // La tienda muestra el material por defecto: tiene que ser el primer tono
+          expect(prim.getMaterial()?.getName()).toBe(`madera-${tonos[0]}`);
           const mats = [...porTono.values()];
-          expect(new Set(mats).size).toBe(TONOS.length);
+          expect(new Set(mats).size).toBe(tonos.length);
           const texturas = mats.map((mat) => mat.getBaseColorTexture());
           expect(texturas.every(Boolean)).toBe(true);
-          expect(new Set(texturas).size).toBe(TONOS.length);
+          expect(new Set(texturas).size).toBe(tonos.length);
           expect(new Set(texturas.map((t) => Buffer.from(t?.getImage() ?? []).toString('base64'))).size).toBe(
-            TONOS.length,
+            tonos.length,
           );
         }
       }
@@ -141,6 +144,23 @@ describe.each(Object.entries(MUEBLES))('contrato: %s', (_, crear) => {
         const masCerca = [...TONOS].sort((a, b) => distancia(a.color) - distancia(b.color))[0];
         expect(masCerca.nombre).toBe(tono.nombre);
       }
+    });
+
+    it('el tono propio tiene la proporción de rojo, verde y azul de su color', async () => {
+      const propio = m.mueble.tonoPropio;
+      if (!propio) return;
+      const imagen = m.doc
+        .getRoot()
+        .listMaterials()
+        .find((x) => x.getName() === `madera-${propio}`)
+        ?.getBaseColorTexture()
+        ?.getImage();
+      const { channels } = await sharp(Buffer.from(imagen ?? [])).stats();
+      const [r, g, b] = channels.map((c) => c.mean);
+      const n = Number.parseInt(TONOS_PROPIOS[propio].color.slice(1), 16);
+      const [tr, tg, tb] = [n >> 16, (n >> 8) & 255, n & 255];
+      expect(Math.abs(g / r - tg / tr)).toBeLessThan(0.05);
+      expect(Math.abs(b / r - tb / tr)).toBeLessThan(0.08);
     });
 
     it('ningún material multiplica un color sobre su textura', () => {
