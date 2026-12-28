@@ -14,6 +14,17 @@
   --color-wa-dark: #18603a;
   --color-footer: #c9c0b6;
 
+  /* Admin panel: wood tones for large surfaces; muted meaning colors for small details, always with text or an icon. */
+  --color-walnut: #3a241a; /* published count */
+  --color-oak: #6b452c; /* 3D count, category bars */
+  --color-pine: #46594a; /* published, done */
+  --color-pine-soft: #e4e8df;
+  --color-honey-soft: #f3e8d3; /* drafts, unfinished */
+  --color-honey-ink: #6b4a1c;
+  --color-river: #4a5d66; /* 3D */
+  --color-river-soft: #e2e7e7;
+  --color-clay-soft: #f3e4da; /* customer photos */
+
   --font-serif: 'Fraunces Variable', Georgia, serif;
   --font-sans: 'Inter Variable', system-ui, sans-serif;
 }
@@ -240,5 +251,15 @@ model-viewer {
 @media (prefers-reduced-motion: reduce) {
   .hero-fade {
     animation: none;
+  }
+}
+
+/* The product contact bar is fixed: keep room for it after the last content and focused controls. */
+@media (width < 64rem) {
+  html:has([data-contact-bar]) {
+    scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+  body:has([data-contact-bar]) :is(footer, [data-preview-root]) {
+    padding-bottom: calc(80px + env(safe-area-inset-bottom));
   }
 }

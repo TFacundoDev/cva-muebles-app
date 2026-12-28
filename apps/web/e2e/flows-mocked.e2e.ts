@@ -195,6 +195,11 @@ test('Panel Admin (/admin) con sesión de dueño mockeada y ConfirmDialog accesi
       return;
     }
 
+    if (url.pathname === '/admin/gallery') {
+      await fulfillJson(route, { items: [], total: 0, page: 1, pageSize: 60 });
+      return;
+    }
+
     if (url.pathname === '/categories') {
       await fulfillJson(route, [MOCK_CATEGORY]);
       return;

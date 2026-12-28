@@ -9,6 +9,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -125,6 +126,20 @@ export function ProductStage({
     [register],
   );
   const poster = model?.posterUrl ?? images[0]?.url;
+  // The photo list can shrink under a mounted stage (editor preview).
+  const current = Math.max(0, Math.min(photo, images.length - 1));
+  const track = useRef<HTMLDivElement>(null);
+
+  const scrollToPhoto = (index: number) => {
+    const element = track.current;
+    if (element) element.scrollLeft = index * element.clientWidth;
+  };
+
+  // The track is unmounted while the 3D view is shown: restore its position when it comes back.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: swiping already moves the track.
+  useLayoutEffect(() => {
+    if (!show3d) scrollToPhoto(current);
+  }, [show3d]);
 
   // The viewer library is heavy: only load it when someone requests the 3D view.
   useEffect(() => {
@@ -134,13 +149,13 @@ export function ProductStage({
   }, [show3d, libraryReady]);
 
   const thumb = (active: boolean) =>
-    `flex h-[68px] w-[68px] flex-none items-center justify-center overflow-hidden rounded-xl border-2 md:h-[84px] md:w-[84px] ${
+    `relative flex h-[68px] w-[68px] flex-none cursor-pointer items-center justify-center overflow-hidden rounded-xl border-2 md:h-[84px] md:w-[84px] ${
       active ? 'border-acc' : 'border-line hover:border-muted'
     }`;
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-[20px] bg-tint">
+      <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-[20px] bg-tint">
         {show3d && model ? (
           <>
             {libraryReady ? (
@@ -167,24 +182,54 @@ export function ProductStage({
               <Icon name="rotate" size={16} /> Arrastrá para girar
             </span>
           </>
-        ) : images[photo] ? (
-          <span className="relative block h-[76%] w-[76%]">
-            <Image
-              src={images[photo].url}
-              alt={name}
-              fill
-              priority
-              sizes="(max-width: 1024px) 76vw, 44vw"
-              className="object-contain"
-            />
-          </span>
+        ) : images.length ? (
+          <>
+            {/* Native scroll snapping gives the swipe gesture on phones. */}
+            <div
+              ref={track}
+              data-testid="photo-track"
+              onScroll={(event) => {
+                const { scrollLeft, clientWidth } = event.currentTarget;
+                if (clientWidth) setPhoto(Math.round(scrollLeft / clientWidth));
+              }}
+              className="absolute inset-0 flex snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {images.map((image, index) => (
+                <div key={image.id} className="relative h-full w-full flex-none snap-center snap-always">
+                  {/* Contained: filling the frame would crop the tops of tall furniture. */}
+                  <Image
+                    src={image.url}
+                    alt={index === 0 ? name : `${name}, foto ${index + 1}`}
+                    fill
+                    loading={index === 0 ? 'eager' : 'lazy'}
+                    fetchPriority={index === 0 ? 'high' : undefined}
+                    sizes="(max-width: 1024px) 100vw, 56vw"
+                    className="object-contain"
+                  />
+                </div>
+              ))}
+            </div>
+            {images.length > 1 && (
+              <p
+                aria-live="polite"
+                className="pointer-events-none absolute right-3 top-3 rounded-full bg-ink/75 px-2.5 py-1 text-[13px] font-semibold tabular-nums text-white"
+              >
+                <span aria-hidden="true">
+                  {current + 1} / {images.length}
+                </span>
+                <span className="sr-only">
+                  Foto {current + 1} de {images.length}
+                </span>
+              </p>
+            )}
+          </>
         ) : poster ? (
           <span className="relative block h-[76%] w-[76%]">
             <Image
               src={poster}
               alt={name}
               fill
-              priority
+              loading="eager"
               sizes="(max-width: 1024px) 76vw, 44vw"
               className="object-contain"
             />
@@ -197,7 +242,7 @@ export function ProductStage({
           <button
             type="button"
             onClick={() => setShow3d(true)}
-            className="btn absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap border-ink bg-ink text-white hover:bg-acc hover:border-acc md:bottom-4"
+            className="btn absolute bottom-3 left-1/2 min-h-11 -translate-x-1/2 whitespace-nowrap border-ink bg-ink text-white hover:bg-acc hover:border-acc md:bottom-4"
           >
             <Icon name="cube" size={18} /> Ver en 3D
             {model.sizeBytes ? <span className="text-[12px] opacity-70">({formatBytes(model.sizeBytes)})</span> : null}
@@ -206,7 +251,7 @@ export function ProductStage({
       </div>
 
       {(images.length > 1 || model) && (
-        <div className="flex gap-2.5 overflow-x-auto pb-1">
+        <div className="flex gap-2.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {images.map((image, index) => (
             <button
               key={image.id}
@@ -214,14 +259,13 @@ export function ProductStage({
               onClick={() => {
                 setPhoto(index);
                 setShow3d(false);
+                scrollToPhoto(index);
               }}
               aria-label={`Ver foto ${index + 1}`}
-              aria-pressed={!show3d && photo === index}
-              className={`${thumb(!show3d && photo === index)} bg-tint`}
+              aria-pressed={!show3d && current === index}
+              className={`${thumb(!show3d && current === index)} bg-tint -outline-offset-2`}
             >
-              <span className="relative block h-[70%] w-[70%]">
-                <Image src={image.url} alt="" fill sizes="84px" className="object-contain" />
-              </span>
+              <Image src={image.url} alt="" fill sizes="84px" className="object-cover" />
             </button>
           ))}
           {model && (
@@ -230,7 +274,7 @@ export function ProductStage({
               onClick={() => setShow3d(true)}
               aria-label="Ver el modelo 3D"
               aria-pressed={show3d}
-              className={`${thumb(show3d)} bg-white text-muted ${show3d ? '' : 'border-dashed'}`}
+              className={`${thumb(show3d)} bg-white text-muted -outline-offset-2 ${show3d ? '' : 'border-dashed'}`}
             >
               <Icon name="cube" size={26} />
             </button>
@@ -289,7 +333,7 @@ export function ArButton() {
         type="button"
         disabled={phase === 'loading'}
         onClick={() => void handleClick()}
-        className="btn btn-primary w-full"
+        className="btn btn-outline min-h-11 w-full"
       >
         <Icon name="home" size={18} /> {label}
       </button>
