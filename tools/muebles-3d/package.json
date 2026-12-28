@@ -7,6 +7,8 @@
   "scripts": {
     "build": "tsx src/construir.ts",
     "ver": "tsx src/visor/index.ts",
+    "medir": "tsx src/fotos/index.ts",
+    "capturas": "tsx src/construir.ts && tsx src/capturas/index.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run"
   },
@@ -18,6 +20,7 @@
   },
   "devDependencies": {
     "@google/model-viewer": "^4.4.0",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^24.0.0",
     "@types/three": "^0.183.0",
     "gltf-validator": "^2.0.0-dev.3.10",

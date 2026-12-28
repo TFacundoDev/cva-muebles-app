@@ -16,6 +16,8 @@
     "build:api": "pnpm --filter @cva/shared build && pnpm --filter @cva/api build",
     "build:web": "pnpm --filter @cva/shared build && pnpm --filter @cva/web build",
     "ver": "pnpm --filter @cva/muebles-3d ver",
+    "medir": "pnpm --filter @cva/muebles-3d medir",
+    "capturas": "pnpm --filter @cva/muebles-3d capturas",
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
     "lint": "biome lint .",

@@ -4,12 +4,22 @@
 
 > Straight-lined and modular furniture (cabinets, tables, desks, shelves, beds) should be built here. Heavily carved or upholstered pieces work better as mobile 3D scans uploaded directly through the admin panel.
 
+> Claude follows the same process through the project skill [`furniture-3d-model`](../../.claude/skills/furniture-3d-model/SKILL.md), which loads when a 3D model is requested. Its [detailed reference](../../.claude/skills/furniture-3d-model/references/photo-to-model.md) covers measuring from photos, modeling, and tone.
+
 ## 1. Gather Real Inputs
 
 Before coding a new piece, collect:
 - Front, side, and detail photos.
 - Real-world dimensions in centimeters (width, height, depth).
 - Wood finish / materials and which parts move (doors, drawers, hinge side).
+
+If only one measure is certain, solve the others from the photos. Mark matching points in a JSON file (see `tools/muebles-3d/ejemplos/placard.json`) and run:
+
+```bash
+pnpm medir <points.json>
+```
+
+It prints each measure with its reliability range, the points that fit worst, and the camera of each photo. Solved values are estimates: check them against the real piece.
 
 ## 2. Build the Model Module
 
@@ -41,6 +51,12 @@ Defined in `tools/muebles-3d/src/contrato.ts` and enforced automatically by `con
 ```bash
 # Preview in the browser, with live rebuild on save (from the repo root)
 pnpm ver
+
+# Save screenshots into tools/muebles-3d/salida/capturas/<name>/
+pnpm capturas <name>
+
+# Put the model next to a real photo, seen from the camera printed by pnpm medir
+pnpm capturas <name> --camara="-32deg 84deg 4.5m" --campo=29 --foto=<photo>
 
 # Build all .glb files into tools/muebles-3d/salida/ (gitignored)
 pnpm --filter @cva/muebles-3d build
