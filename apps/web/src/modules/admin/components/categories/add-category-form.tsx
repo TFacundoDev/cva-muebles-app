@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 /**
  * Creates a category from its name.
  *
- * @returns Inline form in a card.
+ * @returns Inline form, as tall as the buttons beside other page titles.
  */
 export function AddCategoryForm({
   name,
@@ -17,7 +17,7 @@ export function AddCategoryForm({
   className?: string;
 }) {
   return (
-    <form className={`card flex gap-2 p-3 ${className ?? ''}`} onSubmit={onSubmit}>
+    <form className={`flex gap-2 ${className ?? ''}`} onSubmit={onSubmit}>
       <label htmlFor="nueva-categoria" className="sr-only">
         Nombre de la categoría nueva
       </label>

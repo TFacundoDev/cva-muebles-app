@@ -66,10 +66,9 @@ export function useAdminCategories() {
     });
   };
 
-  /** Swaps the order of two adjacent categories. Ignored while another swap is being saved. */
-  const move = async (index: number, step: -1 | 1) => {
-    const target = index + step;
-    if (movingRef.current || target < 0 || target >= list.length) return;
+  /** Moves a category to another position. Ignored while another move is being saved. */
+  const move = async (index: number, target: number) => {
+    if (movingRef.current || target === index || target < 0 || target >= list.length) return;
     movingRef.current = true;
     setMoving(true);
     const reordered = [...list];

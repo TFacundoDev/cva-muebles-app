@@ -6,20 +6,23 @@ import { AdminCategoriesView } from './admin-categories-view';
 const mockUseApiData = vi.fn();
 const push = vi.fn();
 const del = vi.fn();
+const patch = vi.fn();
 
 vi.mock('@/shared/auth/auth-context', () => ({
-  useAuth: () => ({ api: { post: vi.fn(), patch: vi.fn(), del } }),
+  useAuth: () => ({ api: { post: vi.fn(), patch, del } }),
   useApiData: (path: string | null) => mockUseApiData(path),
 }));
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 
-const categories = [
+const category = (id: string, name: string, sortOrder: number) => ({ id, name, slug: id, sortOrder });
+let categories: ReturnType<typeof category>[] = [];
+const two = [
   { id: 'c1', name: 'Living', slug: 'living', sortOrder: 0 },
   { id: 'c2', name: 'Comedor', slug: 'comedor', sortOrder: 1 },
 ];
 const products = {
-  items: [{ id: 'p1', category: categories[0], coverUrl: null }],
+  items: [{ id: 'p1', category: two[0], coverUrl: null }],
   total: 1,
   page: 1,
   pageSize: 100,
@@ -28,6 +31,8 @@ const products = {
 describe('AdminCategoriesView', () => {
   beforeEach(() => {
     push.mockReset();
+    categories = two;
+    patch.mockReset().mockResolvedValue(undefined);
     del.mockReset().mockResolvedValue(undefined);
     mockUseApiData.mockImplementation((path: string) => ({
       data: path === '/categories' ? categories : products,
@@ -48,6 +53,29 @@ describe('AdminCategoriesView', () => {
 
     expect(push).toHaveBeenCalledWith('/admin/productos?categoria=living');
     expect(del).not.toHaveBeenCalled();
+  });
+
+  it('shows the first three as home cards and moves another one there in one step', async () => {
+    const user = userEvent.setup();
+    categories = ['A', 'B', 'C', 'D', 'E'].map((name, index) => category(name.toLowerCase(), name, index));
+    render(<AdminCategoriesView />);
+    const [home, catalog] = screen.getAllByRole('list');
+    const names = (list: HTMLElement) =>
+      within(list)
+        .getAllByRole('heading')
+        .map((heading) => heading.textContent);
+
+    expect(names(home)).toEqual(['A', 'B', 'C']);
+    expect(names(catalog)).toEqual(['D', 'E']);
+    expect(screen.getByRole('figure', { name: 'Así queda el menú del catálogo' })).toHaveTextContent('TodosABCDE');
+
+    await user.click(screen.getByRole('button', { name: 'Poner E en la portada' }));
+
+    expect(patch.mock.calls).toEqual([
+      ['/admin/categories/e', { sortOrder: 2 }],
+      ['/admin/categories/c', { sortOrder: 3 }],
+      ['/admin/categories/d', { sortOrder: 4 }],
+    ]);
   });
 
   it('deletes an empty category after confirmation', async () => {

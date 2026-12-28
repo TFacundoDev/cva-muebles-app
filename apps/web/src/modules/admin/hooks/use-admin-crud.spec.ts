@@ -205,7 +205,7 @@ describe('admin CRUD hooks', () => {
       let first: Promise<void> = Promise.resolve();
       act(() => {
         first = result.current.move(0, 1);
-        void result.current.move(1, -1);
+        void result.current.move(1, 0);
       });
       expect(result.current.moving).toBe(true);
       expect(patch).toHaveBeenCalledTimes(2);
