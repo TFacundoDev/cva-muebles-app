@@ -8,8 +8,8 @@ import { UsersService } from './users.service.js';
  * Global user profile module used by auth guards across the application.
  *
  * @remarks
- * The read-only admin users listing lives in `GalleryModule`
- * (`AdminUsersController`) because it aggregates each user's uploaded photo count.
+ * The owner's user management lives in `AdminUsersModule` because it combines
+ * profiles with each user's photos and favorites.
  */
 @Global()
 @Module({

@@ -9,6 +9,7 @@ import { JobsModule } from './infrastructure/jobs/jobs.module.js';
 import { StorageModule } from './infrastructure/storage/storage.module.js';
 import { WebCacheModule } from './infrastructure/web-cache/web-cache.service.js';
 import { AccountModule } from './modules/account/account.module.js';
+import { AdminUsersModule } from './modules/admin-users/admin-users.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CategoriesModule } from './modules/categories/categories.module.js';
 import { FavoritesModule } from './modules/favorites/favorites.module.js';
@@ -27,7 +28,7 @@ import { UsersModule } from './modules/users/users.module.js';
  *     (FileStorage, TokenVerifier, ModelSource, and AiModelProvider).
  *
  * Dependency graph (acyclic):
- *   gallery -> products -> categories, media, models3d -> media
+ *   admin-users -> account, favorites, gallery -> products -> categories, media, models3d -> media
  */
 @Module({
   imports: [
@@ -52,6 +53,7 @@ import { UsersModule } from './modules/users/users.module.js';
     FavoritesModule,
     GalleryModule,
     AccountModule,
+    AdminUsersModule,
     JobsModule,
   ],
   providers: [

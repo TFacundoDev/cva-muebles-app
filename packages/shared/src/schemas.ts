@@ -1,10 +1,5 @@
 import { z } from 'zod';
-import {
-  GALLERY_STATUSES,
-  MAX_AI_IMAGES,
-  MODEL_SOURCES,
-  PRODUCT_STATUSES,
-} from './constants.js';
+import { GALLERY_STATUSES, MAX_AI_IMAGES, MODEL_SOURCES, PRODUCT_STATUSES } from './constants.js';
 
 // Validation schemas. Used by the API to validate incoming payloads
 // and by the web app to validate forms before submission.
@@ -233,14 +228,14 @@ export const DEFAULT_SETTINGS: StoreSettings = {
 };
 
 // ---------- Profile ----------
+const displayName = z
+  .string()
+  .trim()
+  .min(2, 'Poné un nombre de al menos 2 caracteres')
+  .max(80, 'El nombre no puede superar los 80 caracteres');
+
 /** Validation schema for updating a user's profile display name. */
-export const profileUpdateSchema = z.object({
-  displayName: z
-    .string()
-    .trim()
-    .min(2, 'Poné un nombre de al menos 2 caracteres')
-    .max(80, 'El nombre no puede superar los 80 caracteres'),
-});
+export const profileUpdateSchema = z.object({ displayName });
 /** Validated payload for updating a user's profile. */
 export type ProfileUpdate = z.infer<typeof profileUpdateSchema>;
 
@@ -250,3 +245,16 @@ export const avatarConfirmSchema = z.object({
 });
 /** Validated payload for confirming a user avatar upload. */
 export type AvatarConfirm = z.infer<typeof avatarConfirmSchema>;
+
+// ---------- Users (owner panel) ----------
+const email = z.string().trim().toLowerCase().max(254).pipe(z.email('Revisá el email'));
+
+/** Validation schema for adding a user before their first sign-in. */
+export const userCreateSchema = z.object({ displayName, email });
+/** Validated payload for adding a user. */
+export type UserCreate = z.infer<typeof userCreateSchema>;
+
+/** Validation schema for editing a user from the owner panel. */
+export const userUpdateSchema = userCreateSchema.partial();
+/** Validated payload for editing a user. */
+export type UserUpdate = z.infer<typeof userUpdateSchema>;

@@ -16,7 +16,6 @@ import {
   type Paginated,
   type UploadRequest,
   type UploadTicketDto,
-  type UserAdminDto,
 } from '@cva/shared';
 import type { GalleryPost, Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../infrastructure/database/prisma.service.js';
@@ -235,9 +234,9 @@ export class GalleryService {
   }
 
   /**
-   * Lists up to 50 gallery posts submitted by the authenticated customer.
+   * Lists up to 50 gallery posts submitted by a customer.
    *
-   * @param user - Authenticated customer.
+   * @param user - Customer who uploaded the posts.
    * @returns Customer's gallery posts with moderation status.
    */
   async listMine(user: MeDto): Promise<GalleryMineDto[]> {
@@ -269,11 +268,7 @@ export class GalleryService {
    * @returns Paginated admin gallery DTOs.
    */
   async adminList(query: AdminGalleryQuery): Promise<Paginated<GalleryAdminDto>> {
-    const { rows, total } = await this.repository.findPage(
-      { status: query.status },
-      query.page,
-      query.pageSize,
-    );
+    const { rows, total } = await this.repository.findPage({ status: query.status }, query.page, query.pageSize);
     const dtos = await this.toDtos(rows);
     const authors = await this.users.findByIds(rows.map((row) => row.userId));
     return {
@@ -344,13 +339,12 @@ export class GalleryService {
   }
 
   /**
-   * Lists registered users along with their uploaded gallery post counts for the admin panel.
+   * Counts gallery posts per author for the admin panel.
    *
-   * @returns User admin summaries.
+   * @returns Map of user ID to total gallery posts.
    */
-  async usersWithCounts(): Promise<UserAdminDto[]> {
-    const [users, counts] = await Promise.all([this.users.list(), this.repository.countByUser()]);
-    return users.map((user) => ({ ...user, galleryPosts: counts.get(user.id) ?? 0 }));
+  countByUser(): Promise<Map<string, number>> {
+    return this.repository.countByUser();
   }
 
   // ---------- Internal ----------

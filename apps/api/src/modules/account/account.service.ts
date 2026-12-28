@@ -27,7 +27,7 @@ export class AccountService {
   /**
    * Deletes all store data and storage files belonging to the given user.
    *
-   * @param user - Authenticated user requesting deletion.
+   * @param user - User whose account is deleted.
    */
   async deleteAccount(user: MeDto): Promise<void> {
     const { avatarPath, imagePaths } = await this.repository.deleteUserData(user.id);

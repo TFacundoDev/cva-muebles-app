@@ -1,10 +1,5 @@
-import type {
-  GalleryStatus,
-  ModelSourceKind,
-  ModelStatus,
-  ProductStatus,
-  Role,
-} from './constants.js';
+import type { GalleryStatus, ModelSourceKind, ModelStatus, ProductStatus, Role } from './constants.js';
+import type { StoreSettings } from './schemas.js';
 
 // API response shapes. Imported by the web app so both sides
 // use the exact same field names.
@@ -162,6 +157,20 @@ export interface FavoritesListDto {
 export interface UserAdminDto extends MeDto {
   createdAt: string;
   galleryPosts: number;
+  /** Added by the owner and still waiting for that person's first sign-in. */
+  pending: boolean;
+}
+
+/** Admin view of one user with everything they keep in the store. */
+export interface UserDetailDto extends UserAdminDto {
+  photos: GalleryMineDto[];
+  favorites: ProductSummaryDto[];
+}
+
+/** Store settings as served by the API, with the uploaded logo. */
+export interface StoreSettingsDto extends StoreSettings {
+  /** Public logo URL. Missing or `null` while the store uses the default mark. */
+  logoUrl?: string | null;
 }
 
 /** Standard error response body returned by the API. */

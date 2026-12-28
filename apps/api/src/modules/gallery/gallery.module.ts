@@ -1,16 +1,4 @@
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  HttpCode,
-  Module,
-  Param,
-  Patch,
-  Post,
-  Query,
-  UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Module, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import {
   type AdminGalleryQuery,
   adminGalleryQuerySchema,
@@ -29,7 +17,6 @@ import {
   type UploadRequest,
   uploadRequestSchema,
   type UploadTicketDto,
-  type UserAdminDto,
 } from '@cva/shared';
 import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import { ZodPipe } from '../../common/zod.pipe.js';
@@ -129,9 +116,7 @@ export class AdminGalleryController {
    * @returns Paginated gallery posts with author emails and moderation timestamps.
    */
   @Get()
-  list(
-    @Query(new ZodPipe(adminGalleryQuerySchema)) query: AdminGalleryQuery,
-  ): Promise<Paginated<GalleryAdminDto>> {
+  list(@Query(new ZodPipe(adminGalleryQuerySchema)) query: AdminGalleryQuery): Promise<Paginated<GalleryAdminDto>> {
     return this.service.adminList(query);
   }
 
@@ -153,10 +138,7 @@ export class AdminGalleryController {
    */
   @Patch(':id')
   @HttpCode(204)
-  moderate(
-    @Param('id') id: string,
-    @Body(new ZodPipe(galleryModerateSchema)) body: GalleryModerate,
-  ): Promise<void> {
+  moderate(@Param('id') id: string, @Body(new ZodPipe(galleryModerateSchema)) body: GalleryModerate): Promise<void> {
     return this.service.moderate(id, body);
   }
 
@@ -172,26 +154,10 @@ export class AdminGalleryController {
   }
 }
 
-/** Owner-only read-only controller listing registered users and their gallery post counts. */
-@Controller('admin/users')
-@UseGuards(AuthGuard, OwnerGuard)
-export class AdminUsersController {
-  constructor(private readonly service: GalleryService) {}
-
-  /**
-   * Lists registered users along with the count of gallery posts each uploaded.
-   *
-   * @returns Array of user admin summaries.
-   */
-  @Get()
-  list(): Promise<UserAdminDto[]> {
-    return this.service.usersWithCounts();
-  }
-}
-
 @Module({
   imports: [MediaModule, ProductsModule],
-  controllers: [GalleryController, AdminGalleryController, AdminUsersController],
+  controllers: [GalleryController, AdminGalleryController],
   providers: [GalleryRepository, GalleryService],
+  exports: [GalleryService],
 })
 export class GalleryModule {}
