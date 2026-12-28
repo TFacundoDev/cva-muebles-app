@@ -6,13 +6,8 @@ import { useEffect } from 'react';
 import { useAuth } from '@/shared/auth/auth-context';
 import { DevModeInfoButton } from '@/shared/ui/dev-mode-info-button';
 import { Icon, Spinner } from '@/shared/ui/ui';
+import { getSafeNext } from '../utils/safe-next';
 import { LoginPanel } from './login-panel';
-
-function getSafeNext(raw: string | null): string | null {
-  if (!raw) return null;
-  if (!raw.startsWith('/') || raw.startsWith('//')) return null;
-  return raw;
-}
 
 /**
  * Sign-in page panel (`/ingresar`) that renders the login card or redirects authenticated users
