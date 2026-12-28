@@ -7,8 +7,8 @@ import {
 } from '@cva/shared';
 import Image from 'next/image';
 import Link from 'next/link';
-import { HeroCarousel } from '@/modules/catalog/components/hero-carousel';
-import { ProductGrid } from '@/modules/catalog/components/product-card';
+import { selectHomeProducts } from '@/modules/catalog/utils/home-selection';
+import { HomeHero, HomeHighlights } from '@/modules/store/components/home-sections';
 import { GalleryTile } from '@/shared/ui/gallery-tile';
 import { Icon, type IconName, SectionTitle } from '@/shared/ui/ui';
 
@@ -51,12 +51,7 @@ export function HomeView({
   /** Total catalog product count used to verify whether per-category counts are complete. */
   catalogTotal?: number;
 }) {
-  const featured = products.filter((product) => product.featured);
-  // Prioritize products with a 3D model in the carousel.
-  const hero = [...(featured.length > 0 ? featured : products)]
-    .sort((a, b) => Number(b.has3d) - Number(a.has3d))
-    .slice(0, 5);
-  const highlights = (featured.length > 0 ? featured : products).slice(0, 4);
+  const { hero, highlights, showsFeatured } = selectHomeProducts(products);
   // Each category is illustrated with a photo from one of its products.
   const categoryCover = (slug: string) =>
     products.find((product) => product.category.slug === slug && product.coverUrl)?.coverUrl;
@@ -68,23 +63,7 @@ export function HomeView({
 
   return (
     <>
-      <section className="bg-gradient-to-b from-bg to-tint">
-        {hero.length > 0 ? (
-          <HeroCarousel products={hero} tagline={settings.tagline} />
-        ) : (
-          <div className="wrap flex flex-col gap-4 py-10 md:py-14">
-            <span className="eyebrow">MADERA MACIZA · HECHO A MANO</span>
-            <h1 className="max-w-[700px] text-[32px] leading-[1.08] md:text-[48px]">
-              Muebles de madera pensados para tu hogar
-            </h1>
-            <div className="pt-1">
-              <Link href="/muebles" className="btn btn-primary">
-                Ver el catálogo
-              </Link>
-            </div>
-          </div>
-        )}
-      </section>
+      <HomeHero products={hero} tagline={settings.tagline} />
 
       <section className="border-y border-line bg-white">
         <ul className="wrap grid gap-5 py-7 md:grid-cols-3 md:gap-8">
@@ -148,22 +127,7 @@ export function HomeView({
         </section>
       )}
 
-      {highlights.length > 0 && (
-        <section className="wrap flex flex-col gap-5 pt-12 md:gap-6 md:pt-16">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <SectionTitle
-              eyebrow="Selección del taller"
-              title={featured.length > 0 ? 'Destacados' : 'Lo nuevo en el taller'}
-              subtitle={featured.length > 0 ? 'Una selección para empezar a mirar.' : 'Recién salidos del taller.'}
-              size="sm"
-            />
-            <Link href="/muebles" className="btn btn-outline !px-4 !py-2 !text-[13px]">
-              Ver todo
-            </Link>
-          </div>
-          <ProductGrid products={highlights} />
-        </section>
-      )}
+      <HomeHighlights products={highlights} showsFeatured={showsFeatured} />
 
       {galleryPosts.length > 0 && (
         <section className="wrap flex flex-col gap-5 pt-12 md:gap-6 md:pt-16">

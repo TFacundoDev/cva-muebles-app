@@ -18,14 +18,20 @@ const AUTOPLAY_MS = 6000;
  */
 export function HeroCarousel({
   products,
+  initialIndex = 0,
+  autoplay = true,
 }: {
   /** Featured products displayed in the carousel slides. */
   products: ProductSummaryDto[];
   /** Optional store tagline accepted by the hero contract. */
   tagline?: string;
+  /** Slide shown first. */
+  initialIndex?: number;
+  /** Whether slides advance on their own. */
+  autoplay?: boolean;
 }) {
-  const [index, setIndex] = useState(0);
-  const [auto, setAuto] = useState(true);
+  const [index, setIndex] = useState(initialIndex);
+  const [auto, setAuto] = useState(autoplay);
   const current = products[index];
   const many = products.length > 1;
 
