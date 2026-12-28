@@ -1,6 +1,6 @@
 import { mkdir } from 'node:fs/promises';
 import type { AddressInfo } from 'node:net';
-import { join, parse, resolve } from 'node:path';
+import { dirname, join, parse, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { type Browser, chromium } from '@playwright/test';
@@ -86,6 +86,11 @@ const salida = fileURLToPath(new URL('../../salida/', import.meta.url));
 const carpeta = join(salida, 'capturas', nombre);
 await mkdir(carpeta, { recursive: true });
 
+const foto = values.foto && resolve(process.env.INIT_CWD ?? '.', values.foto);
+if (foto && !relative(carpeta, dirname(foto))) {
+  salirCon('La foto está en la carpeta de las capturas y se podría pisar: movela a otro lado');
+}
+
 const { servidor } = crearVisor(salida);
 await new Promise<void>((listo) => servidor.listen(0, '127.0.0.1', listo));
 const navegador = await abrirNavegador();
@@ -106,7 +111,7 @@ try {
   if (falta) throw new Error(`"${nombre}" no tiene el movimiento "${falta}"`);
 
   const tomas = values.camara
-    ? [{ nombre: values.foto ? parse(values.foto).name : 'toma', camara: values.camara, abrir }]
+    ? [{ nombre: foto ? parse(foto).name : 'toma', camara: values.camara, abrir }]
     : TOMAS.filter((t) => t.abrir?.every((clip) => clips.includes(clip)) ?? true);
   let algoAbierto = false;
   for (const toma of tomas) {
@@ -134,9 +139,9 @@ try {
     const archivo = join(carpeta, `${toma.nombre}.png`);
     const imagen = await pagina.locator('#visor').screenshot({ path: archivo });
     console.log(archivo);
-    if (values.foto) {
+    if (foto) {
       const montaje = join(carpeta, `${toma.nombre}-comparacion.png`);
-      await ponerAlLado(resolve(process.env.INIT_CWD ?? '.', values.foto), imagen, montaje);
+      await ponerAlLado(foto, imagen, montaje);
       console.log(montaje);
     }
   }

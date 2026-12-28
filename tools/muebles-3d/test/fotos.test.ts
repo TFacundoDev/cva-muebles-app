@@ -76,6 +76,11 @@ describe('medidas desde fotos', () => {
     expect(con((p) => p.fotos[0].puntos.push(['anhco', 0, 0, 1, 1]))).toThrow('"anhco"');
     expect(con((p) => p.fotos[0].puntos.push(['ancho*2', 0, 0, 1, 1]))).toThrow('ancho*2');
     expect(con((p) => Object.assign(p.incognitas, { estante: 0.4 }))).toThrow('estante');
+    expect(con((p) => Object.assign(p.incognitas, { alto: 1 }))).toThrow('a la vez: alto');
+    expect(con((p) => Object.assign(p.conocidas, { alto: '0.9' }))).toThrow('"alto"');
+    expect(con((p) => p.fotos[1].puntos[2].splice(3, 1))).toThrow('"derecha": [0,"alto",0,');
+    expect(con((p) => p.fotos[0].puntos[0].splice(4, 1, '12,5'))).toThrow('"12,5"');
+    expect(con((p) => Object.assign(p.fotos[0], { tamano: [1200] }))).toThrow('"tamano"');
     expect(con((p) => p.fotos[0].puntos.splice(3))).toThrow('al menos 4 puntos');
     expect(
       con((p) => {

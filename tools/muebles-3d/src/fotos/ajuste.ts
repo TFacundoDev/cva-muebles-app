@@ -180,6 +180,19 @@ const grados = (rad: number) => (rad * 180) / Math.PI;
  */
 export function ajustarMedidas({ conocidas, incognitas, fotos }: Pedido): Ajuste {
   const nombres = Object.keys(incognitas);
+  const repetidas = nombres.filter((n) => Object.hasOwn(conocidas, n));
+  if (repetidas.length) throw new Error(`Están en "conocidas" y en "incognitas" a la vez: ${repetidas.join(', ')}`);
+  for (const [n, valor] of [...Object.entries(conocidas), ...Object.entries(incognitas)]) {
+    if (!Number.isFinite(valor)) throw new Error(`La medida "${n}" tiene que ser un número en metros`);
+  }
+  for (const f of fotos) {
+    if (f.tamano?.length !== 2 || !f.tamano.every((lado) => Number.isFinite(lado) && lado > 0)) {
+      throw new Error(`La foto "${f.nombre}" necesita "tamano": [ancho, alto] en píxeles`);
+    }
+    // Un píxel que no es número daría un resultado vacío sin decir dónde está el error
+    const malo = f.puntos.find((q) => q.length !== 5 || !Number.isFinite(q[3]) || !Number.isFinite(q[4]));
+    if (malo) throw new Error(`Punto mal escrito en la foto "${f.nombre}": ${JSON.stringify(malo)}`);
+  }
   const usados = new Set<string>();
   const todos = new Set([...Object.keys(conocidas), ...nombres]);
   const puntos = fotos.map((f) =>
