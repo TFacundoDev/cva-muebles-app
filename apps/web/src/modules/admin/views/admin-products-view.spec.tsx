@@ -5,7 +5,7 @@ import { AdminProductsView } from './admin-products-view';
 
 const mockUseAuth = vi.fn();
 const mockUseApiData = vi.fn();
-const replace = vi.fn();
+const replace = vi.spyOn(window.history, 'replaceState').mockImplementation(() => undefined);
 let query = '';
 
 vi.mock('@/shared/auth/auth-context', () => ({
@@ -14,7 +14,6 @@ vi.mock('@/shared/auth/auth-context', () => ({
 }));
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ replace }),
   useSearchParams: () => new URLSearchParams(query),
 }));
 
@@ -43,7 +42,7 @@ describe('AdminProductsView', () => {
 
   beforeEach(() => {
     query = '';
-    replace.mockReset();
+    replace.mockClear();
     del.mockReset().mockResolvedValue(undefined);
     mockUseAuth.mockReturnValue({ api: { patch: vi.fn(), del } });
     mockUseApiData.mockReturnValue({
@@ -63,7 +62,7 @@ describe('AdminProductsView', () => {
     expect(table().getByRole('link', { name: 'Sillón Algarrobo' })).toBeInTheDocument();
     expect(table().queryByRole('link', { name: 'Mesa Roble' })).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('1 producto');
-    await waitFor(() => expect(replace).toHaveBeenLastCalledWith('/admin/productos?q=sillon', { scroll: false }));
+    await waitFor(() => expect(replace).toHaveBeenLastCalledWith(null, '', '/admin/productos?q=sillon'));
   });
 
   it('filters with the status chips', async () => {
@@ -74,7 +73,7 @@ describe('AdminProductsView', () => {
 
     expect(table().queryByRole('link', { name: 'Sillón Algarrobo' })).not.toBeInTheDocument();
     expect(table().getByRole('link', { name: 'Mesa Roble' })).toBeInTheDocument();
-    expect(replace).toHaveBeenCalledWith('/admin/productos?estado=borrador', { scroll: false });
+    expect(replace).toHaveBeenCalledWith(null, '', '/admin/productos?estado=borrador');
   });
 
   it('preselects filters from the URL and follows later navigation', () => {
@@ -102,7 +101,7 @@ describe('AdminProductsView', () => {
 
     expect(table().getByRole('link', { name: 'Mesa Roble' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Limpiar filtros' })).not.toBeInTheDocument();
-    expect(replace).toHaveBeenCalledWith('/admin/productos', { scroll: false });
+    expect(replace).toHaveBeenCalledWith(null, '', '/admin/productos');
   });
 
   it('offers the store link only for published products', () => {

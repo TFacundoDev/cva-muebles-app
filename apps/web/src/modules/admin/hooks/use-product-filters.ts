@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { DEFAULT_FILTERS, type ProductFilters, parseProductFilters, productsHref } from '../utils/product-filters';
 
@@ -14,7 +14,6 @@ const SEARCH_DELAY_MS = 200;
  * @returns Current filters, an update function and a reset that keeps the sort order.
  */
 export function useProductFilters() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const urlHref = productsHref(parseProductFilters(searchParams));
   const [filters, setFilters] = useState(() => parseProductFilters(searchParams));
@@ -43,7 +42,8 @@ export function useProductFilters() {
     const href = productsHref(next);
     if (href === (written.current.at(-1) ?? lastHref.current)) return;
     written.current.push(href);
-    router.replace(href, { scroll: false });
+    // Not router.replace: the list filters here, so there is nothing to ask the server for on each change.
+    window.history.replaceState(null, '', href);
   };
 
   const update = (changes: Partial<ProductFilters>) => {
