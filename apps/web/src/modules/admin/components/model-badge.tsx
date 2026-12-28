@@ -11,8 +11,8 @@ export function ModelBadge({ status }: { status: ModelStatus | null }) {
     status === 'error'
       ? 'bg-[#f8dad5] text-[#9b2c1f]'
       : status === 'ready'
-        ? 'bg-[#dcefe2] text-[#1f6b3f]'
-        : 'bg-[#f6e7bf] text-[#7a5200]';
+        ? 'bg-pine-soft text-pine'
+        : 'bg-honey-soft text-honey-ink';
   return (
     <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-semibold ${style}`}>
       {MODEL_STATUS_LABELS[status]}

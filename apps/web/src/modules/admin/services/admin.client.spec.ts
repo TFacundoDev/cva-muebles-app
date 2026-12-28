@@ -21,6 +21,7 @@ import {
   generateProductModelWithAi,
   getAdminProduct,
   getProductModel,
+  loadAllProducts,
   moderateGalleryPost,
   reorderProductImages,
   saveAdminSettings,
@@ -43,6 +44,21 @@ function createMockApi(): Api {
 }
 
 describe('admin.client', () => {
+  it('loadAllProducts joins every page and drops repeated products', async () => {
+    const api = createMockApi();
+    const pages: Record<string, string[]> = { '': ['a', 'b'], '&page=2': ['b', 'c'], '&page=3': ['d'] };
+    vi.mocked(api.get).mockImplementation(async (path: string) => ({
+      items: pages[path.replace('/list?pageSize=2', '')].map((id) => ({ id })),
+      total: 5,
+      page: 1,
+      pageSize: 2,
+    }) as never);
+
+    const all = await loadAllProducts(api, '/list?pageSize=2');
+
+    expect(all.items.map((product) => product.id)).toEqual(['a', 'b', 'c', 'd']);
+  });
+
   describe('ADMIN_PATHS', () => {
     it('builds product paths with and without encoded query', () => {
       expect(ADMIN_PATHS.products()).toBe('/admin/products?pageSize=100');

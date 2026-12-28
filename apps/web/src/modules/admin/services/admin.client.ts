@@ -3,7 +3,9 @@ import type {
   ImageDto,
   ModelAdminDto,
   ModelSourceKind,
+  Paginated,
   ProductAdminDto,
+  ProductAdminSummaryDto,
   StoreSettings,
 } from '@cva/shared';
 import type { Api } from '@/shared/api/browser-client';
@@ -18,6 +20,26 @@ export const ADMIN_PATHS = {
   users: '/admin/users',
   modelCapabilities: '/admin/model-capabilities',
 } as const;
+
+/**
+ * Loads the whole catalog, page by page: the panel searches, counts, and groups it in the browser.
+ *
+ * @param api - Authenticated browser API client.
+ * @param path - First page, from `ADMIN_PATHS.products()`.
+ * @returns A single page holding every product.
+ */
+export async function loadAllProducts(api: Api, path: string): Promise<Paginated<ProductAdminSummaryDto>> {
+  const first = await api.get<Paginated<ProductAdminSummaryDto>>(path);
+  const pages = Math.ceil(first.total / first.pageSize);
+  const rest = await Promise.all(
+    Array.from({ length: Math.max(0, pages - 1) }, (_, index) =>
+      api.get<Paginated<ProductAdminSummaryDto>>(`${path}&page=${index + 2}`),
+    ),
+  );
+  // A product created meanwhile shifts the pages, so one may come twice.
+  const products = new Map([first, ...rest].flatMap((page) => page.items).map((product) => [product.id, product]));
+  return { ...first, items: [...products.values()] };
+}
 
 /**
  * Fetches full product details for editing in the admin panel.

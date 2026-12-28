@@ -1,42 +1,39 @@
 'use client';
 
 import type { Paginated, ProductAdminSummaryDto } from '@cva/shared';
-import { type FormEvent, useState } from 'react';
+import { useState } from 'react';
 import { errorMessage } from '@/shared/api/browser-client';
 import { useApiData, useAuth } from '@/shared/auth/auth-context';
-import { ADMIN_PATHS, deleteAdminProduct, updateAdminProduct } from '../services/admin.client';
+import { ADMIN_PATHS, deleteAdminProduct, loadAllProducts, updateAdminProduct } from '../services/admin.client';
 
 /**
- * Manages search, visibility toggling, and deletion state for the admin products list.
+ * Manages loading, visibility toggling, and deletion state for the admin products list.
  *
- * @returns Products query state, search controls, status toggle, and delete confirmation handlers.
+ * @returns Products query state, ids of rows being changed, status toggle, and delete confirmation handlers.
  */
 export function useAdminProducts() {
   const { api } = useAuth();
-  const [search, setSearch] = useState('');
-  const [query, setQuery] = useState('');
-  const products = useApiData<Paginated<ProductAdminSummaryDto>>(ADMIN_PATHS.products(query));
+  const products = useApiData<Paginated<ProductAdminSummaryDto>>(ADMIN_PATHS.products(), loadAllProducts);
   const [error, setError] = useState<string | null>(null);
+  const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(new Set());
   const [pendingDelete, setPendingDelete] = useState<ProductAdminSummaryDto | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  async function run(action: () => Promise<unknown>) {
+  async function run(id: string, action: () => Promise<unknown>) {
     setError(null);
+    setBusyIds((current) => new Set(current).add(id));
     try {
       await action();
       await products.reload();
     } catch (cause) {
       setError(errorMessage(cause));
+    } finally {
+      setBusyIds((current) => new Set([...current].filter((busy) => busy !== id)));
     }
   }
 
-  const submitSearch = (event: FormEvent) => {
-    event.preventDefault();
-    setQuery(search.trim());
-  };
-
   const toggle = (product: ProductAdminSummaryDto) =>
-    run(() =>
+    run(product.id, () =>
       updateAdminProduct(api, product.id, {
         status: product.status === 'published' ? 'hidden' : 'published',
       }),
@@ -54,7 +51,7 @@ export function useAdminProducts() {
     if (!pendingDelete) return;
     setDeleting(true);
     try {
-      await run(() => deleteAdminProduct(api, pendingDelete.id));
+      await run(pendingDelete.id, () => deleteAdminProduct(api, pendingDelete.id));
     } finally {
       setDeleting(false);
       setPendingDelete(null);
@@ -63,11 +60,8 @@ export function useAdminProducts() {
 
   return {
     products,
-    search,
-    setSearch,
-    query,
     error,
-    submitSearch,
+    busyIds,
     toggle,
     pendingDelete,
     deleting,
