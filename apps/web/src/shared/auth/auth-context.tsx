@@ -9,6 +9,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { type Api, ApiError, createApi, errorMessage } from '@/shared/api/browser-client';
@@ -186,13 +187,19 @@ export function useOptionalAuth(): AuthContextValue | null {
   return useContext(AuthContext);
 }
 
+const loadOnce = <T,>(api: Api, path: string) => api.get<T>(path);
+
 /**
  * Loads authenticated API data inside a client panel component.
  *
  * @param path - API path to request, or `null` to skip loading.
+ * @param load - How to request it, for data that needs several requests. Must be a stable function.
  * @returns Data, error, loading state, reload callback, and state setter.
  */
-export function useApiData<T>(path: string | null): {
+export function useApiData<T>(
+  path: string | null,
+  load: (api: Api, path: string) => Promise<T> = loadOnce,
+): {
   data: T | null;
   error: string | null;
   loading: boolean;
@@ -203,20 +210,30 @@ export function useApiData<T>(path: string | null): {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(!!path);
+  const currentPath = useRef(path);
+  const latestRequest = useRef(0);
 
   const reload = useCallback(async () => {
-    if (!path) return;
+    const requested = currentPath.current;
+    latestRequest.current += 1;
+    const request = latestRequest.current;
+    // A slow response must not replace what a later request, or another path, brought.
+    const isStale = () => latestRequest.current !== request;
+    if (!requested) return;
     try {
-      setData(await api.get<T>(path));
+      const result = await load(api, requested);
+      if (isStale()) return;
+      setData(result);
       setError(null);
     } catch (cause) {
-      setError(errorMessage(cause));
+      if (!isStale()) setError(errorMessage(cause));
     } finally {
-      setLoading(false);
+      if (!isStale()) setLoading(false);
     }
-  }, [api, path]);
+  }, [api, load]);
 
   useEffect(() => {
+    currentPath.current = path;
     setLoading(!!path);
     void reload();
   }, [path, reload]);
