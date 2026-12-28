@@ -1,5 +1,5 @@
 import type { StoreSettings } from '@cva/shared';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminSettingsView } from './admin-settings-view';
@@ -26,81 +26,133 @@ const initialSettings: StoreSettings = {
   aboutText: 'Historia del taller.',
 };
 
+const SAVE = { name: 'Guardar cambios' };
+
+function setup({ patch = vi.fn(), post = vi.fn() } = {}) {
+  const response = { data: initialSettings, error: null, loading: false, reload: vi.fn(), setData: vi.fn() };
+  mockUseAuth.mockReturnValue({ api: { patch, post } });
+  mockUseApiData.mockReturnValue(response);
+  render(<AdminSettingsView />);
+  return { user: userEvent.setup(), patch, post };
+}
+
 describe('AdminSettingsView', () => {
   beforeEach(() => {
     mockUseAuth.mockReset();
     mockUseApiData.mockReset();
   });
 
-  it('renders pre-filled fields and WhatsApp message preview', () => {
-    mockUseAuth.mockReturnValue({ api: { patch: vi.fn(), post: vi.fn() } });
-    mockUseApiData.mockImplementation((path: string | null) => {
-      expect(path).toBe('/settings/public');
-      return { data: initialSettings, error: null, loading: false, reload: vi.fn(), setData: vi.fn() };
-    });
+  it('renders pre-filled fields and a sample of the message, without a save bar', () => {
+    setup();
 
-    render(<AdminSettingsView />);
-
+    expect(mockUseApiData).toHaveBeenCalledWith('/settings/public');
     expect(screen.getByLabelText('Nombre')).toHaveValue('CVA Muebles');
     expect(screen.getByLabelText('Número')).toHaveValue('5493794123456');
     expect(screen.getByLabelText('Ciudad')).toHaveValue('Corrientes Capital');
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Así le llega al local: “Hola, me interesa Sillón Algarrobo (https://…/sillon-algarrobo). ¿Está disponible?”',
+    expect(screen.getByRole('figure', { name: 'Así llega el mensaje' })).toHaveTextContent(
+      'Hola, me interesa Sillón Algarrobo (https://…/sillon-algarrobo). ¿Está disponible?',
     );
+    expect(screen.queryByRole('button', SAVE)).not.toBeInTheDocument();
   });
 
-  it('patches /admin/settings with validated data and shows saved feedback', async () => {
-    const user = userEvent.setup();
+  it('patches /admin/settings with validated data and confirms the save', async () => {
     const updated: StoreSettings = { ...initialSettings, storeName: 'CVA Taller' };
-    const patch = vi.fn().mockResolvedValue(updated);
+    const { user, patch } = setup({ patch: vi.fn().mockResolvedValue(updated) });
 
-    mockUseAuth.mockReturnValue({ api: { patch, post: vi.fn() } });
-    mockUseApiData.mockReturnValue({
-      data: initialSettings,
-      error: null,
-      loading: false,
-      reload: vi.fn(),
-      setData: vi.fn(),
-    });
+    await user.clear(screen.getByLabelText('Nombre'));
+    await user.type(screen.getByLabelText('Nombre'), 'CVA Taller');
+    expect(screen.getByRole('figure', { name: 'Así se ve el encabezado' })).toHaveTextContent('CVA Taller');
+    await user.click(screen.getByRole('button', SAVE));
 
-    render(<AdminSettingsView />);
-
-    const nameInput = screen.getByLabelText('Nombre');
-    await user.clear(nameInput);
-    await user.type(nameInput, 'CVA Taller');
-    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
-
-    await waitFor(() => {
-      expect(patch).toHaveBeenCalledWith('/admin/settings', updated);
-    });
-
-    const statuses = await screen.findAllByRole('status');
-    expect(statuses.some((el) => el.textContent?.includes('Cambios guardados.'))).toBe(true);
+    await waitFor(() => expect(patch).toHaveBeenCalledWith('/admin/settings', updated));
+    expect(await screen.findByText('Cambios guardados.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', SAVE)).not.toBeInTheDocument();
   });
 
-  it('shows validation error and does not call api.patch for invalid WhatsApp number', async () => {
-    const user = userEvent.setup();
-    const patch = vi.fn();
+  it('hides the save bar again when a change is undone', async () => {
+    const { user } = setup();
 
-    mockUseAuth.mockReturnValue({ api: { patch, post: vi.fn() } });
-    mockUseApiData.mockReturnValue({
-      data: initialSettings,
-      error: null,
-      loading: false,
-      reload: vi.fn(),
-      setData: vi.fn(),
-    });
+    await user.type(screen.getByLabelText('Ciudad'), '!');
+    expect(screen.getByText('Cambios sin guardar')).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Ciudad'), '{Backspace}');
 
-    render(<AdminSettingsView />);
+    expect(screen.queryByText('Cambios sin guardar')).not.toBeInTheDocument();
+  });
 
-    const waInput = screen.getByLabelText('Número');
-    await user.clear(waInput);
-    await user.type(waInput, '+54 9 379');
-    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+  it('cleans a pasted phone number', async () => {
+    const { user } = setup();
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Solo números, con código de país y sin signos. Ej: 5493794123456',
-    );
+    await user.clear(screen.getByLabelText('Número'));
+    await user.click(screen.getByLabelText('Número'));
+    await user.paste('+54 9 379 412-3456');
+
+    expect(screen.getByLabelText('Número')).toHaveValue('5493794123456');
+  });
+
+  it('shows an inline error for a bad link, focuses it and sends nothing', async () => {
+    const { user, patch } = setup();
+    const link = screen.getByLabelText('Link de “Cómo llegar”');
+
+    await user.type(link, 'maps.google.com');
+    await user.click(screen.getByRole('button', SAVE));
+
+    expect(link).toHaveAttribute('aria-invalid', 'true');
+    expect(link).toHaveAccessibleDescription('Pegá un link que empiece con https://');
+    expect(link).toHaveFocus();
     expect(patch).not.toHaveBeenCalled();
+  });
+
+  it('extracts the address of a pasted map snippet and shows it', async () => {
+    const { user } = setup();
+
+    await user.click(screen.getByLabelText('Mapa'));
+    await user.paste('<iframe src="https://www.google.com/maps/embed?pb=1&amp;hl=es" width="600"></iframe>');
+
+    expect(screen.getByLabelText('Mapa')).toHaveValue('https://www.google.com/maps/embed?pb=1&hl=es');
+    expect(screen.getByTitle('Muestra del mapa')).toHaveAttribute(
+      'src',
+      'https://www.google.com/maps/embed?pb=1&hl=es',
+    );
+  });
+
+  it('inserts a placeholder at the cursor and returns focus to the message', async () => {
+    const { user } = setup();
+    const message = screen.getByLabelText<HTMLTextAreaElement>('Mensaje que sale escrito');
+
+    await user.clear(message);
+    await user.type(message, 'Quiero  ya');
+    message.setSelectionRange(7, 7);
+    await user.click(screen.getByRole('button', { name: 'Nombre del mueble' }));
+
+    expect(message).toHaveValue('Quiero {producto} ya');
+    expect(message).toHaveFocus();
+    expect(message.selectionStart).toBe('Quiero {producto}'.length);
+  });
+
+  it('keeps what the owner typed while the save was in flight', async () => {
+    let respond: (value: StoreSettings) => void = () => {};
+    const patch = vi.fn(() => new Promise<StoreSettings>((resolve) => (respond = resolve)));
+    const { user } = setup({ patch });
+
+    await user.type(screen.getByLabelText('Ciudad'), ' Sur');
+    await user.click(screen.getByRole('button', SAVE));
+    await user.type(screen.getByLabelText('Nombre'), ' Taller');
+    await act(async () => respond({ ...initialSettings, city: 'Corrientes Capital Sur' }));
+
+    expect(screen.getByLabelText('Nombre')).toHaveValue('CVA Muebles Taller');
+    expect(screen.getByText('Cambios sin guardar')).toBeInTheDocument();
+    expect(screen.queryByText('Cambios guardados.')).not.toBeInTheDocument();
+  });
+
+  it('runs one backup per click burst and explains when backups are off', async () => {
+    let respond: (value: { file: null }) => void = () => {};
+    const post = vi.fn(() => new Promise<{ file: null }>((resolve) => (respond = resolve)));
+    const { user } = setup({ post });
+
+    await user.dblClick(screen.getByRole('button', { name: 'Hacer una copia ahora' }));
+    await act(async () => respond({ file: null }));
+
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Las copias todavía no están activadas.')).toBeInTheDocument();
   });
 });
