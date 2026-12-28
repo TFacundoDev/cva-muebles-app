@@ -51,7 +51,7 @@ export function ModelStep({
   } = useModelStep({ product, onChange });
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex w-full max-w-[720px] flex-col gap-4">
       {!hasDimensions && (
         <Notice>
           Este producto no tiene las tres medidas cargadas. El modelo se va a publicar con el tamaño que traiga el
@@ -60,7 +60,7 @@ export function ModelStep({
       )}
 
       {model && (
-        <section className="card flex flex-col gap-4 p-4 md:flex-row md:p-5">
+        <section className="card flex flex-col gap-4 p-4 md:flex-row xl:flex-col md:p-5">
           {model.glbUrl && (
             <ModelPreview
               key={model.glbUrl}
@@ -72,12 +72,12 @@ export function ModelStep({
             />
           )}
           <div className="flex min-w-0 flex-1 flex-col gap-3">
-            <h2 className="text-[22px]">
+            <h2 className="text-[19px]">
               {working ? 'Procesando el modelo…' : model.status === 'error' ? 'El último modelo falló' : 'Modelo publicado'}
             </h2>
             <p className="text-[14px] text-muted">
               Origen: {MODEL_SOURCE_LABELS[model.source]}
-              {model.sizeBytes ? ` · ${formatBytes(model.sizeBytes)}` : ''}
+              {model.sizeBytes ? `, ${formatBytes(model.sizeBytes)}` : ''}
             </p>
             {working && (
               <Notice>
@@ -98,7 +98,7 @@ export function ModelStep({
             )}
             {!working && (
               <div>
-                <button type="button" onClick={requestRemoveModel} className="text-[14px] text-acc hover:underline">
+                <button type="button" onClick={requestRemoveModel} className="min-h-11 cursor-pointer text-[14px] text-acc hover:underline">
                   Quitar el modelo
                 </button>
               </div>
@@ -123,8 +123,8 @@ export function ModelStep({
       />
 
       <div>
-        <button type="button" onClick={onNext} className="btn btn-outline">
-          Seguir con la vista previa <Icon name="right" size={16} />
+        <button type="button" onClick={onNext} className="btn btn-outline !min-h-11">
+          Seguir a publicar <Icon name="right" size={16} />
         </button>
       </div>
 

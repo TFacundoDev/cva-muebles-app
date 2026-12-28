@@ -109,7 +109,7 @@ describe('useProductEditor step hooks', () => {
       });
 
       expect(result.current.message?.kind).toBe('error');
-      expect(result.current.message?.text).toContain('price');
+      expect(result.current.message?.text).toContain('Precio');
       expect(createAdminProduct).not.toHaveBeenCalled();
       expect(updateAdminProduct).not.toHaveBeenCalled();
     });
@@ -195,7 +195,7 @@ describe('useProductEditor step hooks', () => {
         'img-1',
         'img-3',
       ]);
-      expect(onChange).toHaveBeenCalledWith(
+      expect(onChange.mock.calls[0][0](product)).toEqual(
         expect.objectContaining({
           images: reordered,
           coverUrl: reordered[0].url,
@@ -217,12 +217,26 @@ describe('useProductEditor step hooks', () => {
       });
 
       expect(deleteProductImage).toHaveBeenCalledWith(mockApi, 'prod-1', 'img-1');
-      expect(onChange).toHaveBeenCalledWith(
+      expect(onChange.mock.calls[0][0](product)).toEqual(
         expect.objectContaining({
           images: [product.images[1], product.images[2]],
           coverUrl: product.images[1].url,
         }),
       );
+    });
+
+    it('keeps changes made to the product while a photo was being removed', async () => {
+      const product = makeProduct();
+      vi.mocked(deleteProductImage).mockResolvedValue(undefined);
+      const onChange = vi.fn();
+      const { result } = renderHook(() => useProductPhotosStep({ product, onChange }));
+
+      await act(async () => {
+        await result.current.remove(product.images[0]);
+      });
+
+      const latest = makeProduct({ status: 'published', images: product.images.slice(0, 2) });
+      expect(onChange.mock.calls[0][0](latest)).toMatchObject({ status: 'published', images: [product.images[1]] });
     });
   });
 
@@ -234,7 +248,7 @@ describe('useProductEditor step hooks', () => {
       const onChange = vi.fn();
 
       const { result } = renderHook(() =>
-        useProductPublishStep({ product, onChange }),
+        useProductPublishStep({ product, onChange, onBeforePublish: async () => true }),
       );
 
       await act(async () => {

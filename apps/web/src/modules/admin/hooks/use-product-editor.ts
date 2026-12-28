@@ -1,12 +1,6 @@
 'use client';
 
-import {
-  type CategoryDto,
-  type ImageDto,
-  type ProductAdminDto,
-  productInputSchema,
-  type ProductStatus,
-} from '@cva/shared';
+import type { CategoryDto, ImageDto, ProductAdminDto, ProductStatus } from '@cva/shared';
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { errorMessage } from '@/shared/api/browser-client';
 import { useApiData, useAuth } from '@/shared/auth/auth-context';
@@ -20,31 +14,29 @@ import {
   updateAdminProduct,
   uploadProductImage,
 } from '../services/admin.client';
+import {
+  FIELD_LABELS,
+  FIELD_ORDER,
+  type FieldErrors,
+  isFormDirty,
+  type ProductDataForm,
+  type ProductField,
+  toForm,
+  validateForm,
+} from '../utils/product-form';
+
+export type { ProductDataForm };
 
 /** Ordered wizard steps for the admin product editor. */
 export const STEPS = [
-  { id: 'datos', label: '1. Datos' },
-  { id: 'fotos', label: '2. Fotos' },
-  { id: 'modelo', label: '3. Modelo 3D' },
-  { id: 'publicar', label: '4. Vista previa y publicar' },
+  { id: 'datos', label: 'Datos' },
+  { id: 'fotos', label: 'Fotos' },
+  { id: 'modelo', label: 'Modelo 3D' },
+  { id: 'publicar', label: 'Publicar' },
 ] as const;
 
 /** Identifier of a step in the admin product editor wizard. */
 export type StepId = (typeof STEPS)[number]['id'];
-
-/** Controlled form field values for step 1 of the product editor. */
-export interface ProductDataForm {
-  name: string;
-  categoryId: string;
-  description: string;
-  price: string;
-  widthCm: string;
-  depthCm: string;
-  heightCm: string;
-  woods: string;
-  materials: string;
-  featured: boolean;
-}
 
 /** Feedback banner message emitted by {@link useProductDataStep}. */
 export interface ProductDataMessage {
@@ -70,6 +62,7 @@ export function useProductEditor(id: string) {
     if (isNew) return;
     try {
       setProduct(await getAdminProduct(api, id));
+      setLoadError(null);
     } catch (cause) {
       setLoadError(errorMessage(cause));
     }
@@ -79,16 +72,18 @@ export function useProductEditor(id: string) {
     void reload();
     // After creating a product, navigate with #fotos to continue on step 2.
     const hash = window.location.hash.slice(1);
-    if (STEPS.some((item) => item.id === hash)) setStep(hash as StepId);
-  }, [reload]);
+    // A product that is not saved yet only has the data step.
+    if (!isNew && STEPS.some((item) => item.id === hash)) setStep(hash as StepId);
+  }, [isNew, reload]);
 
   return { isNew, categories, product, setProduct, loadError, step, setStep, reload };
 }
 
 /**
  * Manages step 1 of the product editor: basic details form with shared Zod validation.
+ * The editor owns it so unsaved values survive step changes and feed the preview.
  *
- * @returns Form fields, saving flag, status message, field setters, and submit handler.
+ * @returns Form fields, errors, unsaved flag, field setters, and submit handler.
  */
 export function useProductDataStep({
   product,
@@ -98,65 +93,52 @@ export function useProductDataStep({
   onSaved(product: ProductAdminDto, created: boolean): void;
 }) {
   const { api } = useAuth();
-  const [form, setForm] = useState<ProductDataForm>({
-    name: product?.name ?? '',
-    categoryId: product?.category.id ?? '',
-    description: product?.description ?? '',
-    price: product?.price != null ? String(product.price) : '',
-    widthCm: product?.widthCm != null ? String(product.widthCm) : '',
-    depthCm: product?.depthCm != null ? String(product.depthCm) : '',
-    heightCm: product?.heightCm != null ? String(product.heightCm) : '',
-    woods: product?.woods.join(', ') ?? '',
-    materials: product?.materials ?? '',
-    featured: product?.featured ?? false,
-  });
+  const [form, setForm] = useState<ProductDataForm>(() => toForm(product));
+  const [errors, setErrors] = useState<FieldErrors>({});
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<ProductDataMessage | null>(null);
 
+  const update = <K extends keyof ProductDataForm>(key: K, value: ProductDataForm[K]) => {
+    setForm((prev) => ({ ...prev, [key]: value }));
+    setErrors((prev) => ({ ...prev, [key]: undefined }));
+    setMessage(null);
+  };
+
   const set = (key: keyof ProductDataForm) => (event: { target: { value: string } }) =>
-    setForm((prev) => ({ ...prev, [key]: event.target.value }));
+    update(key, event.target.value);
 
-  const setFeatured = (featured: boolean) => setForm((prev) => ({ ...prev, featured }));
+  const setFeatured = (featured: boolean) => update('featured', featured);
 
-  const number = (text: string) => (text.trim() === '' ? null : Number(text.replace(',', '.')));
-
-  async function save(event?: FormEvent) {
+  /** Saves the form. When a field is invalid, reports the first one so the view can focus it. */
+  async function save(event?: FormEvent): Promise<{ ok: boolean; invalid?: ProductField }> {
     event?.preventDefault();
-    const input = {
-      name: form.name,
-      categoryId: form.categoryId,
-      description: form.description,
-      price: number(form.price),
-      widthCm: number(form.widthCm),
-      depthCm: number(form.depthCm),
-      heightCm: number(form.heightCm),
-      woods: form.woods.split(',').map((wood) => wood.trim()).filter(Boolean),
-      materials: form.materials,
-      featured: form.featured,
-    };
     // Same validation as the API (shared schema) to warn before submitting.
-    const parsed = productInputSchema.omit({ status: true, slug: true }).safeParse(input);
-    if (!parsed.success) {
-      const issue = parsed.error.issues[0];
-      setMessage({ kind: 'error', text: `Revisá "${issue.path.join('.')}": ${issue.message}` });
-      return;
+    const { data, errors: invalid } = validateForm(form);
+    if (invalid) {
+      const fields = FIELD_ORDER.filter((field) => invalid[field]);
+      setErrors(invalid);
+      setMessage({ kind: 'error', text: `Revisá: ${fields.map((field) => FIELD_LABELS[field]).join(', ')}.` });
+      return { ok: false, invalid: fields[0] };
     }
+    setErrors({});
     setSaving(true);
     setMessage(null);
     try {
-      const saved = product
-        ? await updateAdminProduct(api, product.id, parsed.data)
-        : await createAdminProduct(api, parsed.data);
+      const saved = product ? await updateAdminProduct(api, product.id, data) : await createAdminProduct(api, data);
+      // Shows the values as stored, unless the owner kept typing in the meantime.
+      setForm((current) => (current === form ? toForm(saved) : current));
       onSaved(saved, !product);
       setMessage({ kind: 'ok', text: 'Datos guardados.' });
+      return { ok: true };
     } catch (cause) {
       setMessage({ kind: 'error', text: errorMessage(cause) });
+      return { ok: false };
     } finally {
       setSaving(false);
     }
   }
 
-  return { form, saving, message, set, setFeatured, save };
+  return { form, errors, dirty: isFormDirty(form, product), saving, message, set, setFeatured, save };
 }
 
 /**
@@ -169,26 +151,29 @@ export function useProductPhotosStep({
   onChange,
 }: {
   product: ProductAdminDto;
-  onChange(product: ProductAdminDto): void;
+  /** Receives an update to apply on the latest product, which may have changed during an upload. */
+  onChange(update: (current: ProductAdminDto) => ProductAdminDto): void;
 }) {
   const { api } = useAuth();
   const inputRef = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const setImages = (images: ImageDto[]) =>
-    onChange({ ...product, images, coverUrl: images[0]?.url ?? product.modelAdmin?.posterUrl ?? null });
+  const updateImages = (update: (images: ImageDto[]) => ImageDto[]) =>
+    onChange((current) => {
+      const images = update(current.images);
+      return { ...current, images, coverUrl: images[0]?.url ?? current.modelAdmin?.posterUrl ?? null };
+    });
 
-  async function add(files: FileList | null) {
+  async function add(files: FileList | File[] | null) {
     if (!files?.length) return;
     setError(null);
-    let images = product.images;
     try {
       for (const [index, file] of [...files].entries()) {
         setProgress(`Subiendo foto ${index + 1} de ${files.length}…`);
         const key = await uploadProductImage(api, product.id, file);
-        images = [...images, await addProductImage(api, product.id, key)];
-        setImages(images);
+        const added = await addProductImage(api, product.id, key);
+        updateImages((images) => [...images, added]);
       }
     } catch (cause) {
       setError(errorMessage(cause));
@@ -198,29 +183,41 @@ export function useProductPhotosStep({
     }
   }
 
-  async function run(action: () => Promise<ImageDto[]>) {
+  async function run(action: () => Promise<(images: ImageDto[]) => ImageDto[]>) {
     setError(null);
     try {
-      setImages(await action());
+      updateImages(await action());
     } catch (cause) {
       setError(errorMessage(cause));
     }
   }
 
+  const reorder = (ids: string[]) =>
+    run(async () => {
+      const ordered = await reorderProductImages(api, product.id, ids);
+      return () => ordered;
+    });
+
   const move = (index: number, step: -1 | 1) => {
     const ids = product.images.map((image) => image.id);
     const [id] = ids.splice(index, 1);
     ids.splice(index + step, 0, id);
-    return run(() => reorderProductImages(api, product.id, ids));
+    return reorder(ids);
+  };
+
+  const makeCover = (index: number) => {
+    const ids = product.images.map((image) => image.id);
+    ids.unshift(...ids.splice(index, 1));
+    return reorder(ids);
   };
 
   const remove = (image: ImageDto) =>
     run(async () => {
       await deleteProductImage(api, product.id, image.id);
-      return product.images.filter((item) => item.id !== image.id);
+      return (images) => images.filter((item) => item.id !== image.id);
     });
 
-  return { inputRef, progress, error, add, move, remove };
+  return { inputRef, progress, error, add, move, makeCover, remove };
 }
 
 /**
@@ -231,30 +228,36 @@ export function useProductPhotosStep({
 export function useProductPublishStep({
   product,
   onChange,
+  onBeforePublish,
 }: {
   product: ProductAdminDto;
   onChange(product: ProductAdminDto): void;
+  /** Saves pending changes. Resolves to `false` when they could not be saved, which cancels publishing. */
+  onBeforePublish(): Promise<boolean>;
 }) {
   const { api } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const modelStatus = product.modelAdmin?.status ?? null;
 
-  const checks: [boolean, string, string][] = [
-    [product.images.length > 0, 'Tiene al menos una foto', 'Sin fotos, la tarjeta del catálogo queda vacía'],
+  // Done flag, message when done, message when pending, and the step that completes it.
+  const checks: [boolean, string, string, StepId][] = [
+    [product.images.length > 0, 'Tiene al menos una foto', 'Sin fotos, la tarjeta del catálogo queda vacía', 'fotos'],
     [
       !!(product.widthCm && product.depthCm && product.heightCm),
       'Tiene las tres medidas',
       'Sin medidas, el modelo 3D no se ajusta al tamaño real',
+      'datos',
     ],
     [
       !!product.model,
       'Tiene modelo 3D listo',
       modelStatus === 'error'
-        ? 'El modelo 3D dio error: revisá el paso 3'
+        ? 'El modelo 3D dio error'
         : modelStatus
           ? 'El modelo 3D todavía se está procesando'
           : 'Sin modelo 3D se publica igual, solo con fotos',
+      'modelo',
     ],
   ];
 
@@ -262,6 +265,7 @@ export function useProductPublishStep({
     setBusy(true);
     setError(null);
     try {
+      if (status === 'published' && !(await onBeforePublish())) return;
       onChange(await updateAdminProduct(api, product.id, { status }));
     } catch (cause) {
       setError(errorMessage(cause));
@@ -270,7 +274,5 @@ export function useProductPublishStep({
     }
   }
 
-  const publicUrl = `/muebles/${product.category.slug}/${product.slug}`;
-
-  return { busy, error, checks, publicUrl, setStatus };
+  return { busy, error, checks, setStatus };
 }

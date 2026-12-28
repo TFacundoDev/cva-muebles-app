@@ -69,8 +69,8 @@ export function ModelSourceTabs({
   );
 
   return (
-    <section className="flex flex-col gap-4">
-      <h2 className="text-[22px]">{hasExistingModel ? 'Reemplazar el modelo' : 'Cargar el modelo'}</h2>
+    <section className="card flex min-w-0 flex-col gap-4 p-4 md:p-5">
+      <h2 className="text-[19px]">{hasExistingModel ? 'Reemplazar el modelo' : 'Cargar el modelo'}</h2>
       <div className="hscroll" role="tablist" aria-label="Origen del modelo">
         {TABS.map((item) => (
           <button
