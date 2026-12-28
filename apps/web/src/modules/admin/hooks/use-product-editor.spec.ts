@@ -225,6 +225,13 @@ describe('useProductEditor step hooks', () => {
       );
     });
 
+    it('reports the photos lost while creating the product', () => {
+      const { result } = renderHook(() =>
+        useProductPhotosStep({ product: makeProduct(), failedPhotos: 2, onChange: vi.fn() }),
+      );
+      expect(result.current.error).toContain('2 fotos no se pudieron subir');
+    });
+
     it('keeps changes made to the product while a photo was being removed', async () => {
       const product = makeProduct();
       vi.mocked(deleteProductImage).mockResolvedValue(undefined);

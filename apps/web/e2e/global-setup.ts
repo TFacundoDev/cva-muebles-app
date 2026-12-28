@@ -39,6 +39,19 @@ const PRODUCT: ProductDetailDto = {
   model: null,
 };
 
+const PHOTO_COLORS = ['8a5a33', 'c08a3e', '5f7a5a'];
+const WITH_PHOTOS: ProductDetailDto = {
+  ...PRODUCT,
+  id: 'prod-fotos',
+  name: 'Prueba fotos',
+  slug: 'prueba-fotos',
+  images: PHOTO_COLORS.map((color, sortOrder) => ({
+    id: `foto-${sortOrder}`,
+    url: `data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="300"%3E%3Crect width="400" height="300" fill="%23${color}"/%3E%3C/svg%3E`,
+    sortOrder,
+  })),
+};
+
 // Fichas con modelo 3D: una con puerta y cajón, otra sin ningún movimiento.
 const MODELS = ['mueble', 'sin-movimiento'];
 const WITH_MODEL: ProductDetailDto[] = MODELS.map((name) => ({
@@ -63,6 +76,7 @@ const RESPONSES = new Map<string, unknown>([
   ['/products', EMPTY_PAGE],
   ['/products/facets', NO_FACETS],
   [`/products/${PRODUCT.slug}`, PRODUCT],
+  [`/products/${WITH_PHOTOS.slug}`, WITH_PHOTOS],
   ...WITH_MODEL.map((product): [string, unknown] => [`/products/${product.slug}`, product]),
   ['/gallery', EMPTY_PAGE],
 ]);

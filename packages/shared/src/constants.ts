@@ -57,14 +57,6 @@ export const MODEL_STATUS_LABELS: Record<ModelStatus, string> = {
   error: 'Error',
 };
 
-/** Localized Spanish UI labels for 3D model origins. */
-export const MODEL_SOURCE_LABELS: Record<ModelSourceKind, string> = {
-  upload: 'Archivo .glb',
-  scan: 'Escaneo con el celular',
-  ai: 'IA desde fotos',
-  custom: 'Modelado a medida',
-};
-
 /** Localized Spanish UI labels for gallery moderation statuses. */
 export const GALLERY_STATUS_LABELS: Record<GalleryStatus, string> = {
   pending: 'Pendiente',

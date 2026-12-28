@@ -1,34 +1,30 @@
 'use client';
 
 import {
-  MAX_AI_IMAGES,
   MAX_MODEL_UPLOAD_BYTES,
   type ModelAdminDto,
-  type ModelSourceKind,
   type ProductAdminDto,
 } from '@cva/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { errorMessage } from '@/shared/api/browser-client';
-import { useApiData, useAuth } from '@/shared/auth/auth-context';
+import { useAuth } from '@/shared/auth/auth-context';
 import { loadModelViewer } from '@/shared/lib/model-viewer';
 import type { ModelViewerElement } from '@/types/model-viewer';
 import {
-  ADMIN_PATHS,
   attachProductModel,
   deleteProductModel,
-  generateProductModelWithAi,
   getProductModel,
   saveProductModelPoster,
   uploadProductModelFile,
 } from '../services/admin.client';
 
 /**
- * Manages admin product editor step 3: 3D model upload, AI generation, deletion, and status polling.
+ * Manages admin product editor step 3: 3D model upload, deletion, and status polling.
  *
  * @remarks
  * Polls the API every 2000ms while the model status is `'pending'` or `'processing'`.
  *
- * @returns Model upload/AI state, capabilities, and action handlers.
+ * @returns Model state, upload progress, and action handlers.
  */
 export function useModelStep({
   product,
@@ -38,12 +34,9 @@ export function useModelStep({
   onChange(): Promise<void>;
 }) {
   const { api } = useAuth();
-  const capabilities = useApiData<{ ai: boolean }>(ADMIN_PATHS.modelCapabilities);
-  const [tab, setTab] = useState<ModelSourceKind>('upload');
   const [model, setModel] = useState<ModelAdminDto | null>(product.modelAdmin);
   const [progress, setProgress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [aiFiles, setAiFiles] = useState<File[]>([]);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const working = model?.status === 'pending' || model?.status === 'processing';
@@ -78,7 +71,7 @@ export function useModelStep({
     }
   }
 
-  const uploadModel = (file: File | undefined, source: ModelSourceKind) => {
+  const uploadModel = (file: File | undefined) => {
     if (!file) return;
     if (!file.name.toLowerCase().endsWith('.glb')) {
       setError('El archivo tiene que ser .glb (glTF binario). Si tenés un .gltf, .obj o .fbx, exportalo como GLB.');
@@ -93,22 +86,9 @@ export function useModelStep({
         setProgress(`Subiendo… ${Math.round(fraction * 100)}%`),
       );
       setProgress('Registrando…');
-      return attachProductModel(api, product.id, { source, key });
+      return attachProductModel(api, product.id, { source: 'upload', key });
     });
   };
-
-  const generateWithAi = () =>
-    start(async () => {
-      const imageKeys: string[] = [];
-      for (const [index, file] of aiFiles.entries()) {
-        setProgress(`Subiendo foto ${index + 1} de ${aiFiles.length}…`);
-        imageKeys.push(await uploadProductModelFile(api, product.id, file, 'image'));
-      }
-      setProgress('Pidiendo el modelo…');
-      const result = await generateProductModelWithAi(api, product.id, imageKeys);
-      setAiFiles([]);
-      return result;
-    });
 
   const requestRemoveModel = () => {
     setConfirmingDelete(true);
@@ -133,31 +113,16 @@ export function useModelStep({
     }
   };
 
-  const selectTab = (nextTab: ModelSourceKind) => {
-    setTab(nextTab);
-    setError(null);
-  };
-
-  const selectAiFiles = (files: FileList | null) => {
-    setAiFiles([...(files ?? [])].slice(0, MAX_AI_IMAGES));
-  };
-
   return {
-    capabilities,
-    tab,
-    selectTab,
     model,
     setModel,
     progress,
     error,
-    aiFiles,
-    selectAiFiles,
     working,
     hasDimensions,
     confirmingDelete,
     deleting,
     uploadModel,
-    generateWithAi,
     requestRemoveModel,
     cancelRemoveModel,
     confirmRemoveModel,

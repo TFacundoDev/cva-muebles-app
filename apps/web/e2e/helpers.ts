@@ -36,7 +36,7 @@ export function trackRuntimeErrors(page: Page, options: TrackRuntimeErrorsOption
     }
     const text = msg.text();
     if (!isExpectedError(text, options)) {
-      errors.push(`console.error: ${text}`);
+      errors.push(`console.error: ${text} (${msg.location().url})`);
     }
   });
 

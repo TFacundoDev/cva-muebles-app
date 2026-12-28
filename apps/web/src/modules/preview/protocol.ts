@@ -35,7 +35,7 @@ const isObject = (value: unknown): value is Fields => typeof value === 'object' 
 const isText = (value: unknown): value is string => typeof value === 'string';
 const isNumberOrNull = (value: unknown) => value === null || (typeof value === 'number' && Number.isFinite(value));
 /** Only web addresses: never `javascript:` or other schemes. */
-const isUrl = (value: unknown) => isText(value) && /^(https?:\/\/|\/(?!\/))/.test(value);
+const isUrl = (value: unknown) => isText(value) && /^((blob:)?https?:\/\/|\/(?!\/))/.test(value);
 const isUrlOrNull = (value: unknown) => value === null || isUrl(value);
 const isSlug = (value: unknown) => isText(value) && /^[a-z0-9-]*$/.test(value);
 const isScene = (value: unknown): value is PreviewScene => PREVIEW_SCENES.some((scene) => scene.id === value);

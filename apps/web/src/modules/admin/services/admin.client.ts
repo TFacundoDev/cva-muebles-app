@@ -22,7 +22,6 @@ export const ADMIN_PATHS = {
   settings: '/settings/public',
   users: '/admin/users',
   user: (id: string) => `/admin/users/${encodeURIComponent(id)}`,
-  modelCapabilities: '/admin/model-capabilities',
 } as const;
 
 /**
@@ -187,18 +186,6 @@ export function attachProductModel(
   payload: { source: ModelSourceKind; key: string },
 ): Promise<ModelAdminDto> {
   return api.post<ModelAdminDto>(`/admin/products/${productId}/model`, payload);
-}
-
-/**
- * Requests AI 3D model generation from uploaded product photos.
- *
- * @param api - Authenticated browser API client.
- * @param productId - Product identifier.
- * @param imageKeys - Storage keys of uploaded reference photos.
- * @returns Queued admin 3D model DTO.
- */
-export function generateProductModelWithAi(api: Api, productId: string, imageKeys: string[]): Promise<ModelAdminDto> {
-  return api.post<ModelAdminDto>(`/admin/products/${productId}/model`, { source: 'ai', imageKeys });
 }
 
 /**

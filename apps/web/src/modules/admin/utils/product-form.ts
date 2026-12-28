@@ -1,5 +1,6 @@
 import {
   type CategoryDto,
+  type ImageDto,
   type ProductAdminDto,
   type ProductDetailDto,
   productInputSchema,
@@ -141,12 +142,14 @@ export function validateForm(form: ProductDataForm) {
  * Builds the product page data the store would receive if the form were saved and published.
  * Incomplete or invalid values fall back to what an empty product would show.
  *
+ * @param newPhotos - Photos picked for a product that does not exist yet.
  * @returns Public product detail for the preview.
  */
 export function toDraft(
   form: ProductDataForm,
   product: ProductAdminDto | null,
   categories: CategoryDto[],
+  newPhotos: ImageDto[] = [],
 ): ProductDetailDto {
   const price = toNumber(form.price);
   const cm = (text: string) => {
@@ -170,8 +173,8 @@ export function toDraft(
     materials: form.materials.trim(),
     featured: form.featured,
     status: 'published',
-    images: product?.images ?? [],
-    coverUrl: product?.coverUrl ?? null,
+    images: product?.images ?? newPhotos.map(({ id, url, sortOrder }) => ({ id, url, sortOrder })),
+    coverUrl: product ? product.coverUrl : (newPhotos[0]?.url ?? null),
     has3d: !!product?.model,
     model: product?.model ?? null,
   };

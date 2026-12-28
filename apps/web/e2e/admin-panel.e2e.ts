@@ -83,6 +83,74 @@ test('Editor: el nombre sin guardar se ve en la vista previa y salir pide confir
   assertNoErrors();
 });
 
+const PIXEL = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+);
+const photos = (...names: string[]) => names.map((name) => ({ name, mimeType: 'image/png', buffer: PIXEL }));
+
+async function fillNewProduct(page: Page) {
+  await page.goto('/admin/productos/nuevo');
+  await page.getByLabel('Nombre', { exact: true }).fill('Mesa nueva');
+  await page.getByLabel('Categoría').selectOption({ label: 'Mesas' });
+  await page.getByLabel('Elegir fotos').setInputFiles(photos('frente.png', 'costado.png', 'detalle.png'));
+}
+
+test('Producto nuevo: se eligen varias fotos, se ven en la ficha y se suben al guardar', async ({ page }) => {
+  // La vista previa enlaza a la ficha pública del mueble, que todavía no existe: Next puede precargarla y dar 404.
+  const assertNoErrors = trackRuntimeErrors(page, { allow404: true });
+  const api = await mockAdminApi(page);
+
+  await fillNewProduct(page);
+  await page.getByRole('button', { name: 'Borrar foto 3' }).click();
+  await expect(page.getByRole('img', { name: /^Foto \d$/ })).toHaveCount(2);
+
+  await page.getByRole('tab', { name: 'Ficha' }).click();
+  const ficha = page.frameLocator(PREVIEW_FRAME);
+  await expect(ficha.getByRole('button', { name: /^Ver foto/ })).toHaveCount(2);
+  const cover = ficha.getByRole('img', { name: 'Mesa nueva', exact: true });
+  await expect.poll(() => cover.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+
+  await page.getByRole('button', { name: 'Guardar y seguir' }).click();
+  await expect(page).toHaveURL(/\/admin\/productos\/prod-nuevo#modelo$/);
+
+  await expect(page.getByRole('button', { name: /Subir archivo \.glb/ })).toBeVisible();
+  await page
+    .getByLabel('Elegir archivo .glb')
+    .setInputFiles({ name: 'mesa.glb', mimeType: 'model/gltf-binary', buffer: Buffer.from('glTF') });
+  await expect(page.getByText('El archivo está dañado.')).toBeVisible();
+
+  const image = ['POST /admin/products/prod-nuevo/images/upload-url', 'PUT /subida', 'POST /admin/products/prod-nuevo/images'];
+  expect(api.writes.map(({ method, path }) => `${method} ${path}`)).toEqual([
+    'POST /admin/products',
+    ...image,
+    ...image,
+    'POST /admin/products/prod-nuevo/model/upload-url',
+    'PUT /subida',
+    'POST /admin/products/prod-nuevo/model',
+  ]);
+  assertNoErrors();
+});
+
+test('Producto nuevo: si una foto no se sube, se avisa y las demás quedan', async ({ page }) => {
+  await mockAdminApi(page);
+  let first = true;
+  await page.route('**/admin/products/prod-nuevo/images', async (route) => {
+    if (!first || route.request().method() !== 'POST') return route.fallback();
+    first = false;
+    await route.abort();
+  });
+
+  await page.setViewportSize({ width: 360, height: 780 });
+  await fillNewProduct(page);
+  await expectNoHorizontalOverflow(page);
+  await page.getByRole('button', { name: 'Guardar y seguir' }).click();
+
+  await expect(page).toHaveURL(/\/admin\/productos\/prod-nuevo#fotos$/);
+  await expect(page.getByText('Una foto no se pudo subir.')).toBeVisible();
+  await expect(page.getByRole('img', { name: /^Foto \d$/ })).toHaveCount(2);
+});
+
 test('Categorías: reordenar guarda el orden nuevo', async ({ page }) => {
   const assertNoErrors = trackRuntimeErrors(page);
   const api = await mockAdminApi(page);

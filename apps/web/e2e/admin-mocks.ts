@@ -124,6 +124,7 @@ const USERS: UserAdminDto[] = [
 ];
 
 const LOGO_KEY = 'logo/nuevo.png';
+const NEW_PRODUCT = '/admin/products/prod-nuevo';
 
 function userDetail(user: UserAdminDto): UserDetailDto {
   const { authorEmail: _, moderatedAt: __, ...mine } = photo('lucia', user.displayName, 'Mesa Roble Macizo');
@@ -151,6 +152,7 @@ export async function mockAdminApi(page: Page) {
     photos: [photo('ana', 'Ana', 'Mesa Roble Macizo'), photo('beto', 'Beto', 'Silla Algarrobo')],
     settings: { ...MOCK_SETTINGS },
     users: USERS.map((user) => ({ ...user })),
+    newProduct: null as ProductAdminDto | null,
   };
   const writes: ApiWrite[] = [];
   const unexpected: string[] = [];
@@ -177,6 +179,8 @@ export async function mockAdminApi(page: Page) {
     if (path === '/admin/products') return page1(PRODUCTS);
     const found = PRODUCTS.find((item) => path === `/admin/products/${item.id}`);
     if (found) return detail(found);
+    if (state.newProduct && path === NEW_PRODUCT) return state.newProduct;
+    if (state.newProduct?.modelAdmin && path === `${NEW_PRODUCT}/model`) return state.newProduct.modelAdmin;
     if (path === '/categories') return [...state.categories].sort((a, b) => a.sortOrder - b.sortOrder);
     if (path === '/admin/gallery/counts') {
       const count = (status: GalleryStatus) => state.photos.filter((item) => item.status === status).length;
@@ -203,6 +207,33 @@ export async function mockAdminApi(page: Page) {
     if (user && method === 'DELETE') {
       state.users = state.users.filter((item) => item !== user);
       return null;
+    }
+    if (method === 'POST' && path === '/admin/products') {
+      const { name } = body as { name: string };
+      state.newProduct = detail(product('prod-nuevo', name, MESAS, 'draft'));
+      return state.newProduct;
+    }
+    if (method === 'POST' && (path === `${NEW_PRODUCT}/images/upload-url` || path === `${NEW_PRODUCT}/model/upload-url`)) {
+      return { key: 'temporal', uploadUrl: `${API_ORIGIN}/subida`, method: 'PUT', headers: {} };
+    }
+    if (method === 'POST' && state.newProduct && path === `${NEW_PRODUCT}/images`) {
+      const { images } = state.newProduct;
+      const added = { id: `foto-${images.length + 1}`, url: PHOTO, sortOrder: images.length };
+      images.push(added);
+      return added;
+    }
+    if (method === 'POST' && state.newProduct && path === `${NEW_PRODUCT}/model`) {
+      state.newProduct.modelAdmin = {
+        source: 'upload',
+        status: 'error',
+        glbUrl: null,
+        posterUrl: null,
+        sizeBytes: null,
+        error: 'El archivo está dañado.',
+        warning: null,
+        updatedAt: DATE,
+      };
+      return state.newProduct.modelAdmin;
     }
     if (method === 'POST' && path === '/admin/settings/logo/upload-url') {
       return { key: LOGO_KEY, uploadUrl: `${API_ORIGIN}/subida`, method: 'PUT', headers: {} };

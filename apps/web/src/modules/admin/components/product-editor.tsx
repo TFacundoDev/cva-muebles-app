@@ -6,7 +6,8 @@ import { useCallback, useState } from 'react';
 import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
 import { Notice, Spinner } from '@/shared/ui/ui';
 import { useMediaQuery } from '../hooks/use-media-query';
-import { useProductDataStep, useProductEditor } from '../hooks/use-product-editor';
+import { useNewProductPhotos } from '../hooks/use-new-product-photos';
+import { FAILED_PHOTOS_PARAM, useProductDataStep, useProductEditor } from '../hooks/use-product-editor';
 import { useUnsavedWarning } from '../hooks/use-unsaved-warning';
 import { toDraft } from '../utils/product-form';
 import { ModelStep } from './model-step';
@@ -43,17 +44,24 @@ function Workspace({
   setProduct,
   step,
   setStep,
+  failedPhotos,
   reload,
 }: Omit<ReturnType<typeof useProductEditor>, 'categories'> & { categories: CategoryDto[] }) {
   const router = useRouter();
+  const newPhotos = useNewProductPhotos();
   const data = useProductDataStep({
     product,
-    onSaved: (saved: ProductAdminDto, created: boolean) => {
+    onSaved: async (saved: ProductAdminDto, created: boolean) => {
+      const failed = created ? await newPhotos.uploadTo(saved.id) : 0;
       setProduct(saved);
-      if (created) router.replace(`/admin/productos/${saved.id}#fotos`);
+      if (!created) return;
+      const next = newPhotos.photos.length > 0 && !failed ? 'modelo' : 'fotos';
+      const query = failed ? `?${FAILED_PHOTOS_PARAM}=${failed}` : '';
+      router.replace(`/admin/productos/${saved.id}${query}#${next}`);
     },
   });
-  const leave = useUnsavedWarning(data.dirty);
+  const dirty = data.dirty || (!product && newPhotos.photos.length > 0);
+  const leave = useUnsavedWarning(dirty);
 
   /** Publishing shows the store what the preview shows, so pending changes are saved first. */
   async function saveBeforePublish(): Promise<boolean> {
@@ -68,7 +76,7 @@ function Workspace({
   const [previewOpen, setPreviewOpen] = useState(false);
   const closePreview = useCallback(() => setPreviewOpen(false), []);
   const preview = {
-    draft: toDraft(data.form, product, categories),
+    draft: toDraft(data.form, product, categories, newPhotos.photos),
     createdAt: product?.createdAt,
     onFeature: () => data.setFeatured(true),
   };
@@ -76,16 +84,16 @@ function Workspace({
   return (
     <div className="flex items-start gap-8">
       <div className="flex min-w-0 flex-1 flex-col gap-5">
-        <EditorHeader product={product} dirty={data.dirty} onPreview={() => setPreviewOpen(true)} />
+        <EditorHeader product={product} dirty={dirty} onPreview={() => setPreviewOpen(true)} />
         <Stepper step={step} product={product} onSelect={setStep} />
-        {!product && <p className="text-[14px] text-muted">Guardá los datos para cargar fotos y el modelo 3D.</p>}
+        {!product && <p className="text-[14px] text-muted">Guardá para cargar el modelo 3D.</p>}
 
         {loadError && <Notice kind="error">{loadError}</Notice>}
 
         {step === 'datos' && (
           <DataStep
             data={data}
-            isNew={!product}
+            newPhotos={product ? null : newPhotos}
             // Stays locked after the product exists, until its own page opens.
             locked={isNew && (data.saving || product !== null)}
             categories={categories}
@@ -94,6 +102,7 @@ function Workspace({
         {step === 'fotos' && product && (
           <PhotosStep
             product={product}
+            failedPhotos={failedPhotos}
             onChange={(update) => setProduct((current) => current && update(current))}
             onNext={() => setStep('modelo')}
           />

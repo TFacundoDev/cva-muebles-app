@@ -18,7 +18,6 @@ import {
   deleteGalleryPost,
   deleteProductImage,
   deleteProductModel,
-  generateProductModelWithAi,
   getAdminProduct,
   getProductModel,
   loadAllProducts,
@@ -75,7 +74,6 @@ describe('admin.client', () => {
       expect(ADMIN_PATHS.galleryCounts).toBe('/admin/gallery/counts');
       expect(ADMIN_PATHS.settings).toBe('/settings/public');
       expect(ADMIN_PATHS.users).toBe('/admin/users');
-      expect(ADMIN_PATHS.modelCapabilities).toBe('/admin/model-capabilities');
     });
   });
 
@@ -166,12 +164,6 @@ describe('admin.client', () => {
       expect(api.post).toHaveBeenCalledWith('/admin/products/p-1/model', {
         source: 'upload',
         key: 'models/p-1/model.glb',
-      });
-
-      expect(await generateProductModelWithAi(api, 'p-1', ['k-1', 'k-2'])).toBe(model);
-      expect(api.post).toHaveBeenCalledWith('/admin/products/p-1/model', {
-        source: 'ai',
-        imageKeys: ['k-1', 'k-2'],
       });
 
       expect(await saveProductModelPoster(api, 'p-1', 'posters/p-1.png')).toBe(model);

@@ -1,21 +1,16 @@
 'use client';
 
-import {
-  formatBytes,
-  MODEL_SOURCE_LABELS,
-  type ProductAdminDto,
-} from '@cva/shared';
+import { formatBytes, type ProductAdminDto } from '@cva/shared';
 import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
 import { Icon, Notice } from '@/shared/ui/ui';
 import { useModelStep } from '../hooks/use-model-step';
 import { ModelPreview } from './model-step/model-preview';
-import { ModelSourceTabs } from './model-step/model-source-tabs';
+import { ModelUpload } from './model-step/model-upload';
 
 /**
- * Editor step 3: obtain the 3D model from any of the four sources.
- * All paths end with a .glb processed by the API in the background.
+ * Editor step 3: upload the 3D model, a .glb that the API processes in the background.
  *
- * @returns 3D model preview, status notices, source upload/generation tabs, and delete dialog.
+ * @returns 3D model preview, status notices, file picker, and delete dialog.
  */
 export function ModelStep({
   product,
@@ -30,21 +25,15 @@ export function ModelStep({
   onNext(): void;
 }) {
   const {
-    capabilities,
-    tab,
-    selectTab,
     model,
     setModel,
     progress,
     error,
-    aiFiles,
-    selectAiFiles,
     working,
     hasDimensions,
     confirmingDelete,
     deleting,
     uploadModel,
-    generateWithAi,
     requestRemoveModel,
     cancelRemoveModel,
     confirmRemoveModel,
@@ -75,15 +64,10 @@ export function ModelStep({
             <h2 className="text-[19px]">
               {working ? 'Procesando el modelo…' : model.status === 'error' ? 'El último modelo falló' : 'Modelo publicado'}
             </h2>
-            <p className="text-[14px] text-muted">
-              Origen: {MODEL_SOURCE_LABELS[model.source]}
-              {model.sizeBytes ? `, ${formatBytes(model.sizeBytes)}` : ''}
-            </p>
+            {model.sizeBytes ? <p className="text-[14px] text-muted">Pesa {formatBytes(model.sizeBytes)}</p> : null}
             {working && (
               <Notice>
-                {model.source === 'ai'
-                  ? 'La IA está generando el modelo. Puede tardar varios minutos; podés cerrar esta página y volver después.'
-                  : 'Lo estamos validando, ajustando al tamaño real y comprimiendo. Suele tardar menos de un minuto.'}
+                Lo estamos validando, ajustando al tamaño real y comprimiendo. Suele tardar menos de un minuto.
               </Notice>
             )}
             {model.status === 'error' && (
@@ -109,17 +93,11 @@ export function ModelStep({
 
       {error && <Notice kind="error">{error}</Notice>}
 
-      <ModelSourceTabs
+      <ModelUpload
         hasExistingModel={!!model?.glbUrl}
-        tab={tab}
-        selectTab={selectTab}
-        aiEnabled={!!capabilities.data?.ai}
-        aiFiles={aiFiles}
-        selectAiFiles={selectAiFiles}
         working={working}
         progress={progress}
-        onUploadModel={uploadModel}
-        onGenerateWithAi={generateWithAi}
+        onUpload={(file) => void uploadModel(file)}
       />
 
       <div>

@@ -53,6 +53,21 @@ test('Navegación desde header a Catálogo (/muebles) y búsqueda', async ({ pag
   assertNoErrors();
 });
 
+test('Ficha con varias fotos: se pasan con las miniaturas y deslizando', async ({ page }) => {
+  const assertNoErrors = trackRuntimeErrors(page);
+
+  await page.goto('/muebles/mesas/prueba-fotos');
+  await expect(page.getByRole('button', { name: /^Ver foto/ })).toHaveCount(3);
+  await page.getByRole('button', { name: 'Ver foto 3' }).click();
+  await expect(page.getByText('Foto 3 de 3')).toBeAttached();
+  await expect(page.getByRole('img', { name: 'Prueba fotos, foto 3' })).toBeInViewport({ ratio: 0.9 });
+
+  await page.getByTestId('photo-track').evaluate((track) => track.scrollTo({ left: track.clientWidth }));
+  await expect(page.getByRole('button', { name: 'Ver foto 2' })).toHaveAttribute('aria-pressed', 'true');
+
+  assertNoErrors();
+});
+
 test('Galería (/galeria) muestra encabezado, filtros y link para subir foto', async ({ page }) => {
   const assertNoErrors = trackRuntimeErrors(page);
 

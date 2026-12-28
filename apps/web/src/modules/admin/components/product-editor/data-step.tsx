@@ -4,8 +4,10 @@ import type { CategoryDto } from '@cva/shared';
 import Link from 'next/link';
 import type { FormEvent, ReactNode } from 'react';
 import { Notice } from '@/shared/ui/ui';
+import type { useNewProductPhotos } from '../../hooks/use-new-product-photos';
 import type { useProductDataStep } from '../../hooks/use-product-editor';
 import { controlProps, Field } from './field';
+import { PhotoGrid } from './photo-grid';
 import { WoodsField } from './woods-field';
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
@@ -39,20 +41,20 @@ const MEASURES = [
 ] as const;
 
 /**
- * Editor step 1: basic details, dimensions, and product attributes.
+ * Editor step 1: basic details, dimensions, and product attributes. A new product also picks its photos here.
  *
  * @returns Product metadata form with field errors and a reachable save bar.
  */
 export function DataStep({
   data,
-  isNew,
+  newPhotos,
   locked,
   categories,
 }: {
   /** Form state, owned by the editor so it survives step changes. */
   data: ReturnType<typeof useProductDataStep>;
-  /** Whether saving creates the product. */
-  isNew: boolean;
+  /** Photos picked for a product that saving creates, or `null` when it already exists. */
+  newPhotos: ReturnType<typeof useNewProductPhotos> | null;
   /** Blocks editing while a new product is created: the page then reopens with the stored values. */
   locked: boolean;
   /** Available categories for the product category selector. */
@@ -117,6 +119,19 @@ export function DataStep({
             />
           </Field>
         </Card>
+
+        {newPhotos && (
+          <Card title="Fotos">
+            <PhotoGrid
+              images={newPhotos.photos}
+              progress={saving ? (newPhotos.progress ?? 'Guardando…') : null}
+              onAdd={newPhotos.add}
+              onMove={(index, step) => newPhotos.place(index, index + step)}
+              onCover={(index) => newPhotos.place(index, 0)}
+              onDelete={(photo) => newPhotos.remove(photo.id)}
+            />
+          </Card>
+        )}
 
         <Card title="Medidas">
           <div className="grid grid-cols-3 gap-2 md:gap-3">
@@ -193,7 +208,7 @@ export function DataStep({
         <div className="sticky bottom-[calc(64px+env(safe-area-inset-bottom))] z-20 -mx-4 flex flex-col gap-2 border-t border-line bg-panel px-4 py-3 md:-mx-9 md:px-9 lg:bottom-0 lg:mx-0 lg:px-0">
           {message && <Notice kind={message.kind}>{message.text}</Notice>}
           <button type="submit" disabled={saving} className="btn btn-primary !min-h-11 sm:self-start">
-            {saving ? 'Guardando…' : isNew ? 'Guardar y seguir con las fotos' : 'Guardar datos'}
+            {saving ? (newPhotos?.progress ?? 'Guardando…') : newPhotos ? 'Guardar y seguir' : 'Guardar datos'}
           </button>
         </div>
       </fieldset>

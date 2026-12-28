@@ -127,7 +127,7 @@ describe('ProductEditor', () => {
     const name = screen.getByRole('textbox', { name: 'Nombre' });
     await user.type(name, 'Mesa');
     await user.selectOptions(screen.getByRole('combobox', { name: 'Categoría' }), 'c1');
-    await user.click(screen.getByRole('button', { name: 'Guardar y seguir con las fotos' }));
+    await user.click(screen.getByRole('button', { name: 'Guardar y seguir' }));
     expect(name).toBeDisabled();
 
     // The page of the new product is still opening.
@@ -140,7 +140,7 @@ describe('ProductEditor', () => {
     const user = userEvent.setup();
     render(<ProductEditor />);
     await user.type(screen.getByRole('textbox', { name: /Precio/ }), 'abc');
-    await user.click(screen.getByRole('button', { name: 'Guardar y seguir con las fotos' }));
+    await user.click(screen.getByRole('button', { name: 'Guardar y seguir' }));
 
     const name = screen.getByRole('textbox', { name: 'Nombre' });
     expect(name).toHaveFocus();

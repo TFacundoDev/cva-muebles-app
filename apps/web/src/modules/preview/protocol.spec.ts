@@ -47,9 +47,16 @@ describe('preview protocol', () => {
     { ...state, draft: { ...draft, woods: 'Algarrobo' } },
     { ...state, draft: { ...draft, slug: '"] body' } },
     { ...state, draft: { ...draft, coverUrl: 'javascript:alert(1)' } },
+    { ...state, draft: { ...draft, coverUrl: 'blob:null/1' } },
     { ...state, draft: { ...draft, images: [{ id: 'i' }] } },
   ])('ignores the malformed editor message %#', (data) => {
     expect(readMessage(event(data), window, parseToFrame)).toBeNull();
+  });
+
+  it('accepts photos that are only picked in this browser', () => {
+    const url = `blob:${window.location.origin}/1`;
+    const data = { ...state, draft: { ...draft, coverUrl: url, images: [{ id: url, url, sortOrder: 0 }] } };
+    expect(readMessage(event(data), window, parseToFrame)).toEqual(data);
   });
 
   it('validates preview messages', () => {

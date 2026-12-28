@@ -1,7 +1,7 @@
 'use client';
 
 import type { CategoryDto, ImageDto, ProductAdminDto, ProductStatus } from '@cva/shared';
-import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { errorMessage } from '@/shared/api/browser-client';
 import { useApiData, useAuth } from '@/shared/auth/auth-context';
 import {
@@ -38,6 +38,9 @@ export const STEPS = [
 /** Identifier of a step in the admin product editor wizard. */
 export type StepId = (typeof STEPS)[number]['id'];
 
+/** Query parameter with how many photos failed to upload while creating the product. */
+export const FAILED_PHOTOS_PARAM = 'sin-subir';
+
 /** Feedback banner message emitted by {@link useProductDataStep}. */
 export interface ProductDataMessage {
   kind: 'ok' | 'error';
@@ -48,7 +51,7 @@ export interface ProductDataMessage {
  * Coordinates top-level state for the four-step admin product editor.
  *
  * @param id - Product ID or `'nuevo'` when creating a new product.
- * @returns Loaded product, categories list, active step state, and reload helper.
+ * @returns Loaded product, categories list, active step state, photos that failed to upload, and reload helper.
  */
 export function useProductEditor(id: string) {
   const isNew = id === 'nuevo';
@@ -57,6 +60,7 @@ export function useProductEditor(id: string) {
   const [product, setProduct] = useState<ProductAdminDto | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [step, setStep] = useState<StepId>('datos');
+  const [failedPhotos, setFailedPhotos] = useState(0);
 
   const reload = useCallback(async () => {
     if (isNew) return;
@@ -70,13 +74,25 @@ export function useProductEditor(id: string) {
 
   useEffect(() => {
     void reload();
-    // After creating a product, navigate with #fotos to continue on step 2.
-    const hash = window.location.hash.slice(1);
+    // After creating a product, its page opens with the next step as the hash.
+    const { hash: fragment, pathname, search } = window.location;
+    const hash = fragment.slice(1);
+    const failed = Number(new URLSearchParams(search).get(FAILED_PHOTOS_PARAM));
+    if (failed > 0) {
+      setFailedPhotos(failed);
+      // Reported once: reloading the page should not repeat it.
+      window.history.replaceState(null, '', `${pathname}${fragment}`);
+    }
     // A product that is not saved yet only has the data step.
     if (!isNew && STEPS.some((item) => item.id === hash)) setStep(hash as StepId);
   }, [isNew, reload]);
 
-  return { isNew, categories, product, setProduct, loadError, step, setStep, reload };
+  const goTo = (next: StepId) => {
+    setStep(next);
+    setFailedPhotos(0);
+  };
+
+  return { isNew, categories, product, setProduct, loadError, step, setStep: goTo, failedPhotos, reload };
 }
 
 /**
@@ -90,7 +106,8 @@ export function useProductDataStep({
   onSaved,
 }: {
   product: ProductAdminDto | null;
-  onSaved(product: ProductAdminDto, created: boolean): void;
+  /** The form stays in its saving state until this finishes. */
+  onSaved(product: ProductAdminDto, created: boolean): void | Promise<void>;
 }) {
   const { api } = useAuth();
   const [form, setForm] = useState<ProductDataForm>(() => toForm(product));
@@ -127,7 +144,7 @@ export function useProductDataStep({
       const saved = product ? await updateAdminProduct(api, product.id, data) : await createAdminProduct(api, data);
       // Shows the values as stored, unless the owner kept typing in the meantime.
       setForm((current) => (current === form ? toForm(saved) : current));
-      onSaved(saved, !product);
+      await onSaved(saved, !product);
       setMessage({ kind: 'ok', text: 'Datos guardados.' });
       return { ok: true };
     } catch (cause) {
@@ -144,20 +161,27 @@ export function useProductDataStep({
 /**
  * Manages step 2 of the product editor: uploading, reordering, and deleting product photos.
  *
- * @returns File input ref, upload progress, error message, and photo mutation handlers.
+ * @returns Upload progress, error message, and photo mutation handlers.
  */
 export function useProductPhotosStep({
   product,
+  failedPhotos = 0,
   onChange,
 }: {
   product: ProductAdminDto;
+  /** Photos lost while creating the product, reported until the next change. */
+  failedPhotos?: number;
   /** Receives an update to apply on the latest product, which may have changed during an upload. */
   onChange(update: (current: ProductAdminDto) => ProductAdminDto): void;
 }) {
   const { api } = useAuth();
-  const inputRef = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(() => {
+    if (!failedPhotos) return null;
+    return failedPhotos === 1
+      ? 'Una foto no se pudo subir. Probá agregarla de nuevo.'
+      : `${failedPhotos} fotos no se pudieron subir. Probá agregarlas de nuevo.`;
+  });
 
   const updateImages = (update: (images: ImageDto[]) => ImageDto[]) =>
     onChange((current) => {
@@ -165,11 +189,11 @@ export function useProductPhotosStep({
       return { ...current, images, coverUrl: images[0]?.url ?? current.modelAdmin?.posterUrl ?? null };
     });
 
-  async function add(files: FileList | File[] | null) {
-    if (!files?.length) return;
+  async function add(files: File[]) {
+    if (!files.length) return;
     setError(null);
     try {
-      for (const [index, file] of [...files].entries()) {
+      for (const [index, file] of files.entries()) {
         setProgress(`Subiendo foto ${index + 1} de ${files.length}…`);
         const key = await uploadProductImage(api, product.id, file);
         const added = await addProductImage(api, product.id, key);
@@ -179,7 +203,6 @@ export function useProductPhotosStep({
       setError(errorMessage(cause));
     } finally {
       setProgress(null);
-      if (inputRef.current) inputRef.current.value = '';
     }
   }
 
@@ -217,7 +240,7 @@ export function useProductPhotosStep({
       return (images) => images.filter((item) => item.id !== image.id);
     });
 
-  return { inputRef, progress, error, add, move, makeCover, remove };
+  return { progress, error, add, move, makeCover, remove };
 }
 
 /**

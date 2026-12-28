@@ -15,7 +15,6 @@ const mockApi: Api = {
 
 vi.mock('@/shared/auth/auth-context', () => ({
   useAuth: () => ({ api: mockApi }),
-  useApiData: () => ({ data: { ai: false }, loading: false, error: null, reload: vi.fn() }),
 }));
 
 vi.mock('../services/admin.client', async () => {
@@ -27,7 +26,6 @@ vi.mock('../services/admin.client', async () => {
     getProductModel: vi.fn(),
     uploadProductModelFile: vi.fn(),
     attachProductModel: vi.fn(),
-    generateProductModelWithAi: vi.fn(),
     saveProductModelPoster: vi.fn(),
     deleteProductModel: vi.fn(),
   };
@@ -82,7 +80,7 @@ describe('useModelStep', () => {
     const file = new File(['obj-content'], 'mesa.obj', { type: 'application/octet-stream' });
 
     act(() => {
-      void result.current.uploadModel(file, 'upload');
+      void result.current.uploadModel(file);
     });
 
     expect(result.current.error).toContain('.glb');
@@ -99,7 +97,7 @@ describe('useModelStep', () => {
     Object.defineProperty(file, 'size', { value: MAX_MODEL_UPLOAD_BYTES + 1 });
 
     act(() => {
-      void result.current.uploadModel(file, 'upload');
+      void result.current.uploadModel(file);
     });
 
     expect(result.current.error).toBe('El archivo pesa más de 100 MB.');
