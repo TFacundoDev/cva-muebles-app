@@ -3,26 +3,26 @@
 import { GALLERY_STATUSES, type GalleryStatus } from '@cva/shared';
 import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
 import { Notice } from '@/shared/ui/ui';
+import { type FilterTile, FilterTiles } from '../components/filter-tiles';
 import { GalleryCard } from '../components/gallery/gallery-card';
 import { GalleryDialog } from '../components/gallery/gallery-dialog';
 import { GalleryEmpty } from '../components/gallery/gallery-empty';
 import { GALLERY_GRID } from '../components/gallery/gallery-grid';
 import { GallerySkeleton } from '../components/gallery/gallery-skeleton';
-import { StatusChips } from '../components/status-chips';
 import { useAdminGallery } from '../hooks/use-admin-gallery';
 import { useGalleryViewer } from '../hooks/use-gallery-viewer';
 
-const TAB_LABELS: Record<GalleryStatus, string> = {
-  pending: 'Pendientes',
-  approved: 'Aprobadas',
-  rejected: 'Rechazadas',
-  hidden: 'Ocultas',
+const TILES: Record<GalleryStatus, Pick<FilterTile<GalleryStatus>, 'label' | 'icon' | 'tone'>> = {
+  pending: { label: 'Pendientes', icon: 'clock', tone: 'brick' },
+  approved: { label: 'Aprobadas', icon: 'photo', tone: 'pine' },
+  rejected: { label: 'Rechazadas', icon: 'x', tone: 'oak' },
+  hidden: { label: 'Ocultas', icon: 'eye-off', tone: 'river' },
 };
 
 /**
  * Moderation: nothing is published in the gallery until approved by the owner.
  *
- * @returns Status tabs, photo grid, large view, and delete confirmation dialog.
+ * @returns Status blocks, photo grid, large view, and delete confirmation dialog.
  */
 export function AdminGalleryView() {
   const {
@@ -51,12 +51,12 @@ export function AdminGalleryView() {
       <h1 data-gallery-title tabIndex={-1} className="text-[34px] md:text-[40px]">
         Galería
       </h1>
-      <StatusChips<GalleryStatus>
+      <FilterTiles<GalleryStatus>
         label="Estado de las fotos"
         options={GALLERY_STATUSES.map((value) => ({
           value,
-          label: TAB_LABELS[value],
           count: counts.data?.[value] ?? null,
+          ...TILES[value],
         }))}
         value={status}
         onChange={setStatus}

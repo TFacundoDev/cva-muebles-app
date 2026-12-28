@@ -36,7 +36,10 @@ export function GalleryActions({
 
   return (
     <div className="flex gap-2">
-      {post.status !== 'approved' && button('Aprobar', 'check', 'btn-primary', () => onModerate(post, 'approved'))}
+      {post.status !== 'approved' &&
+        button('Aprobar', 'check', 'border-pine bg-pine text-white hover:brightness-110', () =>
+          onModerate(post, 'approved'),
+        )}
       {post.status === 'pending' && button('Rechazar', 'x', 'btn-outline', () => onModerate(post, 'rejected'))}
       {post.status === 'approved' && button('Ocultar', 'eye-off', 'btn-outline', () => onModerate(post, 'hidden'))}
       {post.status !== 'pending' && remove()}

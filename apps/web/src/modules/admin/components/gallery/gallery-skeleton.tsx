@@ -14,7 +14,9 @@ export function GallerySkeleton() {
       <div aria-hidden="true" className={GALLERY_GRID}>
         {[0, 1, 2].map((card) => (
           <div key={card} className="card overflow-hidden">
-            <div className={`aspect-square w-full ${PULSE}`} />
+            <div className="bg-oak p-2.5">
+              <div className={`aspect-square w-full ${PULSE}`} />
+            </div>
             <div className="flex flex-col gap-2 p-3">
               <span className={`h-4 w-2/3 rounded-full ${PULSE}`} />
               <span className={`h-3 w-1/2 rounded-full ${PULSE}`} />

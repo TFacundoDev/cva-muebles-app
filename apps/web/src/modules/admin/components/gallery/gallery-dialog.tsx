@@ -2,6 +2,8 @@ import type { GalleryAdminDto } from '@cva/shared';
 import Image from 'next/image';
 import { useEffect, useId, useRef } from 'react';
 import { Icon, Notice } from '@/shared/ui/ui';
+import { PersonAvatar } from '../person-avatar';
+import { WoodGrain } from '../shell/wood-grain';
 import { type GalleryActionHandlers, GalleryActions } from './gallery-actions';
 
 const ROUND_BUTTON =
@@ -126,8 +128,9 @@ export function GalleryDialog({
       </div>
 
       <div className="@container flex max-h-[55%] flex-none flex-col gap-3 p-4 lg:max-h-none lg:w-[360px]">
-        <div className="flex items-start justify-between gap-3">
-          <h2 id={titleId} className="min-w-0 text-[22px] [overflow-wrap:anywhere]">
+        <div className="relative -mx-4 -mt-4 flex items-start justify-between gap-3 overflow-hidden bg-oak p-4 text-white">
+          <WoodGrain horizontal className="opacity-[0.12]" />
+          <h2 id={titleId} className="relative min-w-0 self-center text-[22px] [overflow-wrap:anywhere]">
             {name}
           </h2>
           <button
@@ -135,22 +138,29 @@ export function GalleryDialog({
             type="button"
             onClick={onClose}
             aria-label="Cerrar la foto"
-            className={ROUND_BUTTON}
+            className={`relative text-ink focus-visible:outline-tint ${ROUND_BUTTON}`}
           >
             <Icon name="x" />
           </button>
         </div>
         <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto text-[15px] [overflow-wrap:anywhere] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <div className="flex flex-col text-muted">
-            <span className="font-semibold text-ink">{post.authorName}</span>
-            <span>{post.authorEmail}</span>
-            <span>
-              {new Date(post.createdAt).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' })}
-            </span>
+          <div className="flex items-start gap-3">
+            <PersonAvatar email={post.authorEmail} name={post.authorName} avatarUrl={post.authorAvatarUrl} />
+            <div className="flex min-w-0 flex-col text-muted">
+              <span className="font-semibold text-ink">{post.authorName}</span>
+              <span>{post.authorEmail}</span>
+              <span>
+                {new Date(post.createdAt).toLocaleDateString('es-AR', {
+                  day: 'numeric',
+                  month: 'long',
+                  year: 'numeric',
+                })}
+              </span>
+            </div>
           </div>
-          {post.caption && <p>{post.caption}</p>}
+          {post.caption && <p className="rounded-xl bg-white px-3.5 py-2.5">{post.caption}</p>}
           <p className="flex items-center gap-2 text-[14px] text-muted">
-            <Icon name="check" size={16} /> Aceptó la publicación
+            <Icon name="check" size={16} className="text-pine" /> Aceptó la publicación
           </p>
         </div>
         {error && <Notice kind="error">{error}</Notice>}

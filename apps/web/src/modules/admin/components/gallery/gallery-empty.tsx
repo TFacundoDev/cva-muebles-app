@@ -23,7 +23,9 @@ export function GalleryEmpty({
   const { icon, text } = EMPTY[status];
   return (
     <div className="card flex flex-col items-center gap-3 px-5 py-10 text-center">
-      <Icon name={icon} size={28} className="text-oak" />
+      <span className="flex h-16 w-16 items-center justify-center rounded-full bg-clay-soft text-acc-dark">
+        <Icon name={icon} size={28} />
+      </span>
       <p className="text-muted">{text}</p>
       {onShowApproved && (
         <button type="button" onClick={onShowApproved} className="btn btn-outline min-h-11">
