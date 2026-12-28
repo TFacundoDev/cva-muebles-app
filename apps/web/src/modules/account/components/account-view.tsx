@@ -135,7 +135,7 @@ export function AccountView({
       <div
         role="tablist"
         aria-label="Secciones de mi cuenta"
-        className="flex gap-1.5 overflow-x-auto border-b border-line pb-px"
+        className="flex justify-between border-b border-line pb-px sm:justify-start sm:gap-1.5"
       >
         {tabs.map((tab) => {
           const selected = activeTab === tab.id;
@@ -148,7 +148,7 @@ export function AccountView({
               aria-selected={selected}
               aria-controls={`panel-${tab.id}`}
               onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-4 py-3 text-[15px] font-medium transition-colors ${
+              className={`flex flex-col items-center gap-1 border-b-2 px-2 whitespace-nowrap py-2.5 text-[14px] font-medium sm:flex-row sm:gap-2 sm:px-4 sm:py-3 sm:text-[15px] transition-colors ${
                 selected
                   ? 'border-acc text-acc'
                   : 'border-transparent text-muted hover:border-line hover:text-ink'

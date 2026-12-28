@@ -250,3 +250,18 @@ test('Tab Mis fotos muestra estados En revisión, Publicada y Oculta', async ({ 
 
   assertNoErrors();
 });
+
+test('Las secciones de mi cuenta entran en un celular sin desplazarse', async ({ page }) => {
+  const assertNoErrors = trackRuntimeErrors(page);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await seedDevSession(page);
+  await mockAccountApi(page);
+
+  await page.goto('/mi-cuenta');
+  const tabs = page.getByRole('tablist', { name: 'Secciones de mi cuenta' });
+  await expect(tabs.getByRole('tab')).toHaveCount(3);
+  for (const tab of await tabs.getByRole('tab').all()) await expect(tab).toBeInViewport({ ratio: 1 });
+  expect(await tabs.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+
+  assertNoErrors();
+});
