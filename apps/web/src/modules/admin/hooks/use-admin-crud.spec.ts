@@ -189,6 +189,32 @@ describe('admin CRUD hooks', () => {
       expect(del).toHaveBeenCalledWith('/admin/categories/cat-1');
       expect(result.current.pendingDelete).toBeNull();
     });
+
+    it('does not start a second move while one is being saved', async () => {
+      const pending: (() => void)[] = [];
+      const patch = vi.fn(() => new Promise<void>((resolve) => pending.push(resolve)));
+      mockUseAuth.mockReturnValue({ api: { patch } });
+      mockUseApiData.mockReturnValue({
+        data: sampleCategories,
+        error: null,
+        loading: false,
+        reload: vi.fn(),
+      });
+      const { result } = renderHook(() => useAdminCategories());
+
+      let first: Promise<void> = Promise.resolve();
+      act(() => {
+        first = result.current.move(0, 1);
+        void result.current.move(1, -1);
+      });
+      expect(result.current.moving).toBe(true);
+      expect(patch).toHaveBeenCalledTimes(2);
+
+      await act(async () => {
+        for (const resolve of pending) resolve();
+        await first;
+      });
+    });
   });
 
   describe('useAdminGallery', () => {
@@ -264,31 +290,31 @@ describe('admin CRUD hooks', () => {
 
       // Invalid WhatsApp number fails validation and does not call patch
       act(() => {
-        result.current.set('whatsappNumber')({ target: { value: 'invalid' } });
+        result.current.update('whatsappNumber', 'invalid');
       });
       await act(async () => {
         await result.current.save();
       });
       expect(patch).not.toHaveBeenCalled();
-      expect(result.current.message?.kind).toBe('error');
+      expect(result.current.errors.whatsappNumber).toBeDefined();
 
       // Valid update calls saveAdminSettings
       act(() => {
-        result.current.set('whatsappNumber')({ target: { value: '5493794123456' } });
-        result.current.set('storeName')({ target: { value: 'CVA Taller' } });
+        result.current.update('whatsappNumber', '5493794123456');
+        result.current.update('storeName', 'CVA Taller');
       });
       await act(async () => {
         await result.current.save();
       });
       expect(patch).toHaveBeenCalledWith('/admin/settings', updated);
-      expect(result.current.message?.kind).toBe('ok');
+      expect(result.current.saved).toBe(true);
 
       // Backup
       await act(async () => {
         await result.current.runBackup();
       });
       expect(post).toHaveBeenCalledWith('/admin/backup');
-      expect(result.current.backup).toBe('Copia guardada: backup-2026.sql.gz');
+      expect(result.current.backup).toBe('Copia guardada.');
     });
   });
 });
