@@ -6,6 +6,7 @@ import type {
   ProductAdminSummaryDto,
   StoreSettings,
   UserAdminDto,
+  UserDetailDto,
 } from '@cva/shared';
 import { expect, type Page, type Route } from '@playwright/test';
 
@@ -110,6 +111,7 @@ const USERS: UserAdminDto[] = [
     role: 'customer',
     createdAt: '2026-03-15T12:00:00.000Z',
     galleryPosts: 3,
+    pending: false,
   },
   {
     id: 'user-owner',
@@ -119,8 +121,20 @@ const USERS: UserAdminDto[] = [
     role: 'owner',
     createdAt: '2025-01-15T12:00:00.000Z',
     galleryPosts: 0,
+    pending: false,
   },
 ];
+
+const LOGO_KEY = 'logo/nuevo.png';
+
+function userDetail(user: UserAdminDto): UserDetailDto {
+  const { authorEmail: _, moderatedAt: __, ...mine } = photo('lucia', user.displayName, 'Mesa Roble Macizo');
+  return {
+    ...user,
+    photos: user.galleryPosts > 0 ? [mine] : [],
+    favorites: user.galleryPosts > 0 ? [PRODUCTS[0]] : [],
+  };
+}
 
 export interface ApiWrite {
   method: string;
@@ -138,6 +152,7 @@ export async function mockAdminApi(page: Page) {
     categories: [MESAS, SILLAS, ESTANTES].map((category) => ({ ...category })),
     photos: [photo('ana', 'Ana', 'Mesa Roble Macizo'), photo('beto', 'Beto', 'Silla Algarrobo')],
     settings: { ...MOCK_SETTINGS },
+    users: USERS.map((user) => ({ ...user })),
   };
   const writes: ApiWrite[] = [];
   const unexpected: string[] = [];
@@ -178,11 +193,37 @@ export async function mockAdminApi(page: Page) {
       return page1(state.photos.filter((item) => item.status === url.searchParams.get('status')));
     }
     if (path === '/settings/public') return state.settings;
-    if (path === '/admin/users') return USERS;
+    if (path === '/admin/users') return state.users;
+    const user = state.users.find((item) => path === `/admin/users/${item.id}`);
+    if (user) return userDetail(user);
     return undefined;
   }
 
   function write(method: string, path: string, body: unknown): unknown {
+    const user = state.users.find((item) => path === `/admin/users/${item.id}`);
+    if (user && method === 'PATCH') return userDetail(Object.assign(user, body));
+    if (user && method === 'DELETE') {
+      state.users = state.users.filter((item) => item !== user);
+      return null;
+    }
+    if (method === 'POST' && path === '/admin/users') {
+      const created: UserAdminDto = {
+        ...(body as Pick<UserAdminDto, 'displayName' | 'email'>),
+        id: 'user-nuevo',
+        avatarUrl: null,
+        role: 'customer',
+        createdAt: '2026-05-20T12:00:00.000Z',
+        galleryPosts: 0,
+        pending: true,
+      };
+      state.users.push(created);
+      return userDetail(created);
+    }
+    if (method === 'POST' && path === '/admin/settings/logo/upload-url') {
+      return { key: LOGO_KEY, uploadUrl: `${API_ORIGIN}/subida`, method: 'PUT', headers: {} };
+    }
+    if (method === 'PUT' && path === '/subida') return null;
+    if (method === 'POST' && path === '/admin/settings/logo') return { ...state.settings, logoUrl: PHOTO };
     if (method !== 'PATCH') return undefined;
     const category = state.categories.find((item) => path === `/admin/categories/${item.id}`);
     if (category) return Object.assign(category, body);
@@ -191,6 +232,11 @@ export async function mockAdminApi(page: Page) {
     if (path === '/admin/settings') return Object.assign(state.settings, body);
     return undefined;
   }
+
+  // Los mapas de Google no se cargan en las pruebas.
+  await page.route('https://www.google.com/**', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Mapa</title>' }),
+  );
 
   await page.route(`${API_ORIGIN}/**`, async (route) => {
     const request = route.request();
@@ -205,7 +251,9 @@ export async function mockAdminApi(page: Page) {
     if (method === 'GET') {
       response = read(url);
     } else {
-      const body: unknown = request.postData() ? request.postDataJSON() : null;
+      // Un archivo subido no es JSON.
+      const isUpload = method === 'PUT' && url.pathname === '/subida';
+      const body: unknown = !isUpload && request.postData() ? request.postDataJSON() : null;
       writes.push({ method, path: url.pathname, body });
       response = write(method, url.pathname, body);
     }

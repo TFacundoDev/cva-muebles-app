@@ -86,13 +86,14 @@ test('Editor: el nombre sin guardar se ve en la vista previa y salir pide confir
 test('Categorías: reordenar guarda el orden nuevo', async ({ page }) => {
   const assertNoErrors = trackRuntimeErrors(page);
   const api = await mockAdminApi(page);
-  const names = page.getByRole('main').locator('ol h2');
+  const names = page.getByRole('main').locator('ol h3');
 
   await page.goto('/admin/categorias');
   await expect(names).toHaveText(['Mesas', 'Sillas', 'Estantes']);
-  await page.getByRole('button', { name: 'Subir Sillas' }).click();
+  await page.getByRole('button', { name: 'Mover Sillas antes' }).click();
 
   await expect(names).toHaveText(['Sillas', 'Mesas', 'Estantes']);
+  await expect(page.getByRole('button', { name: 'Mover Sillas antes' })).toBeFocused();
   api.verify([
     { method: 'PATCH', path: '/admin/categories/cat-sillas', body: { sortOrder: 0 } },
     { method: 'PATCH', path: '/admin/categories/cat-mesas', body: { sortOrder: 1 } },
@@ -194,6 +195,103 @@ test('Usuarios: se busca sin tildes y se filtra por fotos', async ({ page }) => 
   assertNoErrors();
 });
 
+test('Usuarios: se crea uno, se edita y se borra desde su ficha', async ({ page }) => {
+  const assertNoErrors = trackRuntimeErrors(page);
+  const api = await mockAdminApi(page);
+  const rows = page.getByRole('list', { name: 'Usuarios' }).getByRole('listitem');
+
+  await page.goto('/admin/usuarios');
+  await page.getByRole('button', { name: 'Nuevo usuario' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Nombre').fill('Marta');
+  await dialog.getByLabel('Email').fill('marta@example.com');
+  await dialog.getByRole('button', { name: 'Crear usuario' }).click();
+
+  await expect(page).toHaveURL(/\/admin\/usuarios\/user-nuevo$/);
+  await expect(title(page, 'Marta')).toBeVisible();
+  await expect(page.getByText('Agregado el 20 de mayo de 2026')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Editar' }).click();
+  await dialog.getByLabel('Nombre').fill('Marta Ruiz');
+  await dialog.getByRole('button', { name: 'Guardar' }).click();
+  await expect(title(page, 'Marta Ruiz')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Borrar' }).click();
+  await dialog.getByRole('button', { name: 'Borrar' }).click();
+  await expect(page).toHaveURL(/\/admin\/usuarios$/);
+  await expect(rows).toHaveCount(2);
+
+  const path = '/admin/users/user-nuevo';
+  const email = 'marta@example.com';
+  expect(api.writes).toEqual([
+    { method: 'POST', path: '/admin/users', body: { displayName: 'Marta', email } },
+    { method: 'PATCH', path, body: { displayName: 'Marta Ruiz', email } },
+    { method: 'DELETE', path, body: null },
+  ]);
+  assertNoErrors();
+});
+
+test('Usuarios: tocar un nombre abre su ficha con fecha, fotos y favoritos', async ({ page }) => {
+  const assertNoErrors = trackRuntimeErrors(page);
+  const api = await mockAdminApi(page);
+
+  await page.goto('/admin/usuarios');
+  await page.getByRole('link', { name: 'Lucía Fernández' }).click();
+
+  await expect(title(page, 'Lucía Fernández')).toBeVisible();
+  await expect(page.getByText('Registrado el 15 de marzo de 2026')).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Fotos' }).getByRole('listitem')).toHaveCount(1);
+  await page.getByRole('list', { name: 'Favoritos' }).getByRole('link').click();
+  await expect(title(page, 'Mesa Roble Macizo')).toBeVisible();
+
+  api.verify();
+  assertNoErrors();
+});
+
+test('Ajustes: el mapa se agranda y el logo se sube solo', async ({ page }) => {
+  const assertNoErrors = trackRuntimeErrors(page);
+  const api = await mockAdminApi(page);
+
+  await page.goto('/admin/ajustes');
+  await page.getByRole('button', { name: 'Agrandar mapa' }).click();
+  await expect(page.getByRole('dialog').locator('iframe[title="Mapa grande"]')).toBeVisible();
+  await page.getByRole('button', { name: 'Cerrar', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await page
+    .getByLabel('Imagen del logo')
+    .setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from('logo') });
+  await expect(page.getByRole('button', { name: 'Cambiar logo' })).toBeVisible();
+
+  expect(api.writes.map(({ method, path }) => `${method} ${path}`)).toEqual([
+    'POST /admin/settings/logo/upload-url',
+    'PUT /subida',
+    'POST /admin/settings/logo',
+  ]);
+  assertNoErrors();
+});
+
+test('El título queda a la misma altura en todas las pestañas del panel', async ({ page }) => {
+  const api = await mockAdminApi(page);
+  const tops: Record<string, number> = {};
+
+  for (const [path, heading] of [
+    ['/admin', 'Resumen'],
+    ['/admin/productos', 'Productos'],
+    ['/admin/categorias', 'Categorías'],
+    ['/admin/galeria', 'Galería'],
+    ['/admin/ajustes', 'Ajustes del local'],
+    ['/admin/usuarios', 'Usuarios'],
+  ]) {
+    await page.goto(path);
+    await expect(title(page, heading)).toBeVisible();
+    tops[heading] = Math.round((await title(page, heading).boundingBox())?.y ?? -1);
+  }
+
+  expect(new Set(Object.values(tops)).size, JSON.stringify(tops)).toBe(1);
+  api.verify();
+});
+
 test('El panel no se desborda a lo ancho en un celular de 360 px', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   const assertNoErrors = trackRuntimeErrors(page);
@@ -207,6 +305,7 @@ test('El panel no se desborda a lo ancho en un celular de 360 px', async ({ page
     ['/admin/galeria', 'Galería', () => main.getByRole('button', { name: 'Ampliar la foto de Ana' })],
     ['/admin/ajustes', 'Ajustes del local', () => main.getByLabel('Número', { exact: true })],
     ['/admin/usuarios', 'Usuarios', () => main.getByText('Lucía Fernández')],
+    ['/admin/usuarios/user-lucia', 'Lucía Fernández', () => main.getByRole('list', { name: 'Favoritos' })],
   ];
 
   for (const [path, heading, loaded] of screens) {
