@@ -7,15 +7,13 @@ const ana = {
   avatarUrl: null,
   role: 'customer',
   createdAt: '2026-03-15T12:00:00.000Z',
-  pending: false,
 };
 
 function setup(user: Record<string, unknown> = ana) {
   const users = {
     list: vi.fn().mockResolvedValue([ana, { ...ana, id: 'u-2' }]),
     get: vi.fn().mockResolvedValue(user),
-    create: vi.fn().mockResolvedValue(user),
-    update: vi.fn().mockResolvedValue({ ...user, id: 'u-nuevo' }),
+    update: vi.fn().mockResolvedValue(user),
   };
   const gallery = {
     countByUser: vi.fn().mockResolvedValue(new Map([['u-1', 3]])),
@@ -45,10 +43,10 @@ describe('AdminUsersService', () => {
     });
   });
 
-  it('después de editar devuelve la ficha del id vigente, que cambia con el email', async () => {
+  it('después de editar devuelve la ficha completa', async () => {
     const { service, users } = setup();
-    await service.update('u-1', { email: 'otra@test.com' });
-    expect(users.get).toHaveBeenLastCalledWith('u-nuevo');
+    await expect(service.update('u-1', { displayName: 'Ana María' })).resolves.toMatchObject({ galleryPosts: 3 });
+    expect(users.update).toHaveBeenCalledWith('u-1', { displayName: 'Ana María' });
   });
 
   it('borra a un cliente con todo lo suyo', async () => {

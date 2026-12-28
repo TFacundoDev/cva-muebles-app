@@ -157,8 +157,6 @@ export interface FavoritesListDto {
 export interface UserAdminDto extends MeDto {
   createdAt: string;
   galleryPosts: number;
-  /** Added by the owner and still waiting for that person's first sign-in. */
-  pending: boolean;
 }
 
 /** Admin view of one user with everything they keep in the store. */

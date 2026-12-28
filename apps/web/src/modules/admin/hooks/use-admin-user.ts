@@ -1,6 +1,6 @@
 'use client';
 
-import type { UserCreate, UserDetailDto } from '@cva/shared';
+import type { ProfileUpdate, UserDetailDto } from '@cva/shared';
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { errorMessage } from '@/shared/api/browser-client';
@@ -21,12 +21,9 @@ export function useAdminUser(id: string) {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const deletingRef = useRef(false);
 
-  /** Saves the name, and the email while it is still editable. Throws when the API rejects them. */
-  async function save({ displayName, email }: UserCreate): Promise<void> {
-    const updated = await updateAdminUser(api, id, user.data?.pending ? { displayName, email } : { displayName });
-    // The email identifies a user who has not signed in yet, so changing it moves the page.
-    if (updated.id !== id) router.replace(`/admin/usuarios/${updated.id}`);
-    else user.setData(updated);
+  /** Saves the name. Throws when the API rejects it. */
+  async function save(values: ProfileUpdate): Promise<void> {
+    user.setData(await updateAdminUser(api, id, values));
   }
 
   /** Deletes the user and goes back to the list. Stays busy meanwhile, so it cannot run twice. */

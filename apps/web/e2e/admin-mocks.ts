@@ -111,7 +111,6 @@ const USERS: UserAdminDto[] = [
     role: 'customer',
     createdAt: '2026-03-15T12:00:00.000Z',
     galleryPosts: 3,
-    pending: false,
   },
   {
     id: 'user-owner',
@@ -121,7 +120,6 @@ const USERS: UserAdminDto[] = [
     role: 'owner',
     createdAt: '2025-01-15T12:00:00.000Z',
     galleryPosts: 0,
-    pending: false,
   },
 ];
 
@@ -205,19 +203,6 @@ export async function mockAdminApi(page: Page) {
     if (user && method === 'DELETE') {
       state.users = state.users.filter((item) => item !== user);
       return null;
-    }
-    if (method === 'POST' && path === '/admin/users') {
-      const created: UserAdminDto = {
-        ...(body as Pick<UserAdminDto, 'displayName' | 'email'>),
-        id: 'user-nuevo',
-        avatarUrl: null,
-        role: 'customer',
-        createdAt: '2026-05-20T12:00:00.000Z',
-        galleryPosts: 0,
-        pending: true,
-      };
-      state.users.push(created);
-      return userDetail(created);
     }
     if (method === 'POST' && path === '/admin/settings/logo/upload-url') {
       return { key: LOGO_KEY, uploadUrl: `${API_ORIGIN}/subida`, method: 'PUT', headers: {} };

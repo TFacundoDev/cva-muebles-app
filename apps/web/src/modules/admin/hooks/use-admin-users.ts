@@ -1,20 +1,17 @@
 'use client';
 
-import type { UserAdminDto, UserCreate } from '@cva/shared';
-import { useRouter } from 'next/navigation';
+import type { UserAdminDto } from '@cva/shared';
 import { useState } from 'react';
-import { useApiData, useAuth } from '@/shared/auth/auth-context';
-import { ADMIN_PATHS, createAdminUser } from '../services/admin.client';
+import { useApiData } from '@/shared/auth/auth-context';
+import { ADMIN_PATHS } from '../services/admin.client';
 import { countUsers, selectUsers, type UserFilter } from '../utils/user-list';
 
 /**
- * Loads the registered accounts, narrows them by search and filter, and adds new ones.
+ * Loads the registered accounts and narrows them by search and filter.
  *
- * @returns Query state, search and filter bindings, visible users, counts per filter, and `create`.
+ * @returns Query state, search and filter bindings, visible users, and counts per filter.
  */
 export function useAdminUsers() {
-  const { api } = useAuth();
-  const router = useRouter();
   const users = useApiData<UserAdminDto[]>(ADMIN_PATHS.users);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<UserFilter>('todos');
@@ -23,12 +20,6 @@ export function useAdminUsers() {
   function clear() {
     setQuery('');
     setFilter('todos');
-  }
-
-  /** Adds a user and opens their page. Throws when the API rejects the values. */
-  async function create(values: UserCreate): Promise<void> {
-    const user = await createAdminUser(api, values);
-    router.push(`/admin/usuarios/${user.id}`);
   }
 
   return {
@@ -43,6 +34,5 @@ export function useAdminUsers() {
     filter,
     setFilter,
     clear,
-    create,
   };
 }

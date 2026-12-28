@@ -1,12 +1,11 @@
 import type { UserAdminDto } from '@cva/shared';
 import { normalizeText } from './product-filters';
 
-export type UserFilter = 'todos' | 'con-fotos' | 'sin-entrar' | 'duenos';
+export type UserFilter = 'todos' | 'con-fotos' | 'duenos';
 
 const PREDICATES: Record<UserFilter, (user: UserAdminDto) => boolean> = {
   todos: () => true,
   'con-fotos': (user) => user.galleryPosts > 0,
-  'sin-entrar': (user) => user.pending,
   duenos: (user) => user.role === 'owner',
 };
 
@@ -39,7 +38,6 @@ export function countUsers(users: UserAdminDto[], query: string): Record<UserFil
   return {
     todos: matching.length,
     'con-fotos': count('con-fotos'),
-    'sin-entrar': count('sin-entrar'),
     duenos: count('duenos'),
   };
 }
@@ -54,9 +52,9 @@ export function longDate(iso: string): string {
   return new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
-/** Sign-up date in a sentence, or since when a user who has not signed in is on the list. */
-export function signUpText({ createdAt, pending }: Pick<UserAdminDto, 'createdAt' | 'pending'>): string {
-  return `${pending ? 'Agregado' : 'Registrado'} el ${longDate(createdAt)}`;
+/** Sign-up date in a sentence. */
+export function signUpText({ createdAt }: Pick<UserAdminDto, 'createdAt'>): string {
+  return `Registrado el ${longDate(createdAt)}`;
 }
 
 /** Day, month, and year for a calendar leaf, such as `15`, `mar` and `2026`. */

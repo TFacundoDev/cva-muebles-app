@@ -1,5 +1,4 @@
-import { createHash } from 'node:crypto';
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import {
   type AvatarConfirm,
   CACHE_TAGS,
@@ -9,8 +8,6 @@ import {
   type UploadRequest,
   type UploadTicketDto,
   type UserAdminDto,
-  type UserCreate,
-  type UserUpdate,
 } from '@cva/shared';
 import { AppConfig } from '../../config/app-config.js';
 import type { Profile } from '../../generated/prisma/client.js';
@@ -22,30 +19,9 @@ import { UsersRepository } from './users.repository.js';
 
 const CACHE_MS = 60_000;
 const AVATAR_SIZE = 256;
-const PENDING_PREFIX = 'pending-';
-const EMAIL_TAKEN = 'Ya hay un usuario con ese email';
-
-/** Two requests for the same email can both pass the check; the primary key stops the second one. */
-function rethrowDuplicate(error: unknown): never {
-  if ((error as { code?: string }).code === 'P2002') throw new ConflictException(EMAIL_TAKEN);
-  throw error;
-}
 
 /** Profile as the owner panel lists it, before adding data from other modules. */
 export type UserRecord = Omit<UserAdminDto, 'galleryPosts'>;
-
-/**
- * Builds the stand-in ID of a user the owner added who has not signed in yet.
- *
- * @remarks
- * Deriving it from the email makes the primary key reject duplicates.
- *
- * @param email - Lowercase email address.
- * @returns Stand-in user ID, safe for URLs and storage keys.
- */
-export function pendingUserId(email: string): string {
-  return `${PENDING_PREFIX}${createHash('sha256').update(email).digest('hex').slice(0, 32)}`;
-}
 
 /**
  * Service managing user profiles, role resolution, avatars, and short-lived in-memory profile caching.
@@ -83,7 +59,6 @@ export class UsersService {
    * @remarks
    * Uses a 60-second in-memory cache guarded by a deletion generation counter so
    * concurrent requests during account deletion cannot repopulate stale entries.
-   * On the first sign-in, a user the owner had added by email becomes that account.
    *
    * @param identity - Verified authentication identity.
    * @returns Current user profile DTO.
@@ -95,7 +70,6 @@ export class UsersService {
     const generation = this.generations.get(identity.id) ?? 0;
     const role = this.roleFor(identity.email);
     let row = await this.repository.findById(identity.id);
-    if (!row) row = await this.claimPending(identity, role);
     if (!row || row.role !== role || row.email !== identity.email) {
       row = await this.repository.upsert({
         userId: identity.id,
@@ -223,76 +197,25 @@ export class UsersService {
   }
 
   /**
-   * Adds a user by email. They get this profile the first time they sign in with Google.
-   *
-   * @param input - Validated name and email.
-   * @returns Created user record.
-   * @throws `ConflictException` when the email already belongs to a user.
-   */
-  async create(input: UserCreate): Promise<UserRecord> {
-    await this.assertEmailFree(input.email);
-    const row = await this.repository
-      .create({ ...input, userId: pendingUserId(input.email), role: this.roleFor(input.email) })
-      .catch(rethrowDuplicate);
-    return this.toRecord(row);
-  }
-
-  /**
-   * Edits a user from the owner panel.
-   *
-   * @remarks
-   * The email comes from Google once the person has signed in, so it only changes before that.
+   * Edits a user's name from the owner panel.
    *
    * @param id - User ID.
-   * @param input - Validated fields to change.
-   * @returns Updated user record. Its ID changes along with the email.
+   * @param input - Validated name. The email is always the one of their Google account.
+   * @returns Updated user record.
    * @throws `NotFoundException` when the user does not exist.
-   * @throws `BadRequestException` when changing the email of someone who already signed in.
-   * @throws `ConflictException` when the new email already belongs to a user.
    */
-  async update(id: string, input: UserUpdate): Promise<UserRecord> {
-    const current = await this.get(id);
-    const email = input.email ?? current.email;
-    const moved = email !== current.email;
-    if (moved && !current.pending) {
-      throw new BadRequestException('El email es el de su cuenta de Google y no se puede cambiar');
-    }
-    if (moved) await this.assertEmailFree(email);
-    const nextId = moved ? pendingUserId(email) : id;
-    const found = await this.repository
-      .change(id, {
-        ...(input.displayName !== undefined && { displayName: input.displayName }),
-        ...(moved && { userId: nextId, email, role: this.roleFor(email) }),
-      })
-      .catch(rethrowDuplicate);
-    if (!found) throw new NotFoundException('Ese usuario no existe');
+  async update(id: string, input: ProfileUpdate): Promise<UserRecord> {
+    await this.get(id);
+    const row = await this.repository.updateDisplayName(id, input.displayName);
     this.cache.delete(id);
     this.webCache.revalidate(CACHE_TAGS.gallery);
-    return this.get(nextId);
+    return this.toRecord(row);
   }
 
   // ---------- Internal ----------
 
-  private async claimPending(identity: VerifiedIdentity, role: Role): Promise<Profile | null> {
-    const claimed = await this.repository.change(pendingUserId(identity.email), {
-      userId: identity.id,
-      role,
-      // The account starts now, not when the owner wrote the email down.
-      createdAt: new Date(),
-    });
-    return claimed ? this.repository.findById(identity.id) : null;
-  }
-
-  private async assertEmailFree(email: string): Promise<void> {
-    if (await this.repository.findByEmail(email)) throw new ConflictException(EMAIL_TAKEN);
-  }
-
   private toRecord(row: Profile): UserRecord {
-    return {
-      ...this.toMe(row),
-      createdAt: row.createdAt.toISOString(),
-      pending: row.userId.startsWith(PENDING_PREFIX),
-    };
+    return { ...this.toMe(row), createdAt: row.createdAt.toISOString() };
   }
 
   private toMe(row: Profile): MeDto {

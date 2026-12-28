@@ -1,12 +1,5 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, UseGuards } from '@nestjs/common';
-import {
-  type UserAdminDto,
-  type UserCreate,
-  type UserDetailDto,
-  type UserUpdate,
-  userCreateSchema,
-  userUpdateSchema,
-} from '@cva/shared';
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, UseGuards } from '@nestjs/common';
+import { type ProfileUpdate, profileUpdateSchema, type UserAdminDto, type UserDetailDto } from '@cva/shared';
 import { ZodPipe } from '../../common/zod.pipe.js';
 import { AuthGuard, OwnerGuard } from '../auth/auth.guard.js';
 import { AdminUsersService } from './admin-users.service.js';
@@ -39,25 +32,17 @@ export class AdminUsersController {
   }
 
   /**
-   * Adds a user by email, before their first sign-in.
-   *
-   * @param body - Validated name and email.
-   * @returns Created user detail.
-   */
-  @Post()
-  create(@Body(new ZodPipe(userCreateSchema)) body: UserCreate): Promise<UserDetailDto> {
-    return this.service.create(body);
-  }
-
-  /**
-   * Edits a user.
+   * Edits a user's name.
    *
    * @param id - User ID.
-   * @param body - Validated fields to change.
+   * @param body - Validated name.
    * @returns Updated user detail.
    */
   @Patch(':id')
-  update(@Param('id') id: string, @Body(new ZodPipe(userUpdateSchema)) body: UserUpdate): Promise<UserDetailDto> {
+  update(
+    @Param('id') id: string,
+    @Body(new ZodPipe(profileUpdateSchema)) body: ProfileUpdate,
+  ): Promise<UserDetailDto> {
     return this.service.update(id, body);
   }
 

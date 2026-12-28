@@ -1,16 +1,12 @@
 import type { UserAdminDto } from '@cva/shared';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminUsersView } from './admin-users-view';
 
 const mockUseApiData = vi.fn();
-const push = vi.fn();
-const post = vi.fn();
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 vi.mock('@/shared/auth/auth-context', () => ({
-  useAuth: () => ({ api: { post } }),
   useApiData: (path: string | null) => mockUseApiData(path),
 }));
 
@@ -23,7 +19,6 @@ const users: UserAdminDto[] = [
     role: 'customer',
     createdAt: '2026-03-15T12:00:00.000Z',
     galleryPosts: 3,
-    pending: false,
   },
   {
     id: 'u2',
@@ -33,7 +28,6 @@ const users: UserAdminDto[] = [
     role: 'owner',
     createdAt: '2025-03-15T12:00:00.000Z',
     galleryPosts: 0,
-    pending: false,
   },
 ];
 
@@ -83,37 +77,10 @@ describe('AdminUsersView', () => {
     expect(rows()).toHaveLength(2);
   });
 
-  it('creates a user and opens their page', async () => {
-    post.mockResolvedValue({ id: 'nuevo' });
-    const user = setup(users);
+  it('offers no way to add accounts: people sign up themselves with Google', () => {
+    setup(users);
 
-    await user.click(screen.getByRole('button', { name: 'Nuevo usuario' }));
-    await user.type(screen.getByLabelText('Nombre'), 'Marta');
-    await user.type(screen.getByLabelText('Email'), ' Marta@Example.com ');
-    await user.click(screen.getByRole('button', { name: 'Crear usuario' }));
-
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/admin/usuarios/nuevo'));
-    expect(post).toHaveBeenCalledWith('/admin/users', { displayName: 'Marta', email: 'marta@example.com' });
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  });
-
-  it('points out what is missing, and keeps the form open when the API rejects it', async () => {
-    post.mockRejectedValue(new Error('repetido'));
-    const user = setup(users);
-
-    await user.click(screen.getByRole('button', { name: 'Nuevo usuario' }));
-    await user.type(screen.getByLabelText('Nombre'), 'Marta');
-    await user.click(screen.getByRole('button', { name: 'Crear usuario' }));
-    expect(screen.getByLabelText('Email')).toHaveFocus();
-    expect(screen.getByLabelText('Email')).toHaveAttribute('aria-invalid', 'true');
-    expect(post).not.toHaveBeenCalled();
-
-    await user.type(screen.getByLabelText('Email'), 'lucia@example.com');
-    await user.click(screen.getByRole('button', { name: 'Crear usuario' }));
-
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
-    expect(screen.getByLabelText('Nombre')).toHaveValue('Marta');
-    expect(push).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: /nuevo/i })).not.toBeInTheDocument();
   });
 
   it('says when nobody has signed in yet', () => {

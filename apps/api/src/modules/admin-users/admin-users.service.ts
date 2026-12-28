@@ -1,5 +1,5 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
-import type { UserAdminDto, UserCreate, UserDetailDto, UserUpdate } from '@cva/shared';
+import type { ProfileUpdate, UserAdminDto, UserDetailDto } from '@cva/shared';
 import { AccountService } from '../account/account.service.js';
 import { FavoritesService } from '../favorites/favorites.service.js';
 import { GalleryService } from '../gallery/gallery.service.js';
@@ -43,24 +43,15 @@ export class AdminUsersService {
   }
 
   /**
-   * Adds a user by email, before their first sign-in.
-   *
-   * @param input - Validated name and email.
-   * @returns Created user detail.
-   */
-  async create(input: UserCreate): Promise<UserDetailDto> {
-    return this.detail((await this.users.create(input)).id);
-  }
-
-  /**
-   * Edits a user's name, or also their email while they have not signed in.
+   * Edits a user's name.
    *
    * @param id - User ID.
-   * @param input - Validated fields to change.
+   * @param input - Validated name.
    * @returns Updated user detail.
    */
-  async update(id: string, input: UserUpdate): Promise<UserDetailDto> {
-    return this.detail((await this.users.update(id, input)).id);
+  async update(id: string, input: ProfileUpdate): Promise<UserDetailDto> {
+    await this.users.update(id, input);
+    return this.detail(id);
   }
 
   /**

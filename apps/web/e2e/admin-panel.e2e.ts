@@ -195,37 +195,26 @@ test('Usuarios: se busca sin tildes y se filtra por fotos', async ({ page }) => 
   assertNoErrors();
 });
 
-test('Usuarios: se crea uno, se edita y se borra desde su ficha', async ({ page }) => {
+test('Usuarios: se edita el nombre y se borra desde su ficha', async ({ page }) => {
   const assertNoErrors = trackRuntimeErrors(page);
   const api = await mockAdminApi(page);
   const rows = page.getByRole('list', { name: 'Usuarios' }).getByRole('listitem');
-
-  await page.goto('/admin/usuarios');
-  await page.getByRole('button', { name: 'Nuevo usuario' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Nombre').fill('Marta');
-  await dialog.getByLabel('Email').fill('marta@example.com');
-  await dialog.getByRole('button', { name: 'Crear usuario' }).click();
 
-  await expect(page).toHaveURL(/\/admin\/usuarios\/user-nuevo$/);
-  await expect(title(page, 'Marta')).toBeVisible();
-  await expect(page.getByText('Agregado el 20 de mayo de 2026')).toBeVisible();
-
+  await page.goto('/admin/usuarios/user-lucia');
   await page.getByRole('button', { name: 'Editar' }).click();
-  await dialog.getByLabel('Nombre').fill('Marta Ruiz');
+  await dialog.getByLabel('Nombre').fill('Lucía Ruiz');
   await dialog.getByRole('button', { name: 'Guardar' }).click();
-  await expect(title(page, 'Marta Ruiz')).toBeVisible();
+  await expect(title(page, 'Lucía Ruiz')).toBeVisible();
 
   await page.getByRole('button', { name: 'Borrar' }).click();
   await dialog.getByRole('button', { name: 'Borrar' }).click();
   await expect(page).toHaveURL(/\/admin\/usuarios$/);
-  await expect(rows).toHaveCount(2);
+  await expect(rows).toHaveCount(1);
 
-  const path = '/admin/users/user-nuevo';
-  const email = 'marta@example.com';
+  const path = '/admin/users/user-lucia';
   expect(api.writes).toEqual([
-    { method: 'POST', path: '/admin/users', body: { displayName: 'Marta', email } },
-    { method: 'PATCH', path, body: { displayName: 'Marta Ruiz', email } },
+    { method: 'PATCH', path, body: { displayName: 'Lucía Ruiz' } },
     { method: 'DELETE', path, body: null },
   ]);
   assertNoErrors();

@@ -1,9 +1,7 @@
 'use client';
 
-import { useState } from 'react';
 import { Icon, Notice } from '@/shared/ui/ui';
 import { type FilterTile, FilterTiles } from '../components/filter-tiles';
-import { UserDialog } from '../components/users/user-dialog';
 import { UserRow } from '../components/users/user-row';
 import { UserSkeleton } from '../components/users/user-skeleton';
 import { useAdminUsers } from '../hooks/use-admin-users';
@@ -12,33 +10,21 @@ import type { UserFilter } from '../utils/user-list';
 const FILTERS: Omit<FilterTile<UserFilter>, 'count'>[] = [
   { value: 'todos', label: 'Todos', icon: 'users', tone: 'walnut' },
   { value: 'con-fotos', label: 'Con fotos', icon: 'camera', tone: 'brick' },
-  { value: 'sin-entrar', label: 'Sin entrar', icon: 'clock', tone: 'river' },
   { value: 'duenos', label: 'Dueños', icon: 'store', tone: 'oak' },
 ];
 
 /**
- * Registered accounts with search, filters, and a button to add one.
+ * Registered accounts with search and filters.
  *
  * @returns Search field, filter blocks, and user list, newest first.
  */
 export function AdminUsersView() {
-  const { loading, error, loaded, total, visible, counts, query, setQuery, filter, setFilter, clear, create } =
-    useAdminUsers();
-  const [adding, setAdding] = useState(false);
+  const { loading, error, loaded, total, visible, counts, query, setQuery, filter, setFilter, clear } = useAdminUsers();
 
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-4">
         <h1 className="min-w-0 text-[34px] md:mr-auto md:text-[40px]">Usuarios</h1>
-        <button
-          type="button"
-          onClick={() => setAdding(true)}
-          className="btn btn-primary min-h-11 flex-none md:order-last"
-        >
-          <span>
-            Nuevo <span className="max-[420px]:sr-only">usuario</span>
-          </span>
-        </button>
         <div className="relative w-full md:w-[300px]">
           <Icon
             name="search"
@@ -94,8 +80,6 @@ export function AdminUsersView() {
           </>
         )
       )}
-
-      {adding && <UserDialog user={null} onSubmit={create} onClose={() => setAdding(false)} />}
     </>
   );
 }

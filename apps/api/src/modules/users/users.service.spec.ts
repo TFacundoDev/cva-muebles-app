@@ -1,14 +1,11 @@
 import { CACHE_TAGS, type MeDto } from '@cva/shared';
-import { pendingUserId, UsersService } from './users.service.js';
+import { UsersService } from './users.service.js';
 
 function setup() {
   const repository = {
     findById: vi.fn(),
     findByIds: vi.fn(),
     list: vi.fn(),
-    findByEmail: vi.fn().mockResolvedValue(null),
-    create: vi.fn(),
-    change: vi.fn().mockResolvedValue(false),
     upsert: vi.fn(),
     updateDisplayName: vi.fn(),
     updateAvatarPath: vi.fn(),
@@ -201,91 +198,27 @@ describe('UsersService', () => {
 });
 
 describe('UsersService: gestión del dueño', () => {
-  const createdAt = new Date('2026-03-15T12:00:00Z');
-  const pendingId = pendingUserId('beto@test.com');
-  const beto = {
-    userId: pendingId,
-    email: 'beto@test.com',
-    displayName: 'Beto',
+  const ana = {
+    userId: 'u-1',
+    email: 'ana@test.com',
+    displayName: 'Ana',
     avatarPath: null,
     role: 'customer',
-    createdAt,
+    createdAt: new Date('2026-03-15T12:00:00Z'),
   };
-  const ana = { ...beto, userId: 'u-1', email: 'ana@test.com', displayName: 'Ana' };
 
-  it('agrega a alguien por email y queda a la espera de su primer ingreso', async () => {
-    const { service, repository } = setup();
-    repository.create.mockResolvedValue(beto);
-
-    const user = await service.create({ email: 'beto@test.com', displayName: 'Beto' });
-
-    expect(repository.create).toHaveBeenCalledWith({
-      userId: pendingId,
-      email: 'beto@test.com',
-      displayName: 'Beto',
-      role: 'customer',
-    });
-    expect(user).toMatchObject({ pending: true, createdAt: createdAt.toISOString() });
-  });
-
-  it('no repite un email, ni siquiera con dos pedidos a la vez', async () => {
-    const { service, repository } = setup();
-    repository.findByEmail.mockResolvedValueOnce(ana);
-    await expect(service.create({ email: 'ana@test.com', displayName: 'Ana' })).rejects.toMatchObject({ status: 409 });
-    expect(repository.create).not.toHaveBeenCalled();
-
-    repository.create.mockRejectedValue(Object.assign(new Error('unique'), { code: 'P2002' }));
-    await expect(service.create({ email: 'beto@test.com', displayName: 'Beto' })).rejects.toMatchObject({
-      status: 409,
-    });
-  });
-
-  it('al entrar por primera vez toma el perfil que cargó el dueño, con su nombre', async () => {
-    const { service, repository } = setup();
-    repository.findById.mockResolvedValueOnce(null).mockResolvedValueOnce({ ...beto, userId: 'google-1' });
-    repository.change.mockResolvedValue(true);
-
-    const profile = await service.ensureProfile({ id: 'google-1', email: 'beto@test.com', name: 'Roberto G.' });
-
-    expect(repository.change).toHaveBeenCalledWith(pendingId, {
-      userId: 'google-1',
-      role: 'customer',
-      createdAt: expect.any(Date),
-    });
-    expect(repository.upsert).not.toHaveBeenCalled();
-    expect(profile).toMatchObject({ id: 'google-1', displayName: 'Beto' });
-  });
-
-  it('cambia el nombre de quien ya entró, pero no su email', async () => {
+  it('cambia el nombre y refresca la galería, donde se ve', async () => {
     const { service, repository, webCache } = setup();
     repository.findById.mockResolvedValue(ana);
-    repository.change.mockResolvedValue(true);
+    repository.updateDisplayName.mockResolvedValue({ ...ana, displayName: 'Ana María' });
 
-    await service.update('u-1', { displayName: 'Ana María', email: 'ana@test.com' });
-    expect(repository.change).toHaveBeenCalledWith('u-1', { displayName: 'Ana María' });
-    expect(webCache.revalidate).toHaveBeenCalledWith(CACHE_TAGS.gallery);
-
-    repository.change.mockClear();
-    await expect(service.update('u-1', { email: 'otro@test.com' })).rejects.toMatchObject({ status: 400 });
-    expect(repository.change).not.toHaveBeenCalled();
-  });
-
-  it('corrige el email de quien todavía no entró, y el nuevo es el que lo reconoce', async () => {
-    const { service, repository } = setup();
-    const nextId = pendingUserId('roberto@test.com');
-    repository.findById.mockImplementation(async (id: string) =>
-      id === pendingId ? beto : { ...beto, userId: nextId, email: 'roberto@test.com' },
-    );
-    repository.change.mockResolvedValue(true);
-
-    const user = await service.update(pendingId, { email: 'roberto@test.com' });
-
-    expect(repository.change).toHaveBeenCalledWith(pendingId, {
-      userId: nextId,
-      email: 'roberto@test.com',
-      role: 'customer',
+    await expect(service.update('u-1', { displayName: 'Ana María' })).resolves.toMatchObject({
+      id: 'u-1',
+      displayName: 'Ana María',
+      createdAt: '2026-03-15T12:00:00.000Z',
     });
-    expect(user).toMatchObject({ id: nextId, pending: true });
+    expect(repository.updateDisplayName).toHaveBeenCalledWith('u-1', 'Ana María');
+    expect(webCache.revalidate).toHaveBeenCalledWith(CACHE_TAGS.gallery);
   });
 
   it('avisa si el usuario no existe', async () => {
@@ -293,5 +226,6 @@ describe('UsersService: gestión del dueño', () => {
     repository.findById.mockResolvedValue(null);
     await expect(service.get('nadie')).rejects.toMatchObject({ status: 404 });
     await expect(service.update('nadie', { displayName: 'Nadie' })).rejects.toMatchObject({ status: 404 });
+    expect(repository.updateDisplayName).not.toHaveBeenCalled();
   });
 });

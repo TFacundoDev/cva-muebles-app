@@ -5,13 +5,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminUserView } from './admin-user-view';
 
 const push = vi.fn();
-const replace = vi.fn();
 const mockUseApiData = vi.fn();
 const api = { patch: vi.fn(), del: vi.fn() };
 
 vi.mock('next/navigation', () => ({
   useParams: () => ({ id: 'u1' }),
-  useRouter: () => ({ push, replace }),
+  useRouter: () => ({ push }),
 }));
 vi.mock('@/shared/auth/auth-context', () => ({
   useAuth: () => ({ api }),
@@ -26,7 +25,6 @@ const lucia: UserDetailDto = {
   role: 'customer',
   createdAt: '2026-03-15T12:00:00.000Z',
   galleryPosts: 1,
-  pending: false,
   photos: [
     {
       id: 'g1',
@@ -54,7 +52,6 @@ const lucia: UserDetailDto = {
     },
   ],
 };
-const pending: UserDetailDto = { ...lucia, pending: true, galleryPosts: 0, photos: [], favorites: [] };
 
 function setup(data: UserDetailDto) {
   const setData = vi.fn();
@@ -95,21 +92,25 @@ describe('AdminUserView', () => {
     await waitFor(() => expect(setData).toHaveBeenCalledWith(updated));
     expect(api.patch).toHaveBeenCalledWith('/admin/users/u1', { displayName: 'Lucía Fernández' });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(replace).not.toHaveBeenCalled();
   });
 
-  it('follows a user whose email changed before they signed in', async () => {
-    api.patch.mockResolvedValue({ ...pending, id: 'u2', email: 'lu@example.com' });
-    const { user } = setup(pending);
-    expect(screen.getByText('Sin entrar')).toBeInTheDocument();
+  it('points out an empty name, and keeps the form open when the API rejects it', async () => {
+    api.patch.mockRejectedValue(new Error('caída'));
+    const { user } = setup(lucia);
 
     await user.click(screen.getByRole('button', { name: 'Editar' }));
-    const email = screen.getByLabelText('Email');
-    await user.clear(email);
-    await user.type(email, 'lu@example.com{Enter}');
+    const name = screen.getByLabelText('Nombre');
+    await user.clear(name);
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(name).toHaveFocus();
+    expect(name).toHaveAttribute('aria-invalid', 'true');
+    expect(api.patch).not.toHaveBeenCalled();
 
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/admin/usuarios/u2'));
-    expect(api.patch).toHaveBeenCalledWith('/admin/users/u1', { displayName: 'Lucía', email: 'lu@example.com' });
+    await user.type(name, 'Lu Fernández');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(name).toHaveValue('Lu Fernández');
   });
 
   it('deletes only after confirming, then goes back to the list', async () => {

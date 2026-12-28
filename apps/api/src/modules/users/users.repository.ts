@@ -52,43 +52,6 @@ export class UsersRepository {
   }
 
   /**
-   * Creates a profile, failing when the ID is already taken.
-   *
-   * @param data - Profile fields.
-   * @returns Created profile record.
-   * @throws Prisma `P2002` error when the ID already exists.
-   */
-  create(data: { userId: string; email: string; displayName: string; role: Role }): Promise<Profile> {
-    return this.prisma.profile.create({ data });
-  }
-
-  /**
-   * Finds a user profile by email.
-   *
-   * @param email - Lowercase email address.
-   * @returns Matching profile record, or `null` if not found.
-   */
-  findByEmail(email: string): Promise<Profile | null> {
-    return this.prisma.profile.findFirst({ where: { email } });
-  }
-
-  /**
-   * Updates the given fields of a profile, including its ID.
-   *
-   * @param userId - Current user ID.
-   * @param data - Fields to change.
-   * @returns Whether the profile existed.
-   */
-  async change(
-    userId: string,
-    data: Partial<Pick<Profile, 'userId' | 'email' | 'displayName' | 'role' | 'createdAt'>>,
-  ): Promise<boolean> {
-    // updateMany: if two requests race for the same row, the second one finds nothing instead of failing.
-    const { count } = await this.prisma.profile.updateMany({ where: { userId }, data });
-    return count > 0;
-  }
-
-  /**
    * Updates a user's display name.
    *
    * @param userId - Auth provider user ID.

@@ -34,24 +34,16 @@ export function AdminUserView() {
       {user && (
         <>
           <UserHeader user={user} onEdit={() => setDialog('edit')} onDelete={() => setDialog('delete')} />
-          {user.pending ? (
-            <Notice>Cuando entre con Google usando ese email, su cuenta ya va a estar lista.</Notice>
-          ) : (
-            <div className="grid gap-5 xl:grid-cols-2">
-              <UserPhotos photos={user.photos} total={user.galleryPosts} />
-              <UserFavorites products={user.favorites} />
-            </div>
-          )}
+          <div className="grid gap-5 xl:grid-cols-2">
+            <UserPhotos photos={user.photos} total={user.galleryPosts} />
+            <UserFavorites products={user.favorites} />
+          </div>
 
           {dialog === 'edit' && <UserDialog user={user} onSubmit={save} onClose={close} />}
           <ConfirmDialog
             open={dialog === 'delete'}
             title={`Borrar a ${userName(user)}`}
-            message={
-              user.pending
-                ? 'Se quita de la lista.'
-                : 'Se borran su cuenta, sus fotos y sus favoritos. No se puede deshacer. Si vuelve a entrar con Google, empieza de cero.'
-            }
+            message="Se borran su cuenta, sus fotos y sus favoritos. No se puede deshacer. Si vuelve a entrar con Google, empieza de cero."
             confirmLabel="Borrar"
             destructive
             busy={deleting}

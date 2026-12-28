@@ -245,16 +245,3 @@ export const avatarConfirmSchema = z.object({
 });
 /** Validated payload for confirming a user avatar upload. */
 export type AvatarConfirm = z.infer<typeof avatarConfirmSchema>;
-
-// ---------- Users (owner panel) ----------
-const email = z.string().trim().toLowerCase().max(254).pipe(z.email('Revisá el email'));
-
-/** Validation schema for adding a user before their first sign-in. */
-export const userCreateSchema = z.object({ displayName, email });
-/** Validated payload for adding a user. */
-export type UserCreate = z.infer<typeof userCreateSchema>;
-
-/** Validation schema for editing a user from the owner panel. */
-export const userUpdateSchema = userCreateSchema.partial();
-/** Validated payload for editing a user. */
-export type UserUpdate = z.infer<typeof userUpdateSchema>;

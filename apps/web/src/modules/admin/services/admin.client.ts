@@ -6,11 +6,10 @@ import type {
   Paginated,
   ProductAdminDto,
   ProductAdminSummaryDto,
+  ProfileUpdate,
   StoreSettings,
   StoreSettingsDto,
-  UserCreate,
   UserDetailDto,
-  UserUpdate,
 } from '@cva/shared';
 import type { Api } from '@/shared/api/browser-client';
 
@@ -317,25 +316,14 @@ export function deleteStoreLogo(api: Api): Promise<StoreSettingsDto> {
 }
 
 /**
- * Adds a user before their first sign-in.
- *
- * @param api - Authenticated browser API client.
- * @param data - Validated name and email.
- * @returns Created user.
- */
-export function createAdminUser(api: Api, data: UserCreate): Promise<UserDetailDto> {
-  return api.post<UserDetailDto>(ADMIN_PATHS.users, data);
-}
-
-/**
- * Edits a user. Changing the email also changes the user's ID.
+ * Edits a user's name.
  *
  * @param api - Authenticated browser API client.
  * @param id - User identifier.
  * @param data - Fields to update.
  * @returns Updated user.
  */
-export function updateAdminUser(api: Api, id: string, data: UserUpdate): Promise<UserDetailDto> {
+export function updateAdminUser(api: Api, id: string, data: ProfileUpdate): Promise<UserDetailDto> {
   return api.patch<UserDetailDto>(ADMIN_PATHS.user(id), data);
 }
 
