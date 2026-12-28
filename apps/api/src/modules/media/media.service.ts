@@ -178,10 +178,7 @@ export class MediaService {
     if (request.sizeBytes > MAX_IMAGE_BYTES) {
       throw new BadRequestException('La foto pesa demasiado. El máximo es 10 MB');
     }
-    return this.storage.createUploadUrl(
-      `${uploadPrefix(user)}${randomUUID()}.${extension}`,
-      request.contentType,
-    );
+    return this.storage.createUploadUrl(`${uploadPrefix(user)}${randomUUID()}.${extension}`, request.contentType);
   }
 
   /**
