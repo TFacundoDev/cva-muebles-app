@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getCategories } from '@/modules/catalog/services/catalog.server';
 import { getGallery } from '@/modules/gallery/services/gallery.server';
 import { GalleryView } from '@/modules/gallery/views/gallery-view';
+import { parsePage, parseText } from '@/shared/lib/search-params';
 
 export const metadata: Metadata = {
   title: 'Galería de clientes',
@@ -15,8 +16,9 @@ export default async function GalleryPage({
 }: {
   searchParams: Promise<{ categoria?: string; pagina?: string }>;
 }) {
-  const { categoria, pagina } = await searchParams;
-  const page = Math.max(1, Number(pagina) || 1);
+  const { categoria: rawCategory, pagina } = await searchParams;
+  const categoria = parseText(rawCategory, 80);
+  const page = parsePage(pagina);
   const [categories, gallery] = await Promise.all([
     getCategories(),
     getGallery({ category: categoria, page, pageSize: PAGE_SIZE }),
