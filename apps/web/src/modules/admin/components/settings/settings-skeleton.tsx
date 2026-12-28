@@ -9,17 +9,21 @@ export function SettingsSkeleton() {
   return (
     <div role="status" className="w-full">
       <span className="sr-only">Cargando ajustes…</span>
-      <div aria-hidden="true" className="flex flex-col gap-4">
-        {[0, 1, 2].map((card) => (
-          <div key={card} className="card flex flex-col gap-4 p-4 md:p-5">
-            <span className={`h-5 w-32 rounded-full ${PULSE}`} />
-            <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,320px)]">
-              <div className="flex flex-col gap-4">
-                <span className={`h-11 rounded-xl ${PULSE}`} />
-                <span className={`h-11 rounded-xl ${PULSE}`} />
+      <div aria-hidden="true" className="flex flex-col gap-5">
+        {['bg-oak', 'bg-pine', 'bg-acc-dark'].map((tone) => (
+          <div
+            key={tone}
+            className="card grid overflow-hidden lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_380px]"
+          >
+            <div className="flex flex-col gap-4 p-4 md:p-6">
+              <div className="flex items-center gap-3">
+                <span className={`h-10 w-10 rounded-xl ${tone}`} />
+                <span className={`h-5 w-32 rounded-full ${PULSE}`} />
               </div>
-              <span className={`min-h-24 rounded-xl ${PULSE}`} />
+              <span className={`h-11 rounded-xl ${PULSE}`} />
+              <span className={`h-11 rounded-xl ${PULSE}`} />
             </div>
+            <span className={`min-h-44 ${tone}`} />
           </div>
         ))}
       </div>

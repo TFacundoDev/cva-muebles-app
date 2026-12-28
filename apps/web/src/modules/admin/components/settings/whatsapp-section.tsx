@@ -1,5 +1,6 @@
 import { buildWhatsAppLink } from '@cva/shared';
 import { cleanWhatsappNumber } from '../../utils/settings-form';
+import { ChatPreview } from './chat-preview';
 import { MessageField } from './message-field';
 import type { SettingsSectionProps } from './section-props';
 import { SettingsCard } from './settings-card';
@@ -16,21 +17,24 @@ function sampleMessage(template: string): string {
 }
 
 /**
- * WhatsApp number and prefilled message, with a sample chat bubble.
+ * WhatsApp number and prefilled message, with a sample chat.
  *
  * @returns Settings card.
  */
-export function WhatsappSection({ form, errors, update }: SettingsSectionProps) {
-  const message = sampleMessage(form.whatsappMessage);
+export function WhatsappSection({ form, errors, update, logoUrl }: SettingsSectionProps & { logoUrl: string | null }) {
   return (
     <SettingsCard
       title="WhatsApp"
+      icon="phone"
+      tone="pine"
+      missing={!form.whatsappNumber && 'Sin número'}
       preview={
-        <figure aria-label="Así llega el mensaje" className="flex justify-end rounded-xl bg-tint p-4">
-          <p className="max-w-full rounded-2xl rounded-br-sm bg-pine-soft px-3.5 py-2.5 text-[15px] break-words">
-            {message || <span className="text-muted">Sin mensaje</span>}
-          </p>
-        </figure>
+        <ChatPreview
+          name={form.storeName}
+          number={form.whatsappNumber}
+          message={sampleMessage(form.whatsappMessage)}
+          logoUrl={logoUrl}
+        />
       }
     >
       <SettingsFieldRow field="whatsappNumber" label="Número" errors={errors} hint="549 + 379 + número, sin el 15">

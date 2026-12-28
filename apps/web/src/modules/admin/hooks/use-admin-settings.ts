@@ -1,6 +1,6 @@
 'use client';
 
-import type { StoreSettings } from '@cva/shared';
+import type { StoreSettings, StoreSettingsDto } from '@cva/shared';
 import { useEffect, useRef, useState } from 'react';
 import { errorMessage } from '@/shared/api/browser-client';
 import { useApiData, useAuth } from '@/shared/auth/auth-context';
@@ -21,7 +21,7 @@ import {
  */
 export function useAdminSettings() {
   const { api } = useAuth();
-  const settings = useApiData<StoreSettings>(ADMIN_PATHS.settings);
+  const settings = useApiData<StoreSettingsDto>(ADMIN_PATHS.settings);
   const [form, setForm] = useState<StoreSettings | null>(null);
   const [savedSettings, setSavedSettings] = useState<StoreSettings | null>(null);
   const [errors, setErrors] = useState<SettingsErrors>({});

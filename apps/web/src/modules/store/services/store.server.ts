@@ -1,4 +1,4 @@
-import { CACHE_TAGS, type StoreSettings } from '@cva/shared';
+import { CACHE_TAGS, type StoreSettingsDto } from '@cva/shared';
 import { readExisting } from '@/shared/api/server-client';
 
 /**
@@ -6,6 +6,6 @@ import { readExisting } from '@/shared/api/server-client';
  *
  * @returns Public store settings object.
  */
-export function getSettings(): Promise<StoreSettings> {
+export function getSettings(): Promise<StoreSettingsDto> {
   return readExisting('/settings/public', [CACHE_TAGS.settings]);
 }

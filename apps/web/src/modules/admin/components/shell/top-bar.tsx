@@ -7,10 +7,10 @@ import { Brand } from './brand';
  *
  * @returns Brand and storefront link, hidden from the `lg` breakpoint up.
  */
-export function TopBar() {
+export function TopBar({ logoUrl }: { logoUrl?: string | null }) {
   return (
     <header className="flex items-center justify-between gap-3 bg-ink px-4 py-1.5 text-white lg:hidden">
-      <Brand />
+      <Brand logoUrl={logoUrl} />
       <Link
         href="/"
         aria-label="Ver la tienda"

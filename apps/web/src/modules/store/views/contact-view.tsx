@@ -1,5 +1,6 @@
 import { buildWhatsAppLink, type StoreSettings } from '@cva/shared';
 import Link from 'next/link';
+import { storeDirectionsUrl, storeMapUrl } from '@/shared/lib/store-map';
 import { Icon, SectionTitle } from '@/shared/ui/ui';
 
 /**
@@ -17,6 +18,9 @@ export function ContactView({
 }) {
   const fullAddress = [settings.address, settings.city].filter(Boolean).join(', ');
   const whatsappLink = buildWhatsAppLink(settings.whatsappNumber, 'Hola, quería hacer una consulta.');
+
+  const mapUrl = storeMapUrl(settings);
+  const directions = storeDirectionsUrl(settings);
 
   return (
     <section className="wrap flex flex-col gap-8 pt-8 md:gap-10 md:pt-12">
@@ -76,7 +80,7 @@ export function ContactView({
               )}
             </ul>
 
-            {(whatsappLink || settings.mapLink) && (
+            {(whatsappLink || directions) && (
               <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap">
                 {whatsappLink && (
                   <a
@@ -88,9 +92,9 @@ export function ContactView({
                     <Icon name="phone" size={18} /> Escribinos por WhatsApp
                   </a>
                 )}
-                {settings.mapLink && (
+                {directions && (
                   <a
-                    href={settings.mapLink}
+                    href={directions}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn btn-primary !px-5 !py-3 !text-[15px]"
@@ -124,11 +128,12 @@ export function ContactView({
 
         <div className="lg:col-span-7">
           <div className="flex min-h-[360px] flex-col items-center justify-center overflow-hidden rounded-2xl border border-line bg-white shadow-sm md:min-h-[460px]">
-            {settings.mapEmbedUrl ? (
+            {mapUrl ? (
               <iframe
-                src={settings.mapEmbedUrl}
+                src={mapUrl}
                 title="Mapa con la ubicación del taller"
                 loading="lazy"
+                allowFullScreen
                 referrerPolicy="no-referrer-when-downgrade"
                 className="h-full min-h-[360px] w-full border-0 md:min-h-[460px]"
               />

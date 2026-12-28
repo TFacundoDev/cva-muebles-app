@@ -7,6 +7,10 @@ import type {
   ProductAdminDto,
   ProductAdminSummaryDto,
   StoreSettings,
+  StoreSettingsDto,
+  UserCreate,
+  UserDetailDto,
+  UserUpdate,
 } from '@cva/shared';
 import type { Api } from '@/shared/api/browser-client';
 
@@ -18,6 +22,7 @@ export const ADMIN_PATHS = {
   galleryCounts: '/admin/gallery/counts',
   settings: '/settings/public',
   users: '/admin/users',
+  user: (id: string) => `/admin/users/${encodeURIComponent(id)}`,
   modelCapabilities: '/admin/model-capabilities',
 } as const;
 
@@ -193,11 +198,7 @@ export function attachProductModel(
  * @param imageKeys - Storage keys of uploaded reference photos.
  * @returns Queued admin 3D model DTO.
  */
-export function generateProductModelWithAi(
-  api: Api,
-  productId: string,
-  imageKeys: string[],
-): Promise<ModelAdminDto> {
+export function generateProductModelWithAi(api: Api, productId: string, imageKeys: string[]): Promise<ModelAdminDto> {
   return api.post<ModelAdminDto>(`/admin/products/${productId}/model`, { source: 'ai', imageKeys });
 }
 
@@ -289,8 +290,63 @@ export function deleteGalleryPost(api: Api, id: string): Promise<void> {
  * @param data - Validated store settings payload.
  * @returns Saved store settings.
  */
-export function saveAdminSettings(api: Api, data: StoreSettings): Promise<StoreSettings> {
-  return api.patch<StoreSettings>('/admin/settings', data);
+export function saveAdminSettings(api: Api, data: StoreSettings): Promise<StoreSettingsDto> {
+  return api.patch<StoreSettingsDto>('/admin/settings', data);
+}
+
+/**
+ * Uploads an image and sets it as the store logo.
+ *
+ * @param api - Authenticated browser API client.
+ * @param file - Image to upload.
+ * @returns Store settings with the new logo.
+ */
+export async function uploadStoreLogo(api: Api, file: Blob): Promise<StoreSettingsDto> {
+  const key = await api.upload('/admin/settings/logo/upload-url', file);
+  return api.post<StoreSettingsDto>('/admin/settings/logo', { key });
+}
+
+/**
+ * Removes the store logo, going back to the default mark.
+ *
+ * @param api - Authenticated browser API client.
+ * @returns Store settings without a logo.
+ */
+export function deleteStoreLogo(api: Api): Promise<StoreSettingsDto> {
+  return api.del<StoreSettingsDto>('/admin/settings/logo');
+}
+
+/**
+ * Adds a user before their first sign-in.
+ *
+ * @param api - Authenticated browser API client.
+ * @param data - Validated name and email.
+ * @returns Created user.
+ */
+export function createAdminUser(api: Api, data: UserCreate): Promise<UserDetailDto> {
+  return api.post<UserDetailDto>(ADMIN_PATHS.users, data);
+}
+
+/**
+ * Edits a user. Changing the email also changes the user's ID.
+ *
+ * @param api - Authenticated browser API client.
+ * @param id - User identifier.
+ * @param data - Fields to update.
+ * @returns Updated user.
+ */
+export function updateAdminUser(api: Api, id: string, data: UserUpdate): Promise<UserDetailDto> {
+  return api.patch<UserDetailDto>(ADMIN_PATHS.user(id), data);
+}
+
+/**
+ * Deletes a customer with their photos and favorites.
+ *
+ * @param api - Authenticated browser API client.
+ * @param id - User identifier.
+ */
+export function deleteAdminUser(api: Api, id: string): Promise<void> {
+  return api.del(ADMIN_PATHS.user(id));
 }
 
 /**

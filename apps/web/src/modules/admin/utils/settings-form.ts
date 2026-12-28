@@ -27,6 +27,12 @@ export function cleanWhatsappNumber(value: string): string {
   return value.replace(/\D/g, '').slice(0, NUMBER_MAX);
 }
 
+/** Number as people read it: `+54 9 379 412-3456` for local numbers, plain digits for the rest. */
+export function formatWhatsappNumber(digits: string): string {
+  const local = /^549379(\d{3})(\d{4})$/.exec(digits);
+  return local ? `+54 9 379 ${local[1]}-${local[2]}` : `+${digits}`;
+}
+
 /**
  * Takes the address out of a pasted Google Maps `<iframe>` snippet. The snippet is
  * only read as text, never turned into markup.

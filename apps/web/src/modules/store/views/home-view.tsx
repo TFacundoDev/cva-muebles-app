@@ -9,7 +9,9 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { selectHomeProducts } from '@/modules/catalog/utils/home-selection';
 import { HomeHero, HomeHighlights } from '@/modules/store/components/home-sections';
+import { HOME_CATEGORY_LIMIT } from '@/modules/store/constants/home';
 import { GalleryTile } from '@/shared/ui/gallery-tile';
+import { storeDirectionsUrl, storeMapUrl } from '@/shared/lib/store-map';
 import { Icon, type IconName, SectionTitle } from '@/shared/ui/ui';
 
 const BENEFITS: { icon: IconName; title: string; text: string }[] = [
@@ -60,6 +62,8 @@ export function HomeView({
   const categoryCount = (slug: string) => products.filter((product) => product.category.slug === slug).length;
   const whatsappLink = buildWhatsAppLink(settings.whatsappNumber, 'Hola, quería hacer una consulta.');
   const fullAddress = [settings.address, settings.city].filter(Boolean).join(', ');
+  const mapUrl = storeMapUrl(settings);
+  const directions = storeDirectionsUrl(settings);
 
   return (
     <>
@@ -88,7 +92,7 @@ export function HomeView({
             size="sm"
           />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 md:gap-6">
-            {categories.slice(0, 3).map((category) => {
+            {categories.slice(0, HOME_CATEGORY_LIMIT).map((category) => {
               const cover = categoryCover(category.slug);
               const count = categoryCount(category.slug);
               return (
@@ -215,9 +219,9 @@ export function HomeView({
               )}
             </ul>
             <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap">
-              {settings.mapLink && (
+              {directions && (
                 <a
-                  href={settings.mapLink}
+                  href={directions}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn btn-primary !px-6 !py-3 !text-[15px]"
@@ -238,11 +242,12 @@ export function HomeView({
             </div>
           </div>
           <div className="flex min-h-[320px] flex-col items-center justify-center overflow-hidden rounded-xl border border-line bg-white shadow-sm md:min-h-[380px] lg:col-span-6">
-            {settings.mapEmbedUrl ? (
+            {mapUrl ? (
               <iframe
-                src={settings.mapEmbedUrl}
+                src={mapUrl}
                 title="Mapa con la ubicación del local"
                 loading="lazy"
+                allowFullScreen
                 referrerPolicy="no-referrer-when-downgrade"
                 className="h-full min-h-[320px] w-full border-0 md:min-h-[380px]"
               />

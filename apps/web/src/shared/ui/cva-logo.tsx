@@ -1,7 +1,27 @@
-/** Geometric carpentry/furniture logomark for CVA Muebles. */
-export function CvaLogo({ size = 'md' }: { size?: 'sm' | 'md' }) {
-  const boxClass = size === 'sm' ? 'h-7 w-7 rounded-lg' : 'h-8 w-8 rounded-lg';
+import Image from 'next/image';
 
+/**
+ * Store logo: the uploaded one, or the default furniture mark. Decorative, so the store name
+ * has to be written beside it.
+ *
+ * @returns Uploaded logo on a light plate, readable over dark headers, or the default mark.
+ */
+export function CvaLogo({ size = 'md', logoUrl }: { size?: 'sm' | 'md'; logoUrl?: string | null }) {
+  if (logoUrl) {
+    return (
+      // Unoptimized: the API already stores it small.
+      <Image
+        src={logoUrl}
+        alt=""
+        width={96}
+        height={40}
+        unoptimized
+        className={`w-auto max-w-24 shrink-0 rounded-lg bg-[#faf8f5] object-contain p-0.5 ${size === 'sm' ? 'h-8' : 'h-10'}`}
+      />
+    );
+  }
+
+  const boxClass = size === 'sm' ? 'h-7 w-7 rounded-lg' : 'h-8 w-8 rounded-lg';
   return (
     <span
       className={`inline-flex shrink-0 items-center justify-center border border-white/15 bg-gradient-to-br from-[#9e4a28] to-[#6f321a] text-[#faf8f5] shadow-sm ${boxClass}`}

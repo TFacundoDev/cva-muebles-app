@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   cleanWhatsappNumber,
   extractMapSrc,
+  formatWhatsappNumber,
   hasSettingsChanges,
   insertPlaceholder,
   isMapEmbedUrl,
@@ -20,6 +21,14 @@ describe('cleanWhatsappNumber', () => {
 
   it('caps the length at 15 digits', () => {
     expect(cleanWhatsappNumber('1234567890123456789')).toBe('123456789012345');
+  });
+});
+
+describe('formatWhatsappNumber', () => {
+  it('groups local numbers and leaves the rest as digits', () => {
+    expect(formatWhatsappNumber('5493794123456')).toBe('+54 9 379 412-3456');
+    expect(formatWhatsappNumber('549379412')).toBe('+549379412');
+    expect(formatWhatsappNumber('59899123456')).toBe('+59899123456');
   });
 });
 

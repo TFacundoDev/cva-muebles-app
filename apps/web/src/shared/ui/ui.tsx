@@ -124,6 +124,7 @@ const ICONS = {
       <circle cx="19" cy="12" r="1.3" />
     </g>
   ),
+  expand: <path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" />,
   star: <path d="M12 3.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8-5.3-2.8-5.3 2.8 1-5.8-4.2-4.1 5.9-.9z" />,
   'eye-off': (
     <path d="M4 4l16 16M9.5 5.4A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3 3.8M6.3 6.8C3.6 8.7 2 12 2 12s3.6 7 10 7c1.6 0 3-.4 4.2-1M9.9 9.9a3 3 0 0 0 4.2 4.2" />
@@ -195,7 +196,10 @@ export function Notice({ kind = 'info', children }: { kind?: 'info' | 'error' | 
     ok: 'border-[#b5d9c1] bg-[#dcefe2] text-[#17502f]',
   };
   return (
-    <div role={kind === 'error' ? 'alert' : 'status'} className={`flex items-start gap-3 rounded-xl border px-4 py-3 text-[14px] ${styles[kind]}`}>
+    <div
+      role={kind === 'error' ? 'alert' : 'status'}
+      className={`flex items-start gap-3 rounded-xl border px-4 py-3 text-[14px] ${styles[kind]}`}
+    >
       <Icon name={kind === 'error' ? 'alert' : kind === 'ok' ? 'check' : 'clock'} size={18} className="mt-0.5" />
       <div className="min-w-0">{children}</div>
     </div>

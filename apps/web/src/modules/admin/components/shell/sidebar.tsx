@@ -4,6 +4,7 @@ import { UserAvatar } from '@/shared/ui/user-avatar';
 import { Brand } from './brand';
 import { PendingBadge } from './pending-badge';
 import { ADMIN_SECTIONS, GALLERY_HREF, isActiveSection } from './sections';
+import { WoodGrain } from './wood-grain';
 
 /** Signed-in account as displayed by the panel navigation. */
 export interface ShellAccount {
@@ -23,26 +24,6 @@ export interface ShellNavProps {
 const CONTROL_CLASS =
   'flex min-h-11 w-full items-center gap-2.5 rounded-[10px] border border-white/20 px-3 text-[14px] font-semibold text-white transition-colors hover:border-tint hover:bg-white/10';
 
-function WoodGrain() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 248 800"
-      preserveAspectRatio="none"
-      fill="none"
-      stroke="#fff"
-      strokeWidth={1}
-      className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.06]"
-    >
-      <path d="M34 0C10 130 62 230 38 370S8 640 40 800" />
-      <path d="M62 0C40 140 96 240 68 390S36 650 74 800" />
-      <path d="M150 0c26 110-30 210-4 330s52 190 14 300-6 120-2 170" />
-      <path d="M205 0c-30 170 34 250 8 420s10 250-6 380" />
-      <path d="M232 0c-14 150 22 300 2 450s14 260 4 350" />
-    </svg>
-  );
-}
-
 /**
  * Desktop navigation styled as a chest of drawers: each section is a drawer front
  * and the current one is the open drawer, joined to the page. Sections are only
@@ -50,13 +31,20 @@ function WoodGrain() {
  *
  * @returns Full-height dark sidebar, hidden below the `lg` breakpoint.
  */
-export function Sidebar({ pathname, pending, account, isOwner, onSignOut }: ShellNavProps) {
+export function Sidebar({
+  pathname,
+  pending,
+  account,
+  isOwner,
+  onSignOut,
+  logoUrl,
+}: ShellNavProps & { logoUrl?: string | null }) {
   return (
     <aside className="hidden w-[248px] flex-none bg-ink text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col [&_:focus-visible]:outline-tint">
       <WoodGrain />
       <div className="relative flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto py-5 [scrollbar-width:none]">
         <div className="px-4">
-          <Brand />
+          <Brand logoUrl={logoUrl} />
         </div>
 
         {isOwner && (

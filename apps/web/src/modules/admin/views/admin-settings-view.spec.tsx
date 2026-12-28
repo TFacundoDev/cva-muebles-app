@@ -1,5 +1,5 @@
 import type { StoreSettings } from '@cva/shared';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminSettingsView } from './admin-settings-view';
@@ -28,9 +28,9 @@ const initialSettings: StoreSettings = {
 
 const SAVE = { name: 'Guardar cambios' };
 
-function setup({ patch = vi.fn(), post = vi.fn() } = {}) {
+function setup({ patch = vi.fn(), post = vi.fn(), upload = vi.fn() } = {}) {
   const response = { data: initialSettings, error: null, loading: false, reload: vi.fn(), setData: vi.fn() };
-  mockUseAuth.mockReturnValue({ api: { patch, post } });
+  mockUseAuth.mockReturnValue({ api: { patch, post, upload } });
   mockUseApiData.mockReturnValue(response);
   render(<AdminSettingsView />);
   return { user: userEvent.setup(), patch, post };
@@ -53,6 +53,21 @@ describe('AdminSettingsView', () => {
       'Hola, me interesa Sillón Algarrobo (https://…/sillon-algarrobo). ¿Está disponible?',
     );
     expect(screen.queryByRole('button', SAVE)).not.toBeInTheDocument();
+  });
+
+  it('points out a missing number, and a missing map until there is an address or a link', async () => {
+    const { user } = setup();
+    expect(screen.queryByText('Sin mapa')).not.toBeInTheDocument();
+    expect(screen.queryByText('Sin número')).not.toBeInTheDocument();
+
+    await user.clear(screen.getByLabelText('Número'));
+    await user.clear(screen.getByLabelText('Dirección'));
+    expect(screen.getByText('Sin mapa')).toBeInTheDocument();
+    await user.click(screen.getByLabelText('Mapa'));
+    await user.paste('https://www.google.com/maps/embed?pb=1');
+
+    expect(screen.getByText('Sin número')).toBeInTheDocument();
+    expect(screen.queryByText('Sin mapa')).not.toBeInTheDocument();
   });
 
   it('patches /admin/settings with validated data and confirms the save', async () => {
@@ -109,10 +124,43 @@ describe('AdminSettingsView', () => {
     await user.paste('<iframe src="https://www.google.com/maps/embed?pb=1&amp;hl=es" width="600"></iframe>');
 
     expect(screen.getByLabelText('Mapa')).toHaveValue('https://www.google.com/maps/embed?pb=1&hl=es');
-    expect(screen.getByTitle('Muestra del mapa')).toHaveAttribute(
-      'src',
-      'https://www.google.com/maps/embed?pb=1&hl=es',
+    // The map waits for the owner to stop typing before it reloads.
+    await waitFor(
+      () =>
+        expect(screen.getByTitle('Muestra del mapa')).toHaveAttribute(
+          'src',
+          'https://www.google.com/maps/embed?pb=1&hl=es',
+        ),
+      { timeout: 3000 },
     );
+  });
+
+  it('shows the map of the address and enlarges it', async () => {
+    const { user } = setup();
+    const src = screen.getByTitle('Muestra del mapa').getAttribute('src');
+    expect(src).toContain(encodeURIComponent('Av. 3 de Abril 1200, Corrientes Capital, Argentina'));
+
+    await user.click(screen.getByRole('button', { name: 'Agrandar mapa' }));
+    const dialog = screen.getByRole('dialog', { name: 'Av. 3 de Abril 1200, Corrientes Capital' });
+    expect(within(dialog).getByTitle('Mapa grande')).toHaveAttribute('src', src);
+    expect(within(dialog).getByRole('link', { name: 'Abrir en Google Maps' })).toHaveAttribute('target', '_blank');
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Agrandar mapa' })).toHaveFocus();
+  });
+
+  it('uploads a logo right away, without the save bar', async () => {
+    const upload = vi.fn().mockResolvedValue('logo/key.png');
+    const post = vi.fn().mockResolvedValue({ ...initialSettings, logoUrl: '/logo.png' });
+    const { user } = setup({ post, upload });
+
+    await user.upload(screen.getByLabelText('Imagen del logo'), new File(['x'], 'logo.png', { type: 'image/png' }));
+
+    expect(await screen.findByRole('button', { name: 'Cambiar logo' })).toBeInTheDocument();
+    expect(post).toHaveBeenCalledWith('/admin/settings/logo', { key: 'logo/key.png' });
+    expect(screen.getByRole('button', { name: 'Quitar' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', SAVE)).not.toBeInTheDocument();
   });
 
   it('inserts a placeholder at the cursor and returns focus to the message', async () => {

@@ -11,12 +11,13 @@ import { SaveBar } from '../components/settings/save-bar';
 import { SettingsSkeleton } from '../components/settings/settings-skeleton';
 import { WhatsappSection } from '../components/settings/whatsapp-section';
 import { useAdminSettings } from '../hooks/use-admin-settings';
+import { useStoreLogo } from '../hooks/use-store-logo';
 import { useUnsavedWarning } from '../hooks/use-unsaved-warning';
 
 const FORM_ID = 'store-settings';
 
 /**
- * Store details shown on the storefront: contact info, address, map, and copy, each
+ * Store details shown on the storefront: logo, contact info, address, map, and copy, each
  * beside a sample of how customers see it.
  *
  * @returns Store settings form, manual backup, and save bar.
@@ -24,6 +25,7 @@ const FORM_ID = 'store-settings';
 export function AdminSettingsView() {
   const { settings, form, update, errors, dirty, saving, saveError, saved, save, backup, backingUp, runBackup } =
     useAdminSettings();
+  const logo = useStoreLogo(settings.data?.logoUrl ?? null);
   const leave = useUnsavedWarning(dirty);
 
   async function submit(event: FormEvent) {
@@ -52,10 +54,10 @@ export function AdminSettingsView() {
         id={FORM_ID}
         noValidate
         onSubmit={(event) => void submit(event)}
-        className="flex w-full flex-col gap-4 [&_.field]:scroll-mb-40"
+        className="flex w-full flex-col gap-5 [&_.field]:scroll-mb-40"
       >
-        <BusinessSection {...section} />
-        <WhatsappSection {...section} />
+        <BusinessSection {...section} logo={logo} />
+        <WhatsappSection {...section} logoUrl={logo.url} />
         <LocationSection {...section} />
         <AboutSection {...section} />
       </form>

@@ -18,6 +18,7 @@ function firstName(displayName: string): string {
 interface Props {
   storeName: string;
   tagline: string;
+  logoUrl?: string | null;
   categories: CategoryDto[];
   whatsappLink: string | null;
 }
@@ -26,7 +27,7 @@ interface Props {
  * Compact charcoal store header. On desktop: logo, navigation, and actions in a single row.
  * On mobile: logo, WhatsApp, and a button that toggles the menu drawer.
  */
-export function SiteHeader({ storeName, tagline, categories, whatsappLink }: Props) {
+export function SiteHeader({ storeName, tagline, logoUrl, categories, whatsappLink }: Props) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const auth = useOptionalAuth();
@@ -49,11 +50,13 @@ export function SiteHeader({ storeName, tagline, categories, whatsappLink }: Pro
     <header className="sticky top-0 z-30 border-b border-white/10 bg-ink text-[#faf8f5]">
       <div className="wrap flex h-14 min-h-[56px] items-center justify-between gap-4 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:items-center">
         <Link href="/" className="flex min-w-0 items-center gap-2.5 lg:justify-self-start">
-          <CvaLogo />
+          <CvaLogo logoUrl={logoUrl} />
           <span className="flex min-w-0 flex-col leading-none">
             <span className="truncate font-serif text-[20px] font-bold tracking-tight text-[#faf8f5]">{storeName}</span>
             {tagline && (
-              <span className="mt-1 hidden truncate text-[11px] uppercase tracking-[0.18em] text-[#c9c0b6] sm:block">{tagline}</span>
+              <span className="mt-1 hidden truncate text-[11px] uppercase tracking-[0.18em] text-[#c9c0b6] sm:block">
+                {tagline}
+              </span>
             )}
           </span>
         </Link>
@@ -89,7 +92,10 @@ export function SiteHeader({ storeName, tagline, categories, whatsappLink }: Pro
               )}
             </Link>
           ) : (
-            <Link href="/ingresar" className="text-[14px] font-medium text-[#d6cec5] transition-colors hover:text-white">
+            <Link
+              href="/ingresar"
+              className="text-[14px] font-medium text-[#d6cec5] transition-colors hover:text-white"
+            >
               Ingresar
             </Link>
           )}
@@ -154,7 +160,10 @@ export function SiteHeader({ storeName, tagline, categories, whatsappLink }: Pro
             />
             <div className="mt-5 flex flex-col gap-2.5">
               {user ? (
-                <Link href="/mi-cuenta" className="btn border-white/25 text-[#faf8f5] hover:bg-white/10 hover:text-white">
+                <Link
+                  href="/mi-cuenta"
+                  className="btn border-white/25 text-[#faf8f5] hover:bg-white/10 hover:text-white"
+                >
                   <UserAvatar name={user.displayName} avatarUrl={user.avatarUrl} size="xs" />
                   <span>Mi cuenta</span>
                   {favCount > 0 && (
@@ -164,7 +173,10 @@ export function SiteHeader({ storeName, tagline, categories, whatsappLink }: Pro
                   )}
                 </Link>
               ) : (
-                <Link href="/ingresar" className="btn border-white/25 text-[#faf8f5] hover:bg-white/10 hover:text-white">
+                <Link
+                  href="/ingresar"
+                  className="btn border-white/25 text-[#faf8f5] hover:bg-white/10 hover:text-white"
+                >
                   Ingresar
                 </Link>
               )}
