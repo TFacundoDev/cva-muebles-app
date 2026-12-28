@@ -59,6 +59,9 @@ export default async function StoreLayout({ children }: { children: ReactNode })
             <Link href="/privacidad" className="py-1 hover:underline">
               Privacidad
             </Link>
+            <Link href="/admin" className="py-1 hover:underline">
+              Panel del dueño
+            </Link>
           </nav>
           <div className="flex flex-col gap-2">
             <b className="font-semibold text-white">Contacto</b>
