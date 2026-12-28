@@ -36,7 +36,7 @@ export function ProductActions({
       <Link
         href={`/admin/productos/${product.id}`}
         aria-disabled={busy || undefined}
-        className={`${BUTTON} border border-line text-acc ${card ? 'h-11 flex-1 px-3' : 'mr-1 h-9 px-3'}`}
+        className={`${BUTTON} bg-clay-soft text-acc-dark hover:!bg-acc hover:text-white ${card ? 'h-11 flex-1 px-3' : 'mr-1 h-9 px-3'}`}
       >
         Editar
       </Link>
@@ -48,7 +48,7 @@ export function ProductActions({
           aria-label="Ver en la tienda"
           title="Ver en la tienda"
           aria-disabled={busy || undefined}
-          className={`${BUTTON} text-muted ${square}`}
+          className={`${BUTTON} text-pine ${square}`}
         >
           <Icon name="store" size={18} />
         </a>
@@ -59,7 +59,7 @@ export function ProductActions({
         onClick={() => onToggle(product)}
         aria-label={card ? undefined : toggleLabel}
         title={card ? undefined : toggleLabel}
-        className={`${BUTTON} text-muted ${card ? 'h-11 px-3' : square}`}
+        className={`${BUTTON} text-river ${card ? 'h-11 px-3' : square}`}
       >
         <Icon name={published ? 'eye-off' : 'eye'} size={18} />
         {card && toggleLabel}
@@ -71,7 +71,7 @@ export function ProductActions({
           onClick={() => onRemove(product)}
           aria-label="Borrar"
           title="Borrar"
-          className={`${BUTTON} text-muted hover:text-[#9b2c1f] ${square}`}
+          className={`${BUTTON} text-[#9b2c1f] hover:bg-[#f8dad5] ${square}`}
         >
           <Icon name="trash" size={18} />
         </button>

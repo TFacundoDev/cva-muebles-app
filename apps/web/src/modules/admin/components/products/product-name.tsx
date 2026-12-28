@@ -18,8 +18,8 @@ export function ProductName({ product }: { product: ProductAdminSummaryDto }) {
           {product.name}
         </Link>
         {product.featured && (
-          <span title="Destacado" className="flex flex-none text-acc">
-            <Icon name="star" size={14} />
+          <span title="Destacado" className="flex flex-none rounded-full bg-honey-soft p-1 text-honey-ink">
+            <Icon name="star" size={13} />
             <span className="sr-only">Destacado</span>
           </span>
         )}

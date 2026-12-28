@@ -22,7 +22,9 @@ export function AdminProductsView() {
       <div className="flex items-center justify-between gap-3">
         <h1 className="min-w-0 text-[34px] md:text-[40px]">Productos</h1>
         <Link href="/admin/productos/nuevo" className="btn btn-primary min-h-11 flex-none">
-          Nuevo producto
+          <span>
+            Nuevo <span className="max-[420px]:sr-only">producto</span>
+          </span>
         </Link>
       </div>
 

@@ -1,5 +1,6 @@
 import type { ProductAdminSummaryDto } from '@cva/shared';
 import Link from 'next/link';
+import { Icon } from '@/shared/ui/ui';
 import { useProductFilters } from '../../hooks/use-product-filters';
 import {
   countByStatusFilter,
@@ -24,6 +25,9 @@ export function ProductsBrowser({ products, ...actions }: ProductRowActions & { 
   if (products.length === 0) {
     return (
       <div className="card flex flex-col items-center gap-4 px-5 py-10 text-center">
+        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-clay-soft text-acc-dark">
+          <Icon name="box" size={28} />
+        </span>
         <p className="text-muted">Todavía no hay productos.</p>
         <Link href="/admin/productos/nuevo" className="btn btn-outline min-h-11">
           Cargar el primer producto
@@ -48,7 +52,7 @@ export function ProductsBrowser({ products, ...actions }: ProductRowActions & { 
         onChange={update}
       />
 
-      {/* The status chips already show the total; this announces filter results to screen readers. */}
+      {/* The status blocks already show the total; this announces filter results to screen readers. */}
       <p role="status" className="sr-only">
         {results.length === 1 ? '1 producto' : `${results.length} productos`}
       </p>
@@ -64,6 +68,9 @@ export function ProductsBrowser({ products, ...actions }: ProductRowActions & { 
 
       {results.length === 0 ? (
         <div className="card flex flex-col items-center gap-4 px-5 py-10 text-center">
+          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-clay-soft text-acc-dark">
+            <Icon name="search" size={28} />
+          </span>
           <p className="text-muted">No hay productos con esos filtros.</p>
           <button type="button" onClick={clear} className="btn btn-outline min-h-11">
             Limpiar filtros

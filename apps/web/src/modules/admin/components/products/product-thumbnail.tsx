@@ -15,7 +15,7 @@ export function ProductThumbnail({ product }: { product: ProductAdminSummaryDto 
       href={`/admin/productos/${product.id}`}
       tabIndex={-1}
       aria-hidden="true"
-      className="flex h-16 w-16 flex-none items-center justify-center overflow-hidden rounded-xl bg-tint"
+      className="flex h-16 w-16 flex-none items-center justify-center overflow-hidden rounded-xl bg-tint ring-1 ring-oak/20"
     >
       {product.coverUrl ? (
         <Image
@@ -27,7 +27,7 @@ export function ProductThumbnail({ product }: { product: ProductAdminSummaryDto 
           className="h-full w-full object-cover"
         />
       ) : (
-        <Icon name="photo" size={22} className="text-muted" />
+        <Icon name="photo" size={22} className="text-oak" />
       )}
     </Link>
   );
