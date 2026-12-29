@@ -8,22 +8,14 @@ import type {
   UserAdminDto,
   UserDetailDto,
 } from '@cva/shared';
-import { expect, type Page, type Route } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { API_ORIGIN, fulfillJson, mockApi, seedDevSession } from './mock-api';
 
 // API de mentira para el panel. Guarda estado, anota cada escritura y cualquier
 // pedido que no esté previsto, así una prueba no puede escribir sin querer.
 
-const API_ORIGIN = 'http://localhost:3001';
-const DEV_TOKEN_KEY = 'cva.dev.token';
-const MOCK_DEV_TOKEN = 'dev.eyJlbWFpbCI6ImV2YUBleGFtcGxlLmNvbSIsIm5hbWUiOiJFdmEifQ';
 const PHOTO = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/%3E';
 const DATE = '2026-01-15T12:00:00.000Z';
-
-const CORS_HEADERS = {
-  'access-control-allow-origin': '*',
-  'access-control-allow-headers': '*',
-  'access-control-allow-methods': 'GET,POST,PATCH,PUT,DELETE,OPTIONS',
-};
 
 const MESAS: CategoryDto = { id: 'cat-mesas', name: 'Mesas', slug: 'mesas', sortOrder: 0 };
 const SILLAS: CategoryDto = { id: 'cat-sillas', name: 'Sillas', slug: 'sillas', sortOrder: 1 };
@@ -141,10 +133,6 @@ export interface ApiWrite {
   body: unknown;
 }
 
-async function fulfillJson(route: Route, body: unknown, status = 200) {
-  await route.fulfill({ status, contentType: 'application/json', headers: CORS_HEADERS, body: JSON.stringify(body) });
-}
-
 /** Deja la sesión del dueño abierta y responde todo lo que pide el panel. */
 export async function mockAdminApi(page: Page) {
   const state = {
@@ -157,10 +145,7 @@ export async function mockAdminApi(page: Page) {
   const writes: ApiWrite[] = [];
   const unexpected: string[] = [];
 
-  await page.addInitScript(({ key, token }) => window.localStorage.setItem(key, token), {
-    key: DEV_TOKEN_KEY,
-    token: MOCK_DEV_TOKEN,
-  });
+  await seedDevSession(page);
 
   const page1 = <T>(items: T[]) => ({ items, total: items.length, page: 1, pageSize: 100 });
 
@@ -254,15 +239,8 @@ export async function mockAdminApi(page: Page) {
     route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Mapa</title>' }),
   );
 
-  await page.route(`${API_ORIGIN}/**`, async (route) => {
-    const request = route.request();
+  await mockApi(page, async (route, request, url) => {
     const method = request.method();
-    if (method === 'OPTIONS') {
-      await route.fulfill({ status: 204, headers: CORS_HEADERS });
-      return;
-    }
-
-    const url = new URL(request.url());
     let response: unknown;
     if (method === 'GET') {
       response = read(url);
@@ -274,12 +252,12 @@ export async function mockAdminApi(page: Page) {
       response = write(method, url.pathname, body);
     }
 
-    if (response !== undefined) {
-      await fulfillJson(route, response);
-      return;
+    if (response === undefined) {
+      unexpected.push(`${method} ${url.pathname}`);
+      return false;
     }
-    unexpected.push(`${method} ${url.pathname}`);
-    await fulfillJson(route, { message: `Unhandled mock: ${method} ${url.pathname}` }, 404);
+    await fulfillJson(route, response);
+    return true;
   });
 
   return {

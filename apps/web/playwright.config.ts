@@ -16,7 +16,13 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
+      testIgnore: 'mobile.e2e.ts',
       use: { ...devices['Desktop Chrome'], channel: 'chrome' },
+    },
+    {
+      name: 'mobile',
+      testMatch: ['mobile.e2e.ts', 'accessibility.e2e.ts'],
+      use: { ...devices['Pixel 7'], channel: 'chrome' },
     },
   ],
   webServer: {

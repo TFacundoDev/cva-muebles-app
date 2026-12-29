@@ -18,9 +18,11 @@ cp apps/api/.env.example apps/api/.env
 cp apps/web/.env.example apps/web/.env.local
 docker compose up -d db                       # PostgreSQL on port 5433
 pnpm db:migrate                               # apply database migrations
-pnpm db:seed                                  # seed 4 categories, 10 products, and 4 sample gallery photos
+pnpm db:seed                                  # load the workshop's 22 pieces (needs the photo folder, see below)
 pnpm dev                                      # web at http://localhost:3000 and API at http://localhost:3001
 ```
+
+The furniture photos are not in git. `pnpm db:seed` reads them from `cva-muebles-fotos/`, a folder next to the repository with one subfolder per product slug; set `SEED_PHOTOS_DIR` to use another location. A product also gets its 3D model when `tools/muebles-3d/salida/<slug>.glb` exists.
 
 Out of the box, the app runs in **dev mode**: login does not require a password and uploaded files are stored in `apps/api/storage`. No Supabase or Cloudflare account is needed for local development.
 
@@ -51,13 +53,26 @@ If any default port (`5433`, `3001`, `3000`) conflicts with another container, o
 |---|---|
 | `pnpm dev` | Run web, API, and shared package in watch mode |
 | `pnpm build` | Build all packages for production |
-| `pnpm test` | Run unit tests (shared, API, and web) |
-| `pnpm --filter @cva/web test:e2e` | Run browser E2E tests. Requires Google Chrome and a prior `pnpm build:web` with `NEXT_PUBLIC_AUTH_MODE=dev`. Uses ports 3100 and 3141; API does not need to be running |
+| `pnpm test` | Run unit tests (shared, API, web, and 3D models) |
 | `pnpm typecheck` | Typecheck all workspace packages |
 | `pnpm db:migrate` | Apply pending database migrations |
-| `pnpm db:seed` | Load sample data (`-- --force` wipes and reloads) |
+| `pnpm db:seed` | Load the real catalog from `apps/api/prisma/seed-catalog.ts`. `-- --force` deletes every product, category, and gallery photo first |
 | `pnpm db:restore <file.json.gz>` | Restore a backup into `DATABASE_URL`. Refuses if data already exists (`--force` clears it first) |
-| `node apps/api/scripts/smoke.mjs` | End-to-end smoke test against a running API in dev mode |
+
+## Testing
+
+| Type | What it proves | Where | Command |
+|---|---|---|---|
+| Unit | One function, service, hook, or component, with everything else faked | `__tests__/` folder next to the code | `pnpm test` |
+| Integration | The compiled API over HTTP with a real PostgreSQL: permissions, queries, files, limits | `apps/api/test/integration/` | `pnpm test:integration` |
+| Smoke | The main API flows in one pass, against any running API in dev mode | `apps/api/scripts/smoke.mjs` | `node apps/api/scripts/smoke.mjs` |
+| Browser | The web in Chrome with a simulated API: desktop, mobile, and accessibility | `apps/web/e2e/` | `pnpm --filter @cva/web test:e2e` |
+| Full stack | Web, API, and PostgreSQL together, nothing simulated | `apps/web/e2e-full/` | `pnpm --filter @cva/web test:e2e:full` |
+
+- **Integration and full stack** need the throwaway database: `docker compose up -d db-test --wait`. For another one, set `TEST_DATABASE_URL`. **These tests empty the database**, so they only accept a local one whose name ends in `_test`.
+- **Browser and full stack** need Google Chrome and a prior `pnpm build:web` with `NEXT_PUBLIC_AUTH_MODE=dev`. Full stack also needs `pnpm build:api` and port 3001 free.
+- **Shared mocks** for web unit tests live in `apps/web/src/test/`. Check there before writing a new one.
+- **Coverage:** `pnpm test:ci` fails if it drops below the floor set in each `vitest.config`. The HTML report is in `apps/*/coverage/`.
 
 ## Architecture
 
@@ -108,10 +123,12 @@ docs/adr/                       Architecture Decision Records
 
 ### Continuous Integration
 
-Every push or PR to `main` and `develop` runs two jobs in parallel:
+Every push or PR to `main` and `develop` runs four jobs in parallel:
 
-- **verify:** linter, typecheck, unit tests, API and web production builds, and Playwright browser E2E tests (uploads `playwright-report` artifact on failure).
-- **api-e2e:** applies migrations to a fresh PostgreSQL 16 instance, verifies `prisma migrate diff` matches `schema.prisma`, starts the API, and runs `smoke.mjs`.
+- **verify:** linter, typecheck, and unit tests with a coverage floor (uploads the `coverage` artifact).
+- **api-e2e:** applies migrations to a fresh PostgreSQL 16 instance, verifies `prisma migrate diff` matches `schema.prisma`, then runs the integration tests and `smoke.mjs`.
+- **web-e2e:** production builds, browser tests, and full-stack tests (uploads `playwright-report` on failure).
+- **audit:** fails on high or critical vulnerabilities in production dependencies.
 
 ### Restoring a backup
 
@@ -209,7 +226,7 @@ Point `yourdomain.com.ar` to Vercel, `api.yourdomain.com.ar` to Fly, and `archiv
 ## Pre-launch checklist
 
 - [ ] Test real furniture 3D/AR models on both iPhone and Android devices.
-- [ ] Delete sample products and gallery photos from the admin panel (or skip `db:seed` on production).
+- [ ] Replace the estimated measures in the catalog with real ones, and set prices.
 - [ ] Configure WhatsApp, address, hours, and map in **Store Settings**.
 - [ ] Confirm `AUTH_MODE=supabase` and `STORAGE_DRIVER=r2` in the API. With `NODE_ENV=production`, the API refuses to start in `dev` mode or without `CORS_ORIGINS`, `OWNER_EMAILS`, or `REVALIDATE_SECRET`.
 - [ ] Trigger a manual backup from Settings and verify it appears in the private bucket.

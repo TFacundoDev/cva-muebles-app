@@ -44,3 +44,9 @@ export function trackRuntimeErrors(page: Page, options: TrackRuntimeErrorsOption
     expect(errors).toEqual([]);
   };
 }
+
+export async function expectNoHorizontalOverflow(page: Page) {
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth))
+    .toBeLessThanOrEqual(0);
+}

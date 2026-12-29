@@ -1,173 +1,7 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { MOCK_FAVORITE_PRODUCT, mockAccountApi } from './account-mocks';
 import { trackRuntimeErrors } from './helpers';
-
-const API_ORIGIN = 'http://localhost:3001';
-const DEV_TOKEN_KEY = 'cva.dev.token';
-const MOCK_DEV_TOKEN = 'dev.eyJlbWFpbCI6ImNsaWVudGFAZXhhbXBsZS5jb20iLCJuYW1lIjoiTHVjXHUwMGVkYSBDbGllbnRlIn0';
-
-const CORS_HEADERS = {
-  'access-control-allow-origin': '*',
-  'access-control-allow-headers': '*',
-  'access-control-allow-methods': 'GET,POST,PATCH,PUT,DELETE,OPTIONS',
-};
-
-// Tiny 1x1 transparent PNG so next/image renders offline without hitting /_next/image.
-const INLINE_PNG =
-  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=';
-
-const MOCK_CATEGORY = {
-  id: 'cat-mesas',
-  name: 'Mesas',
-  slug: 'mesas',
-  sortOrder: 1,
-};
-
-const MOCK_FAVORITE_PRODUCT = {
-  id: 'prod-mesa-roble',
-  name: 'Mesa Roble Macizo',
-  slug: 'mesa-roble-macizo',
-  category: {
-    id: MOCK_CATEGORY.id,
-    name: MOCK_CATEGORY.name,
-    slug: MOCK_CATEGORY.slug,
-  },
-  price: 450000,
-  coverUrl: null,
-  has3d: true,
-  woods: ['Roble'],
-  featured: true,
-  status: 'published' as const,
-};
-
-const MOCK_MY_GALLERY = [
-  {
-    id: 'gal-1',
-    imageUrl: INLINE_PNG,
-    caption: 'Quedó increíble en el comedor',
-    status: 'pending' as const,
-    createdAt: '2026-02-10T12:00:00.000Z',
-    product: {
-      id: MOCK_FAVORITE_PRODUCT.id,
-      name: MOCK_FAVORITE_PRODUCT.name,
-      slug: MOCK_FAVORITE_PRODUCT.slug,
-      categorySlug: MOCK_CATEGORY.slug,
-    },
-  },
-  {
-    id: 'gal-2',
-    imageUrl: INLINE_PNG,
-    caption: 'Aprobada para la galería',
-    status: 'approved' as const,
-    createdAt: '2026-02-05T12:00:00.000Z',
-    product: {
-      id: MOCK_FAVORITE_PRODUCT.id,
-      name: MOCK_FAVORITE_PRODUCT.name,
-      slug: MOCK_FAVORITE_PRODUCT.slug,
-      categorySlug: MOCK_CATEGORY.slug,
-    },
-  },
-  {
-    id: 'gal-3',
-    imageUrl: INLINE_PNG,
-    caption: 'Oculta temporalmente',
-    status: 'hidden' as const,
-    createdAt: '2026-01-20T12:00:00.000Z',
-    product: {
-      id: MOCK_FAVORITE_PRODUCT.id,
-      name: MOCK_FAVORITE_PRODUCT.name,
-      slug: MOCK_FAVORITE_PRODUCT.slug,
-      categorySlug: MOCK_CATEGORY.slug,
-    },
-  },
-];
-
-async function seedDevSession(page: Page) {
-  await page.addInitScript(
-    ({ key, token }) => {
-      window.localStorage.setItem(key, token);
-    },
-    { key: DEV_TOKEN_KEY, token: MOCK_DEV_TOKEN },
-  );
-}
-
-async function fulfillJson(route: Parameters<Parameters<Page['route']>[1]>[0], body: unknown, status = 200) {
-  await route.fulfill({
-    status,
-    contentType: 'application/json',
-    headers: CORS_HEADERS,
-    body: JSON.stringify(body),
-  });
-}
-
-async function mockAccountApi(page: Page, initialDisplayName = 'Lucía Cliente') {
-  const state = {
-    displayName: initialDisplayName,
-    favoriteIds: [MOCK_FAVORITE_PRODUCT.id],
-    patchCalls: [] as Array<{ displayName: string }>,
-    deleteFavoriteCalls: [] as string[],
-  };
-
-  await page.route(`${API_ORIGIN}/**`, async (route) => {
-    const request = route.request();
-    if (request.method() === 'OPTIONS') {
-      await route.fulfill({ status: 204, headers: CORS_HEADERS });
-      return;
-    }
-
-    const url = new URL(request.url());
-
-    if (url.pathname === '/me' && request.method() === 'GET') {
-      await fulfillJson(route, {
-        id: 'user-cliente-1',
-        email: 'cliente@example.com',
-        displayName: state.displayName,
-        avatarUrl: null,
-        role: 'customer',
-      });
-      return;
-    }
-
-    if (url.pathname === '/me' && request.method() === 'PATCH') {
-      const body = request.postDataJSON() as { displayName: string };
-      state.displayName = body.displayName;
-      state.patchCalls.push(body);
-      await fulfillJson(route, {
-        id: 'user-cliente-1',
-        email: 'cliente@example.com',
-        displayName: state.displayName,
-        avatarUrl: null,
-        role: 'customer',
-      });
-      return;
-    }
-
-    if (url.pathname === '/me/favorites' && request.method() === 'GET') {
-      const items = state.favoriteIds.includes(MOCK_FAVORITE_PRODUCT.id) ? [MOCK_FAVORITE_PRODUCT] : [];
-      await fulfillJson(route, {
-        productIds: [...state.favoriteIds],
-        items,
-      });
-      return;
-    }
-
-    if (url.pathname.startsWith('/me/favorites/') && request.method() === 'DELETE') {
-      const productId = url.pathname.replace('/me/favorites/', '');
-      state.deleteFavoriteCalls.push(productId);
-      state.favoriteIds = state.favoriteIds.filter((id) => id !== productId);
-      await route.fulfill({ status: 204, headers: CORS_HEADERS });
-      return;
-    }
-
-    if (url.pathname === '/gallery/mine' && request.method() === 'GET') {
-      await fulfillJson(route, MOCK_MY_GALLERY);
-      return;
-    }
-
-    await fulfillJson(route, { message: `Unhandled mock: ${request.method()} ${url.pathname}` }, 404);
-  });
-
-  return state;
-}
+import { CUSTOMER_TOKEN, seedDevSession } from './mock-api';
 
 test('Invitado en /mi-cuenta redirige a /ingresar y tras login dev aterriza en /mi-cuenta', async ({ page }) => {
   const assertNoErrors = trackRuntimeErrors(page);
@@ -190,7 +24,7 @@ test('Invitado en /mi-cuenta redirige a /ingresar y tras login dev aterriza en /
 
 test('Tab Mis favoritos muestra productos guardados y permite quitar favorito', async ({ page }) => {
   const assertNoErrors = trackRuntimeErrors(page);
-  await seedDevSession(page);
+  await seedDevSession(page, CUSTOMER_TOKEN);
   const state = await mockAccountApi(page);
 
   await page.goto('/mi-cuenta');
@@ -216,7 +50,7 @@ test('Tab Mis favoritos muestra productos guardados y permite quitar favorito', 
 
 test('Tab Mi perfil actualiza displayName vía PATCH /me y muestra confirmación', async ({ page }) => {
   const assertNoErrors = trackRuntimeErrors(page);
-  await seedDevSession(page);
+  await seedDevSession(page, CUSTOMER_TOKEN);
   const state = await mockAccountApi(page, 'Lucía Cliente');
 
   await page.goto('/mi-cuenta');
@@ -237,7 +71,7 @@ test('Tab Mi perfil actualiza displayName vía PATCH /me y muestra confirmación
 
 test('Tab Mis fotos muestra estados En revisión, Publicada y Oculta', async ({ page }) => {
   const assertNoErrors = trackRuntimeErrors(page);
-  await seedDevSession(page);
+  await seedDevSession(page, CUSTOMER_TOKEN);
   await mockAccountApi(page);
 
   await page.goto('/mi-cuenta');
@@ -254,7 +88,7 @@ test('Tab Mis fotos muestra estados En revisión, Publicada y Oculta', async ({ 
 test('Las secciones de mi cuenta entran en un celular sin desplazarse', async ({ page }) => {
   const assertNoErrors = trackRuntimeErrors(page);
   await page.setViewportSize({ width: 360, height: 740 });
-  await seedDevSession(page);
+  await seedDevSession(page, CUSTOMER_TOKEN);
   await mockAccountApi(page);
 
   await page.goto('/mi-cuenta');

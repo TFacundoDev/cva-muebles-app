@@ -1,16 +1,10 @@
 import { expect, type Page, test } from '@playwright/test';
 import { MOCK_SETTINGS, mockAdminApi } from './admin-mocks';
-import { trackRuntimeErrors } from './helpers';
+import { expectNoHorizontalOverflow, trackRuntimeErrors } from './helpers';
 
 const PREVIEW_FRAME = 'iframe[title="Vista previa del producto en la tienda"]';
 
 const title = (page: Page, name: string) => page.getByRole('heading', { level: 1, name });
-
-async function expectNoHorizontalOverflow(page: Page) {
-  await expect
-    .poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth))
-    .toBeLessThanOrEqual(0);
-}
 
 test('El enlace "Panel del dueño" del pie lleva al panel', async ({ page }) => {
   const assertNoErrors = trackRuntimeErrors(page);
