@@ -71,7 +71,7 @@ export function HeroCarousel({
           </h1>
 
           <p className="max-w-[500px] text-[16px] leading-relaxed text-muted md:text-[17px]">
-            Diseños artesanales en madera maciza, estándar o a medida.
+            Hechos a mano, principalmente en eucalipto, estándar o a medida.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3 pt-1 md:justify-start">

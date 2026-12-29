@@ -27,8 +27,8 @@ const BENEFITS: { icon: IconName; title: string; text: string }[] = [
   },
   {
     icon: 'leaf',
-    title: 'Madera maciza',
-    text: 'Trabajada a mano en nuestro taller.',
+    title: 'Principalmente eucalipto',
+    text: 'Trabajado a mano en nuestro taller.',
   },
 ];
 
@@ -172,8 +172,8 @@ export function HomeView({
             </div>
             <div className="grid gap-3 sm:grid-cols-2 md:col-span-5 md:grid-cols-1">
               <div className="rounded-xl border border-white/10 bg-white/5 p-3.5">
-                <b className="font-serif text-[20px] font-semibold text-white">100%</b>
-                <p className="text-[14px] text-[#d8cfc5]">Madera maciza</p>
+                <b className="font-serif text-[20px] font-semibold text-white">Eucalipto</b>
+                <p className="text-[14px] text-[#d8cfc5]">Nuestra madera principal</p>
               </div>
               <div className="rounded-xl border border-white/10 bg-white/5 p-3.5">
                 <b className="font-serif text-[20px] font-semibold text-white">3D + AR</b>

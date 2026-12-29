@@ -88,7 +88,7 @@ export function DataStep({
               value={form.name}
               onChange={set('name')}
               maxLength={120}
-              placeholder="Ej.: Sillón Algarrobo"
+              placeholder="Ej.: Ropero de 2 puertas"
               className="field"
             />
           </Field>
@@ -160,7 +160,7 @@ export function DataStep({
               value={form.materials}
               onChange={set('materials')}
               maxLength={300}
-              placeholder="Algarrobo macizo, laca mate"
+              placeholder="Principalmente eucalipto, mesada de granito"
               className="field"
             />
           </Field>

@@ -10,8 +10,8 @@ import { SettingsFieldRow, settingsControlProps } from './settings-field';
 function sampleMessage(template: string): string {
   // The number does not matter here; the link builder fills the placeholders the same way the store does.
   const link = buildWhatsAppLink('1', template, {
-    producto: 'Sillón Algarrobo',
-    link: 'https://…/sillon-algarrobo',
+    producto: 'Cama con cajones',
+    link: 'https://…/cama-con-cajones',
   });
   return decodeURIComponent(link?.split('text=')[1] ?? '');
 }

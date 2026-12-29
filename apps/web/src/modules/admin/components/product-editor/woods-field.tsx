@@ -61,7 +61,7 @@ export function WoodsField({
         }}
         onBlur={() => commit(typed)}
         enterKeyHint="enter"
-        placeholder="Ej.: Algarrobo"
+        placeholder="Ej.: Eucalipto"
         className="field"
       />
     </Field>

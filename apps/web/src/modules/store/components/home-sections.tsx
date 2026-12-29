@@ -30,7 +30,7 @@ export function HomeHero({
         <HeroCarousel products={products} tagline={tagline} initialIndex={initialIndex} autoplay={autoplay} />
       ) : (
         <div className="wrap flex flex-col gap-4 py-10 md:py-14">
-          <span className="eyebrow">MADERA MACIZA · HECHO A MANO</span>
+          <span className="eyebrow">EUCALIPTO · HECHO A MANO</span>
           <h1 className="max-w-[700px] text-[32px] leading-[1.08] md:text-[48px]">
             Muebles de madera pensados para tu hogar
           </h1>

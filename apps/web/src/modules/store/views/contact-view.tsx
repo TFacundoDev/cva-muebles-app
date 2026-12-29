@@ -112,7 +112,7 @@ export function ContactView({
             <ul className="space-y-2 pt-1 text-[15px] text-[#ded6cc]">
               <li className="flex items-start gap-2.5">
                 <Icon name="check" size={17} className="mt-0.5 text-[#e08c69]" />
-                <span>Elegí la madera maciza que mejor va con tu espacio.</span>
+                <span>Contanos qué mueble necesitás y dónde va a ir.</span>
               </li>
               <li className="flex items-start gap-2.5">
                 <Icon name="check" size={17} className="mt-0.5 text-[#e08c69]" />
