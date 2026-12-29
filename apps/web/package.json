@@ -8,7 +8,9 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:coverage": "vitest run --coverage",
+    "test:e2e": "playwright test",
+    "test:e2e:full": "playwright test -c playwright.full.config.ts"
   },
   "dependencies": {
     "@cva/shared": "workspace:*",
@@ -21,6 +23,7 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/turbopack": "4.3.5",
     "@testing-library/jest-dom": "^7.0.1",
@@ -30,6 +33,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.4.0",
+    "@vitest/coverage-v8": "^4.1.12",
     "jsdom": "^31.3.0",
     "tailwindcss": "4.3.5",
     "typescript": "^6.0.2",

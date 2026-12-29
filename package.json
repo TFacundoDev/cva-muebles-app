@@ -19,6 +19,8 @@
     "medir": "pnpm --filter @cva/muebles-3d medir",
     "capturas": "pnpm --filter @cva/muebles-3d capturas",
     "test": "pnpm -r test",
+    "test:ci": "pnpm --filter @cva/shared --filter @cva/muebles-3d test && pnpm --filter @cva/api --filter @cva/web --workspace-concurrency=1 test:coverage",
+    "test:integration": "pnpm --filter @cva/api test:integration",
     "typecheck": "pnpm -r typecheck",
     "lint": "biome lint .",
     "format": "biome format --write .",

@@ -11,7 +11,7 @@ The project uses Supabase for PostgreSQL hosting and Google OAuth. By default, S
 
 1. **The web app (`apps/web`) never talks to PostgreSQL or Supabase Data API directly.** All reads and writes go through `apps/api`.
 2. **Enable RLS on every database table with zero public policies** (`ALTER TABLE "..." ENABLE ROW LEVEL SECURITY;`). Because `apps/api` connects as the table owner via Prisma, the API continues to operate normally while Supabase's public Data API returns nothing for any table.
-3. **Automated enforcement:** A test (`apps/api/src/infrastructure/database/rls.spec.ts`) verifies that every table in `schema.prisma` has RLS enabled in migrations. Any new table must include the RLS statement in its migration.
+3. **Automated enforcement:** A test (`apps/api/src/infrastructure/database/__tests__/rls.spec.ts`) verifies that every table in `schema.prisma` has RLS enabled in migrations. Any new table must include the RLS statement in its migration.
 4. Additionally, disable Supabase's Data API in the production dashboard as defense in depth.
 
 ## Consequences

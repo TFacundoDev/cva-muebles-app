@@ -7,3 +7,10 @@ packages:
 onlyBuiltDependencies:
   - sharp
   - esbuild
+
+# Versiones corregidas de dependencias internas de Prisma con vulnerabilidades
+# conocidas (pnpm audit --prod). Se pueden sacar cuando Prisma las actualice.
+overrides:
+  effect@<3.22.1: ^3.22.1
+  cross-spawn@<7.1.1: ^7.1.1
+  mysql2@<3.25.0: ^3.25.0
