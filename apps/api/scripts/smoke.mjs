@@ -39,7 +39,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const jpeg = await sharp({ create: { width: 1200, height: 900, channels: 3, background: '#8a4a28' } })
   .jpeg()
   .toBuffer();
-const glb = await readFile(new URL('../prisma/seed-assets/sillon.glb', import.meta.url));
+const glb = await readFile(new URL('../test/fixtures/sillon.glb', import.meta.url));
 
 // --- Access ---
 assert.equal((await call('GET', '/health')).data.database, true);

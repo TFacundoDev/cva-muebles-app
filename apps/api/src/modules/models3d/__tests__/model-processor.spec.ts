@@ -12,10 +12,10 @@ import { getBounds } from '@gltf-transform/functions';
 import { TARGET_MODEL_BYTES } from '@cva/shared';
 import draco3d from 'draco3dgltf';
 import sharp from 'sharp';
-import { ModelProcessor } from './model-processor.js';
-import { ModelProcessingError } from './ports.js';
+import { ModelProcessor } from '../model-processor.js';
+import { ModelProcessingError } from '../ports.js';
 
-const sample = () => readFile(new URL('../../../prisma/seed-assets/sillon.glb', import.meta.url));
+const sample = () => readFile(new URL('../../../../test/fixtures/sillon.glb', import.meta.url));
 
 /** Reopens the resulting .glb exactly as the viewer will read it. */
 async function open(glb: Buffer): Promise<Document> {
