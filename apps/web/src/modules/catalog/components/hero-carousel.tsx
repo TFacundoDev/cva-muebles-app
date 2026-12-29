@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Icon } from '@/shared/ui/ui';
 import { productHref } from './product-card';
+import { ProductPhoto } from './product-photo';
 
 const AUTOPLAY_MS = 6000;
 
@@ -98,14 +99,13 @@ export function HeroCarousel({
               className="group flex h-full w-full items-center justify-center"
             >
               {current.coverUrl ? (
-                <Image
+                <ProductPhoto
                   key={current.id}
                   src={current.coverUrl}
                   alt={current.name}
-                  fill
                   priority={index === 0}
                   sizes="(max-width: 768px) 100vw, 58vw"
-                  className="hero-fade object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                  className="hero-fade transition-transform duration-500 group-hover:scale-[1.03]"
                 />
               ) : (
                 <Icon name="photo" size={56} className="text-line" />
