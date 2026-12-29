@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { drawingRatios, ProductMeasures } from './product-measures';
+import { drawingRatios, ProductMeasures } from '../product-measures';
 
 describe('ProductMeasures', () => {
   it('draws the box with its labels and an accessible description', () => {

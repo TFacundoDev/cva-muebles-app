@@ -1,7 +1,7 @@
 import { formatPrice, type ProductSummaryDto } from '@cva/shared';
-import Link from 'next/link';
 import { FavoriteButton } from '@/shared/favorites/favorite-button';
 import { Icon } from '@/shared/ui/ui';
+import { ProductLink } from './product-link';
 import { ProductPhoto } from './product-photo';
 
 /**
@@ -27,7 +27,7 @@ export function ProductCard({
   product: ProductSummaryDto;
 }) {
   return (
-    <Link
+    <ProductLink
       href={productHref(product)}
       className="group flex flex-col overflow-hidden rounded-xl border border-line bg-white shadow-sm transition hover:border-ink hover:shadow-md"
     >
@@ -61,7 +61,7 @@ export function ProductCard({
         <span className="truncate font-serif text-[17px] font-bold leading-snug text-ink">{product.name}</span>
         <span className="text-[15px] font-bold tabular-nums text-acc">{formatPrice(product.price) ?? 'Consultar'}</span>
       </div>
-    </Link>
+    </ProductLink>
   );
 }
 

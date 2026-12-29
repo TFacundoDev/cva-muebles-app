@@ -1,12 +1,21 @@
 import { DEFAULT_SETTINGS, type ProductDetailDto } from '@cva/shared';
 import { act, render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PreviewStage } from './preview-stage';
-import { PREVIEW_SCENES } from './protocol';
+import { PreviewStage } from '../preview-stage';
+import { PREVIEW_SCENES } from '../protocol';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
   usePathname: () => '/vista-previa',
+}));
+
+vi.mock('next/link', () => ({
+  default: ({ prefetch, children, ...props }: { href: string; prefetch?: boolean; children: ReactNode }) => (
+    <a {...props} data-prefetch={String(prefetch)}>
+      {children}
+    </a>
+  ),
 }));
 
 const draft: ProductDetailDto = {
@@ -73,6 +82,10 @@ describe('PreviewStage', () => {
       });
       const shown = [...screen.queryAllByText('Mesa nueva'), ...screen.queryAllByLabelText('Ver Mesa nueva')];
       expect(shown.length).toBeGreaterThan(0);
+      // The draft has no store page yet: loading it ahead would leave a 404 in the cache.
+      for (const link of document.querySelectorAll('a[href="/muebles/mesas/mesa-nueva"]')) {
+        expect(link).toHaveAttribute('data-prefetch', 'false');
+      }
       expect(post).toHaveBeenLastCalledWith(
         { type: 'cva-preview:status', scene: scene.id, reason: null },
         window.location.origin,

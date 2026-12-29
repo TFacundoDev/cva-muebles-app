@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Icon } from '@/shared/ui/ui';
 import { productHref } from './product-card';
+import { ProductLink } from './product-link';
 import { ProductPhoto } from './product-photo';
 
 const AUTOPLAY_MS = 6000;
@@ -79,7 +80,7 @@ export function HeroCarousel({
             <Link href="/muebles" className="btn btn-primary">
               Ver el catálogo
             </Link>
-            <Link href={productHref(current)} className="btn btn-outline">
+            <ProductLink href={productHref(current)} className="btn btn-outline">
               {current.has3d ? (
                 <>
                   <Icon name="cube" size={16} /> Probar el 3D
@@ -87,13 +88,13 @@ export function HeroCarousel({
               ) : (
                 'Ver este mueble'
               )}
-            </Link>
+            </ProductLink>
           </div>
         </div>
 
         <div className="flex flex-col items-center md:col-span-7">
           <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-line bg-[#eae1d5] shadow-md md:aspect-[14/10]">
-            <Link
+            <ProductLink
               href={productHref(current)}
               aria-label={`Ver ${current.name}`}
               className="group flex h-full w-full items-center justify-center"
@@ -110,19 +111,19 @@ export function HeroCarousel({
               ) : (
                 <Icon name="photo" size={56} className="text-line" />
               )}
-            </Link>
+            </ProductLink>
 
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-ink/55 via-ink/15 to-transparent"
             />
 
-            <Link
+            <ProductLink
               href={productHref(current)}
               className="absolute right-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full border border-line/80 bg-white/92 px-3.5 py-1.5 text-[12.5px] font-semibold text-ink shadow-sm backdrop-blur transition hover:border-ink hover:bg-ink hover:text-white sm:right-3.5 sm:top-3.5"
             >
               Ver ficha <span aria-hidden="true">→</span>
-            </Link>
+            </ProductLink>
 
             {many && (
               <>

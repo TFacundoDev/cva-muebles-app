@@ -1,18 +1,11 @@
 import type { ProductSummaryDto } from '@cva/shared';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HeroCarousel } from './hero-carousel';
-import { productHref } from './product-card';
+import { HeroCarousel } from '../hero-carousel';
+import { productHref } from '../product-card';
 
-vi.mock('next/link', () => ({
-  default: ({ href, children, ...props }: { href: string; children: ReactNode }) => (
-    <a href={href} {...props}>
-      {children}
-    </a>
-  ),
-}));
+vi.mock('next/link', () => import('@/test/next-link.mock'));
 
 const slides: ProductSummaryDto[] = [
   {

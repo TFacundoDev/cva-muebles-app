@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { ProductStage, ViewerProvider } from './product-viewer';
+import { ProductStage, ViewerProvider } from '../product-viewer';
 
 const images = [1, 2, 3].map((n) => ({ id: `i${n}`, url: `/foto-${n}.jpg` }));
 

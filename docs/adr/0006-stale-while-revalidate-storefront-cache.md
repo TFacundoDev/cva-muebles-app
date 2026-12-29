@@ -10,7 +10,7 @@ The public storefront (`apps/web`, Next.js 16 App Router) reads catalog, gallery
 ## Decision
 
 1. **Cached public pages with stale-while-revalidate semantics:** Public storefront data is cached (5-minute window, with stale fallback up to 24 hours).
-2. **On-demand revalidation (`POST /api/revalidate`):** Whenever the owner mutates catalog, gallery, or store settings, `apps/api` (`WebCacheService`) notifies every configured frontend URL in `WEB_URLS` using a shared `REVALIDATE_SECRET`.
+2. **On-demand revalidation (`POST /api/revalidate`):** Whenever the owner mutates catalog, gallery, or store settings, `apps/api` (`WebCacheService`) notifies every configured frontend URL in `WEB_URLS` using a shared `REVALIDATE_SECRET`. It repeats the notification 10 seconds later: a page being generated during the first one can store the previous data right after it, and would otherwise look fresh until the time-based revalidation.
 3. **Read timeout (8 seconds):** Server-side fetches from `apps/web` to `apps/api` enforce an 8-second timeout so a hanging API falls back to the last known good cached version instead of blocking page renders.
 
 ## Consequences

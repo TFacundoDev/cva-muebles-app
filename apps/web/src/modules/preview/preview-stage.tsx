@@ -4,6 +4,7 @@ import type { CategoryDto, GalleryPostDto, ProductSummaryDto, StoreSettings } fr
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CatalogLayout, PAGE_SIZE } from '@/modules/catalog/components/catalog-layout';
 import { productHref } from '@/modules/catalog/components/product-card';
+import { WithoutProductPrefetch } from '@/modules/catalog/components/product-link';
 import { selectHomeProducts } from '@/modules/catalog/utils/home-selection';
 import { ProductDetailView } from '@/modules/catalog/views/product-detail-view';
 import { HomeHero, HomeHighlights } from '@/modules/store/components/home-sections';
@@ -89,40 +90,42 @@ export function PreviewStage({ settings, categories, products, catalogTotal, woo
   const listed = products.some((product) => product.id === draft.id);
 
   return (
-    <div
-      ref={root}
-      inert
-      data-preview-root
-      className="min-h-screen pb-12 [&_[data-preview-current]]:outline-2 [&_[data-preview-current]]:outline-offset-2 [&_[data-preview-current]]:outline-acc"
-    >
-      {state.scene === 'portada' && (
-        <HomeHero
-          key={`${slide}-${hero.length}`}
-          products={hero}
-          tagline={settings.tagline}
-          initialIndex={slide}
-          autoplay={false}
-        />
-      )}
-      {state.scene === 'destacados' && <HomeHighlights products={highlights} showsFeatured={showsFeatured} />}
-      {state.scene === 'catalogo' && (
-        <CatalogLayout
-          category={null}
-          search={{}}
-          categories={categories}
-          woods={[...new Set([...woods, ...draft.woods])].sort((a, b) => a.localeCompare(b, 'es'))}
-          result={{ items: list.slice(0, PAGE_SIZE), total: catalogTotal + (listed ? 0 : 1) }}
-        />
-      )}
-      {state.scene === 'ficha' && (
-        <ProductDetailView
-          key={draft.id}
-          product={state.draft}
-          settings={settings}
-          galleryPosts={galleryPosts}
-          relatedProducts={list.filter((product) => product.category.slug === draft.category.slug).slice(0, 5)}
-        />
-      )}
-    </div>
+    <WithoutProductPrefetch>
+      <div
+        ref={root}
+        inert
+        data-preview-root
+        className="min-h-screen pb-12 [&_[data-preview-current]]:outline-2 [&_[data-preview-current]]:outline-offset-2 [&_[data-preview-current]]:outline-acc"
+      >
+        {state.scene === 'portada' && (
+          <HomeHero
+            key={`${slide}-${hero.length}`}
+            products={hero}
+            tagline={settings.tagline}
+            initialIndex={slide}
+            autoplay={false}
+          />
+        )}
+        {state.scene === 'destacados' && <HomeHighlights products={highlights} showsFeatured={showsFeatured} />}
+        {state.scene === 'catalogo' && (
+          <CatalogLayout
+            category={null}
+            search={{}}
+            categories={categories}
+            woods={[...new Set([...woods, ...draft.woods])].sort((a, b) => a.localeCompare(b, 'es'))}
+            result={{ items: list.slice(0, PAGE_SIZE), total: catalogTotal + (listed ? 0 : 1) }}
+          />
+        )}
+        {state.scene === 'ficha' && (
+          <ProductDetailView
+            key={draft.id}
+            product={state.draft}
+            settings={settings}
+            galleryPosts={galleryPosts}
+            relatedProducts={list.filter((product) => product.category.slug === draft.category.slug).slice(0, 5)}
+          />
+        )}
+      </div>
+    </WithoutProductPrefetch>
   );
 }
