@@ -3,8 +3,16 @@ import type { CacheTag } from '@cva/shared';
 import { AppConfig } from '../../config/app-config.js';
 
 /**
- * Le avisa a la web (Next.js) que regenere las páginas que usan ciertos datos.
- * Así la tienda queda cacheada y rápida, pero un cambio del dueño se ve enseguida.
+ * Wait before repeating a signal. Longer than the 8 s the web allows an API read (`API_TIMEOUT_MS`),
+ * so reads that were in progress at the first signal have finished.
+ */
+const REPEAT_MS = 10_000;
+
+/**
+ * Triggers on-demand cache revalidation on configured web frontends.
+ *
+ * @remarks
+ * Keeps storefront responses cached while ensuring owner edits appear promptly.
  */
 @Injectable()
 export class WebCacheService {
@@ -12,10 +20,27 @@ export class WebCacheService {
 
   constructor(private readonly config: AppConfig) {}
 
-  /** No bloquea ni falla: si la web no responde, el dato se actualiza solo cuando vence la caché. */
+  /**
+   * Sends a fire-and-forget revalidation request for the given cache tags.
+   *
+   * @remarks
+   * The signal is sent twice. A page being generated during the first one can save the previous
+   * data right after it, and the web would treat that copy as fresh until its TTL ends.
+   *
+   * If `REVALIDATE_SECRET` is unset or a frontend is unreachable, stale entries
+   * expire naturally via their cache TTL.
+   *
+   * @param tags - Cache tags to invalidate across configured `WEB_URLS`.
+   */
   revalidate(...tags: CacheTag[]): void {
+    if (!this.config.env.REVALIDATE_SECRET) return;
+    this.notify(tags);
+    // Does not keep the process alive: at worst, the TTL applies.
+    setTimeout(() => this.notify(tags), REPEAT_MS).unref();
+  }
+
+  private notify(tags: CacheTag[]): void {
     const { WEB_URLS, REVALIDATE_SECRET } = this.config.env;
-    if (!REVALIDATE_SECRET) return;
     for (const base of WEB_URLS) {
       fetch(`${base.replace(/\/$/, '')}/api/revalidate`, {
         method: 'POST',

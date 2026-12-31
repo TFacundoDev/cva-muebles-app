@@ -16,7 +16,12 @@ import {
   uploadGalleryPhoto,
 } from '../services/gallery.client';
 
-/** Estado y acciones del formulario para subir fotos de clientes a la galería. */
+/**
+ * Manages state, client-side file validation, preview URL lifecycle, and submission
+ * for the customer gallery photo upload form.
+ *
+ * @returns Auth state, catalog/submission queries, form fields, upload progress, and handlers.
+ */
 export function useUploadPhoto() {
   const { status, me, api, signOut } = useAuth();
   const products = useApiData<Paginated<ProductSummaryDto>>(
@@ -34,7 +39,7 @@ export function useUploadPhoto() {
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
 
-  // Vista previa de la foto elegida.
+  // Preview of the selected photo.
   useEffect(() => {
     if (!file) return setPreview(null);
     const url = URL.createObjectURL(file);

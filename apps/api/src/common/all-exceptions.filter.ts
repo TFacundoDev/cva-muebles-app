@@ -9,18 +9,27 @@ import {
 import type { ApiErrorBody } from '@cva/shared';
 import type { Response } from 'express';
 
-// Errores de Prisma que tienen una traducción clara a HTTP.
+// Prisma errors with a clear HTTP status mapping.
 const PRISMA_ERRORS: Record<string, { status: number; message: string }> = {
   P2002: { status: HttpStatus.CONFLICT, message: 'Ya existe un registro con ese valor' },
   P2003: { status: HttpStatus.CONFLICT, message: 'No se puede completar: hay datos relacionados' },
   P2025: { status: HttpStatus.NOT_FOUND, message: 'No se encontró el registro' },
 };
 
-/** Todas las respuestas de error salen con la misma forma: { statusCode, message, details? }. */
+/**
+ * Global exception filter that normalizes all unhandled errors into the shared
+ * `{ statusCode, message, details? }` response shape.
+ */
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger('Errores');
 
+  /**
+   * Catches an exception thrown during request handling and writes a formatted JSON error response.
+   *
+   * @param exception - The thrown error or HTTP exception.
+   * @param host - NestJS execution arguments host.
+   */
   catch(exception: unknown, host: ArgumentsHost): void {
     const res = host.switchToHttp().getResponse<Response>();
     const body = this.toBody(exception);

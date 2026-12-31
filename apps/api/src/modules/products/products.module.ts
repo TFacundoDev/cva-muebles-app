@@ -48,37 +48,61 @@ import { ProductsRepository } from './products.repository.js';
 import { ProductsService } from './products.service.js';
 
 /**
- * Zona pública: lee el catálogo sin login.
- * Sin límite de pedidos: casi todas estas lecturas las hace el servidor de la
- * web (que las cachea) y llegan todas desde la misma IP.
+ * Public read-only controller for the published product catalog.
+ *
+ * @remarks
+ * Unthrottled because requests primarily originate from the caching web server IP.
  */
 @SkipThrottle()
 @Controller('products')
 export class ProductsController {
   constructor(private readonly service: ProductsService) {}
 
+  /**
+   * Lists paginated published products matching optional search and filter criteria.
+   *
+   * @param query - Validated catalog query parameters.
+   * @returns Paginated product summaries.
+   */
   @Get()
   list(@Query(new ZodPipe(productQuerySchema)) query: ProductQuery): Promise<Paginated<ProductSummaryDto>> {
     return this.service.list(query);
   }
 
+  /**
+   * Returns available filter facets (such as wood types) across published products.
+   *
+   * @returns Product facets DTO.
+   */
   @Get('facets')
   facets(): Promise<ProductFacetsDto> {
     return this.service.facets();
   }
 
+  /**
+   * Fetches full details for a single published product by slug.
+   *
+   * @param slug - Product URL slug.
+   * @returns Published product detail DTO.
+   */
   @Get(':slug')
   detail(@Param('slug') slug: string): Promise<ProductDetailDto> {
     return this.service.detailBySlug(slug);
   }
 }
 
-/** Zona del dueño: exige token y rol de dueño. */
+/** Owner-only controller for managing catalog products. */
 @Controller('admin/products')
 @UseGuards(AuthGuard, OwnerGuard)
 export class AdminProductsController {
   constructor(private readonly service: ProductsService) {}
 
+  /**
+   * Lists paginated products (all statuses) for the admin panel.
+   *
+   * @param query - Validated admin product query parameters.
+   * @returns Paginated admin product summaries.
+   */
   @Get()
   list(
     @Query(new ZodPipe(adminProductQuerySchema)) query: AdminProductQuery,
@@ -86,16 +110,35 @@ export class AdminProductsController {
     return this.service.adminList(query);
   }
 
+  /**
+   * Retrieves full admin details for a single product by ID.
+   *
+   * @param id - Product ID.
+   * @returns Product admin detail DTO.
+   */
   @Get(':id')
   get(@Param('id') id: string): Promise<ProductAdminDto> {
     return this.service.adminGet(id);
   }
 
+  /**
+   * Creates a new catalog product.
+   *
+   * @param body - Validated product creation payload.
+   * @returns Created product admin detail DTO.
+   */
   @Post()
   create(@Body(new ZodPipe(productInputSchema)) body: ProductInput): Promise<ProductAdminDto> {
     return this.service.create(body);
   }
 
+  /**
+   * Updates an existing catalog product.
+   *
+   * @param id - Product ID.
+   * @param body - Validated partial product update payload.
+   * @returns Updated product admin detail DTO.
+   */
   @Patch(':id')
   update(
     @Param('id') id: string,
@@ -104,6 +147,11 @@ export class AdminProductsController {
     return this.service.update(id, body);
   }
 
+  /**
+   * Deletes a product and all associated media and 3D model files.
+   *
+   * @param id - Product ID.
+   */
   @Delete(':id')
   @HttpCode(204)
   delete(@Param('id') id: string): Promise<void> {
@@ -112,8 +160,11 @@ export class AdminProductsController {
 }
 
 /**
- * Modelo 3D de un producto. Vive acá y no en models3d porque necesita las
- * medidas del producto para escalar el modelo a tamaño real.
+ * Owner-only controller managing product 3D models.
+ *
+ * @remarks
+ * Colocated in `ProductsModule` instead of `Models3dModule` because it reads
+ * product dimensions for scaling without introducing a module dependency cycle.
  */
 @Controller('admin')
 @UseGuards(AuthGuard, OwnerGuard)
@@ -124,23 +175,43 @@ export class ProductModelsController {
     private readonly media: MediaService,
   ) {}
 
+  /**
+   * Reports enabled 3D model generation capabilities.
+   *
+   * @returns Capability flags indicating whether AI generation is active.
+   */
   @Get('model-capabilities')
   capabilities(): { ai: boolean } {
     return { ai: this.models.aiEnabled };
   }
 
+  /**
+   * Issues a signed upload URL for a `.glb` model or supporting image (AI input or poster).
+   *
+   * @param user - Authenticated owner.
+   * @param body - Validated model upload request.
+   * @returns Presigned upload ticket.
+   */
   @Post('products/:id/model/upload-url')
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
   uploadUrl(
     @CurrentUser() user: MeDto,
     @Body(new ZodPipe(modelUploadRequestSchema)) body: ModelUploadRequest,
   ): Promise<UploadTicketDto> {
-    // "image" se usa para las fotos de la IA y para la captura de portada.
+    // "image" is used for AI input photos and for the cover poster capture.
     return body.kind === 'image'
       ? this.media.createImageUpload(user, body)
       : this.models.createModelUpload(user, body);
   }
 
+  /**
+   * Registers a model source and starts asynchronous 3D processing for a product.
+   *
+   * @param user - Authenticated owner.
+   * @param id - Target product ID.
+   * @param body - Validated model registration payload.
+   * @returns Initial `pending` admin model DTO.
+   */
   @Post('products/:id/model')
   async start(
     @CurrentUser() user: MeDto,
@@ -151,11 +222,25 @@ export class ProductModelsController {
     return this.models.start(user, id, dimensions, body);
   }
 
+  /**
+   * Returns the current 3D model processing status and metadata for a product.
+   *
+   * @param id - Product ID.
+   * @returns Admin model DTO.
+   */
   @Get('products/:id/model')
   status(@Param('id') id: string): Promise<ModelAdminDto> {
     return this.models.getAdminOrFail(id);
   }
 
+  /**
+   * Attaches a captured poster image to a product's ready 3D model.
+   *
+   * @param user - Authenticated owner.
+   * @param id - Target product ID.
+   * @param body - Uploaded temporary poster key payload.
+   * @returns Updated admin model DTO.
+   */
   @Post('products/:id/model/poster')
   poster(
     @CurrentUser() user: MeDto,
@@ -165,6 +250,11 @@ export class ProductModelsController {
     return this.models.setPoster(user, id, body.key);
   }
 
+  /**
+   * Deletes the 3D model and associated files from a product.
+   *
+   * @param id - Product ID.
+   */
   @Delete('products/:id/model')
   @HttpCode(204)
   remove(@Param('id') id: string): Promise<void> {

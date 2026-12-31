@@ -6,20 +6,152 @@ on:
   pull_request:
     branches: [main, develop]
 
+permissions:
+  contents: read
+
+# A new push cancels the previous run on the same branch. On main, each run
+# gets its own group so no run is cancelled or skipped.
+concurrency:
+  group: ci-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+  cancel-in-progress: true
+
+# The jobs do not depend on each other, so they run in parallel and one
+# failure does not hide the others.
 jobs:
+  # Static checks and unit tests. No database, no browser.
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: 'pnpm'
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @cva/shared build
-      - run: pnpm db:generate
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
       - run: pnpm lint
       - run: pnpm typecheck
-      - run: pnpm -r test
-      - run: pnpm build:web
+      # Fails if a test fails or if coverage drops below the floor in each vitest.config.
+      - name: Unit tests with coverage
+        run: pnpm test:ci
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: apps/*/coverage/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # The API against a real PostgreSQL: migrations, integration tests and smoke flows.
+  api-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: cva_muebles
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d cva_muebles"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cva_muebles
+      # The integration tests empty this database, so it is a separate one.
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cva_muebles_test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: pnpm db:migrate
+      # Compare the freshly migrated database against schema.prisma. Fails if
+      # someone edited the schema without creating a migration.
+      - name: Verify migrations match schema.prisma
+        run: >-
+          pnpm --filter @cva/api exec prisma migrate diff
+          --from-config-datasource
+          --to-schema prisma/schema.prisma
+          --exit-code
+      - name: Create the integration test database
+        run: psql "$DATABASE_URL" -c 'CREATE DATABASE cva_muebles_test'
+      # Also builds the API, which the smoke test below uses.
+      - name: Integration tests
+        run: pnpm --filter @cva/api test:integration
+      - name: Start API in dev mode
+        working-directory: apps/api
+        env:
+          NODE_ENV: development
+          PORT: 3001
+          PUBLIC_API_URL: http://localhost:3001
+          AUTH_MODE: dev
+          OWNER_EMAILS: dueno@cva.test
+          STORAGE_DRIVER: local
+        run: |
+          node dist/main.js > "$RUNNER_TEMP/api.log" 2>&1 &
+          pid=$!
+          for _ in $(seq 30); do
+            if curl -fsS --max-time 2 http://localhost:3001/health; then exit 0; fi
+            kill -0 "$pid" || break
+            sleep 1
+          done
+          echo "::error::API failed to start or did not respond on /health"
+          exit 1
+      - name: End-to-end smoke test (smoke.mjs)
+        run: node apps/api/scripts/smoke.mjs http://localhost:3001 dueno@cva.test
+      - name: Print API log on failure
+        if: failure()
+        run: cat "$RUNNER_TEMP/api.log" || true
+
+  # The web in a real browser. Both suites share one production build, the slowest step.
+  web-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: cva_muebles_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d cva_muebles_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      # Browser tests sign in using dev auth mode.
+      NEXT_PUBLIC_AUTH_MODE: dev
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cva_muebles_test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: pnpm --filter @cva/api build
+      - run: pnpm --filter @cva/web build
+      # Both suites use the Google Chrome preinstalled on the GitHub runner (channel: 'chrome').
+      - name: Browser tests with a simulated API (desktop, mobile, accessibility)
+        run: pnpm --filter @cva/web test:e2e
+      - name: Full-stack browser tests (web + API + PostgreSQL)
+        # Runs even if the previous suite failed, to report everything at once.
+        if: success() || failure()
+        run: pnpm --filter @cva/web test:e2e:full
+      - name: Upload Playwright reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          # The reports already include traces from retries.
+          path: |
+            apps/web/playwright-report/
+            apps/web/e2e-full/playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # Known vulnerabilities in what gets deployed.
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - run: pnpm audit --prod --audit-level high

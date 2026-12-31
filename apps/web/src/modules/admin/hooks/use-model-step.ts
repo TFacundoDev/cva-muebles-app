@@ -1,30 +1,30 @@
 'use client';
 
 import {
-  MAX_AI_IMAGES,
   MAX_MODEL_UPLOAD_BYTES,
   type ModelAdminDto,
-  type ModelSourceKind,
   type ProductAdminDto,
 } from '@cva/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { errorMessage } from '@/shared/api/browser-client';
-import { useApiData, useAuth } from '@/shared/auth/auth-context';
+import { useAuth } from '@/shared/auth/auth-context';
 import { loadModelViewer } from '@/shared/lib/model-viewer';
 import type { ModelViewerElement } from '@/types/model-viewer';
 import {
-  ADMIN_PATHS,
   attachProductModel,
   deleteProductModel,
-  generateProductModelWithAi,
   getProductModel,
   saveProductModelPoster,
   uploadProductModelFile,
 } from '../services/admin.client';
 
 /**
- * Lógica del paso 3 del editor: carga manual/escaneo/medida, generación con IA,
- * borrado y polling cada 2000ms mientras la API procesa el modelo.
+ * Manages admin product editor step 3: 3D model upload, deletion, and status polling.
+ *
+ * @remarks
+ * Polls the API every 2000ms while the model status is `'pending'` or `'processing'`.
+ *
+ * @returns Model state, upload progress, and action handlers.
  */
 export function useModelStep({
   product,
@@ -34,18 +34,15 @@ export function useModelStep({
   onChange(): Promise<void>;
 }) {
   const { api } = useAuth();
-  const capabilities = useApiData<{ ai: boolean }>(ADMIN_PATHS.modelCapabilities);
-  const [tab, setTab] = useState<ModelSourceKind>('upload');
   const [model, setModel] = useState<ModelAdminDto | null>(product.modelAdmin);
   const [progress, setProgress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [aiFiles, setAiFiles] = useState<File[]>([]);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const working = model?.status === 'pending' || model?.status === 'processing';
   const hasDimensions = !!(product.widthCm && product.depthCm && product.heightCm);
 
-  // Mientras la API procesa, se consulta el estado cada 2 segundos.
+  // Poll status every 2 seconds while the API is processing.
   useEffect(() => {
     if (!working) return;
     const timer = setInterval(async () => {
@@ -57,7 +54,7 @@ export function useModelStep({
           await onChange();
         }
       } catch {
-        // Un fallo de red momentáneo: se vuelve a intentar en la próxima vuelta.
+        // Transient network error: retry on the next tick.
       }
     }, 2000);
     return () => clearInterval(timer);
@@ -74,7 +71,7 @@ export function useModelStep({
     }
   }
 
-  const uploadModel = (file: File | undefined, source: ModelSourceKind) => {
+  const uploadModel = (file: File | undefined) => {
     if (!file) return;
     if (!file.name.toLowerCase().endsWith('.glb')) {
       setError('El archivo tiene que ser .glb (glTF binario). Si tenés un .gltf, .obj o .fbx, exportalo como GLB.');
@@ -89,22 +86,9 @@ export function useModelStep({
         setProgress(`Subiendo… ${Math.round(fraction * 100)}%`),
       );
       setProgress('Registrando…');
-      return attachProductModel(api, product.id, { source, key });
+      return attachProductModel(api, product.id, { source: 'upload', key });
     });
   };
-
-  const generateWithAi = () =>
-    start(async () => {
-      const imageKeys: string[] = [];
-      for (const [index, file] of aiFiles.entries()) {
-        setProgress(`Subiendo foto ${index + 1} de ${aiFiles.length}…`);
-        imageKeys.push(await uploadProductModelFile(api, product.id, file, 'image'));
-      }
-      setProgress('Pidiendo el modelo…');
-      const result = await generateProductModelWithAi(api, product.id, imageKeys);
-      setAiFiles([]);
-      return result;
-    });
 
   const requestRemoveModel = () => {
     setConfirmingDelete(true);
@@ -129,31 +113,16 @@ export function useModelStep({
     }
   };
 
-  const selectTab = (nextTab: ModelSourceKind) => {
-    setTab(nextTab);
-    setError(null);
-  };
-
-  const selectAiFiles = (files: FileList | null) => {
-    setAiFiles([...(files ?? [])].slice(0, MAX_AI_IMAGES));
-  };
-
   return {
-    capabilities,
-    tab,
-    selectTab,
     model,
     setModel,
     progress,
     error,
-    aiFiles,
-    selectAiFiles,
     working,
     hasDimensions,
     confirmingDelete,
     deleting,
     uploadModel,
-    generateWithAi,
     requestRemoveModel,
     cancelRemoveModel,
     confirmRemoveModel,
@@ -161,8 +130,12 @@ export function useModelStep({
 }
 
 /**
- * Carga el visor 3D y captura la foto de portada (automáticamente a los 600ms
- * tras `load` cuando el modelo todavía no tiene portada, o a pedido del usuario).
+ * Loads the 3D viewer for an admin product and captures its poster image.
+ *
+ * @remarks
+ * Automatically captures a poster 600ms after `load` when the model lacks one, or on user request.
+ *
+ * @returns Viewer readiness, capture status, manual capture trigger, and ref callback.
  */
 export function useModelPreview({
   productId,
@@ -198,7 +171,7 @@ export function useModelPreview({
     }
   }, [api, productId, onSaved]);
 
-  // Un modelo recién procesado no tiene portada: se saca sola cuando termina de cargar.
+  // A freshly processed model has no poster: capture one automatically after loading.
   const onLoad = useCallback(() => {
     if (hasPoster || autoDone.current) return;
     autoDone.current = true;

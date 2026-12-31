@@ -12,11 +12,11 @@ interface MeshyTask {
 }
 
 /**
- * ADAPTADOR: Meshy (https://docs.meshy.ai/api/image-to-3d).
- * Crea la tarea, consulta cada unos segundos hasta que termina y baja el .glb.
- * Con una foto usa image-to-3d; con varias, multi-image-to-3d.
+ * Meshy {@link AiModelProvider} adapter for generating 3D `.glb` models from photos.
  *
- * OJO: cada generación consume créditos pagos de Meshy.
+ * @remarks
+ * Uses `image-to-3d` for a single photo or `multi-image-to-3d` for multiple photos,
+ * polling until completion. Each generation consumes paid Meshy credits.
  */
 export class MeshyProvider implements AiModelProvider {
   readonly enabled = true;
@@ -24,6 +24,13 @@ export class MeshyProvider implements AiModelProvider {
 
   constructor(private readonly apiKey: string) {}
 
+  /**
+   * Submits reference images to Meshy, polls until completion, and downloads the `.glb` result.
+   *
+   * @param images - Reference image buffers and MIME types.
+   * @returns Generated `.glb` binary buffer.
+   * @throws `ModelProcessingError` on API errors, failed/canceled tasks, or timeout.
+   */
   async generateFromImages(images: AiInputImage[]): Promise<Buffer> {
     const dataUris = images.map(
       (image) => `data:${image.contentType};base64,${image.data.toString('base64')}`,
@@ -77,10 +84,15 @@ export class MeshyProvider implements AiModelProvider {
   }
 }
 
-/** Sin proveedor configurado: el panel esconde la opción de IA. */
+/** Fallback {@link AiModelProvider} used when AI generation is disabled. */
 export class DisabledAiProvider implements AiModelProvider {
   readonly enabled = false;
 
+  /**
+   * Rejects AI generation requests when no provider is configured.
+   *
+   * @throws `ModelProcessingError` always.
+   */
   async generateFromImages(): Promise<Buffer> {
     throw new ModelProcessingError('La generación con IA no está configurada.');
   }

@@ -15,14 +15,20 @@
     "build": "pnpm --filter @cva/shared build && pnpm --filter @cva/api build && pnpm --filter @cva/web build",
     "build:api": "pnpm --filter @cva/shared build && pnpm --filter @cva/api build",
     "build:web": "pnpm --filter @cva/shared build && pnpm --filter @cva/web build",
+    "ver": "pnpm --filter @cva/muebles-3d ver",
+    "medir": "pnpm --filter @cva/muebles-3d medir",
+    "capturas": "pnpm --filter @cva/muebles-3d capturas",
     "test": "pnpm -r test",
+    "test:ci": "pnpm --filter @cva/shared --filter @cva/muebles-3d test && pnpm --filter @cva/api --filter @cva/web --workspace-concurrency=1 test:coverage",
+    "test:integration": "pnpm --filter @cva/api test:integration",
     "typecheck": "pnpm -r typecheck",
     "lint": "biome lint .",
     "format": "biome format --write .",
     "check": "biome check .",
     "db:generate": "pnpm --filter @cva/api db:generate",
     "db:migrate": "pnpm --filter @cva/api db:migrate",
-    "db:seed": "pnpm --filter @cva/api db:seed"
+    "db:seed": "pnpm --filter @cva/api db:seed",
+    "db:restore": "pnpm --filter @cva/api db:restore"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11"

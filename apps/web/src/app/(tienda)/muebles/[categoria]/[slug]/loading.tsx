@@ -11,7 +11,7 @@ export default function ProductDetailLoading() {
       <div className="h-4 w-48 animate-pulse rounded bg-tint" />
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-12">
         <div className="flex flex-col gap-3">
-          <div className="aspect-square w-full animate-pulse rounded-[20px] bg-tint" />
+          <div className="aspect-[4/3] w-full animate-pulse rounded-[20px] bg-tint" />
           <div className="flex gap-2.5">
             {THUMBS.map((thumb) => (
               <div key={thumb} className="h-[68px] w-[68px] flex-none animate-pulse rounded-xl bg-tint md:h-[84px] md:w-[84px]" />

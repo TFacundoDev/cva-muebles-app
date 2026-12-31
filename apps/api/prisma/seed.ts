@@ -1,16 +1,18 @@
-// Datos de ejemplo para ver la tienda llena desde el primer día.
-// Uso: pnpm db:seed            (no hace nada si ya hay categorías)
-//      pnpm db:seed -- --force (borra todo y vuelve a cargar)
+// Loads the workshop's real furniture (see seed-catalog.ts).
+// Usage: pnpm db:seed            (no-op if categories already exist)
+//        pnpm db:seed -- --force (deletes every product, category, and gallery photo, then reloads)
 //
-// Antes de salir a producción: borrá estos productos y las fotos de la
-// galería desde el panel, o no corras este script contra la base real.
+// Photos are not in git. They are read from SEED_PHOTOS_DIR, by default the
+// "cva-muebles-fotos" folder next to the repository: one folder per product slug.
+// A product gets its 3D model when tools/muebles-3d/salida/<slug>.glb exists.
 import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { readdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { productInputSchema, slugify } from '@cva/shared';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { slugify } from '@cva/shared';
 import sharp from 'sharp';
 import { loadEnv } from '../src/config/app-config.js';
 import { PrismaClient } from '../src/generated/prisma/client.js';
@@ -18,130 +20,44 @@ import type { FileStorage } from '../src/infrastructure/storage/file-storage.por
 import { LocalStorage } from '../src/infrastructure/storage/local.storage.js';
 import { R2Storage } from '../src/infrastructure/storage/r2.storage.js';
 import { ModelProcessor } from '../src/modules/models3d/model-processor.js';
+import { CATEGORIES, MAIN_WOOD, MEASURES_NOTE, materialsOf, PRODUCTS } from './seed-catalog.js';
 
-const ASSETS = join(dirname(fileURLToPath(import.meta.url)), 'seed-assets');
+const HERE = dirname(fileURLToPath(import.meta.url));
+const MODELS_DIR = join(HERE, '../../../tools/muebles-3d/salida');
+const MAX_PHOTOS = 12;
 
-interface SeedProduct {
-  name: string;
-  category: string;
-  asset: string;
-  model?: string;
-  wood: string;
-  size: [width: number, depth: number, height: number];
-  featured?: boolean;
-  description: string;
-  materials: string;
+/**
+ * Finds every product's photos, sorted by file name: the first one is the cover.
+ *
+ * @param dir - Folder holding one subfolder per product slug.
+ * @returns Photo paths by product slug.
+ * @throws `Error` listing the products without photos.
+ */
+async function findPhotos(dir: string): Promise<Map<string, string[]>> {
+  const photos = new Map<string, string[]>();
+  for (const { slug } of PRODUCTS) {
+    const files = await readdir(join(dir, slug)).catch(() => []);
+    const images = files.filter((file) => /\.(jpe?g|png|webp)$/i.test(file)).sort();
+    photos.set(
+      slug,
+      images.slice(0, MAX_PHOTOS).map((file) => join(dir, slug, file)),
+    );
+  }
+  const missing = PRODUCTS.filter(({ slug }) => !photos.get(slug)?.length).map(({ slug }) => slug);
+  if (missing.length) {
+    throw new Error(`Faltan fotos en ${dir}: ${missing.join(', ')}. Indicá otra carpeta con SEED_PHOTOS_DIR`);
+  }
+  return photos;
 }
 
-const CATEGORIES = ['Living', 'Comedor', 'Dormitorio', 'Guardado'];
-
-const PRODUCTS: SeedProduct[] = [
-  {
-    name: 'Sillón Algarrobo',
-    category: 'Living',
-    asset: 'sillon.png',
-    model: 'sillon.glb',
-    wood: 'Algarrobo',
-    size: [65, 66, 78],
-    featured: true,
-    description:
-      'Sillón de líneas rectas con apoyabrazos inclinados y respaldo tapizado. Madera maciza trabajada a mano.',
-    materials: 'Algarrobo macizo, tapizado en símil cuero, laca mate al agua',
-  },
-  {
-    name: 'Mesa ratona Lapacho',
-    category: 'Living',
-    asset: 'mesa-ratona.png',
-    model: 'mesa-ratona.glb',
-    wood: 'Lapacho',
-    size: [100, 55, 42],
-    featured: true,
-    description: 'Mesa baja de tapa gruesa y patas rectas, pensada para el centro del living.',
-    materials: 'Lapacho macizo, terminación al aceite',
-  },
-  {
-    name: 'Rack de TV Timbó',
-    category: 'Living',
-    asset: 'rack-tv.png',
-    wood: 'Timbó',
-    size: [150, 40, 55],
-    description: 'Rack bajo con dos puertas y estante abierto para equipos.',
-    materials: 'Timbó, herrajes de cierre suave',
-  },
-  {
-    name: 'Mesa de comedor Quebracho',
-    category: 'Comedor',
-    asset: 'mesa-comedor.png',
-    wood: 'Quebracho',
-    size: [160, 90, 76],
-    featured: true,
-    description: 'Mesa para seis personas con tapa de tablones enteros.',
-    materials: 'Quebracho colorado macizo, laca mate',
-  },
-  {
-    name: 'Silla Guayubira',
-    category: 'Comedor',
-    asset: 'silla.png',
-    wood: 'Guayubira',
-    size: [45, 48, 90],
-    description: 'Silla de respaldo alto y asiento de madera, liviana y firme.',
-    materials: 'Guayubira maciza',
-  },
-  {
-    name: 'Cama 2 plazas Cedro',
-    category: 'Dormitorio',
-    asset: 'cama.png',
-    wood: 'Cedro',
-    size: [150, 200, 95],
-    featured: true,
-    description: 'Cama de dos plazas con respaldo de tablas verticales. Para colchón de 140 × 190 cm.',
-    materials: 'Cedro macizo, parrilla de pino',
-  },
-  {
-    name: 'Mesa de luz Cedro',
-    category: 'Dormitorio',
-    asset: 'mesa-de-luz.png',
-    wood: 'Cedro',
-    size: [45, 38, 55],
-    description: 'Mesa de luz con un cajón y estante inferior.',
-    materials: 'Cedro macizo, correderas metálicas',
-  },
-  {
-    name: 'Cómoda Petiribí',
-    category: 'Dormitorio',
-    asset: 'comoda.png',
-    wood: 'Petiribí',
-    size: [110, 45, 85],
-    description: 'Cómoda de cuatro cajones amplios con tiradores de madera.',
-    materials: 'Petiribí, correderas telescópicas',
-  },
-  {
-    name: 'Biblioteca Paraíso',
-    category: 'Guardado',
-    asset: 'biblioteca.png',
-    wood: 'Paraíso',
-    size: [90, 30, 180],
-    description: 'Biblioteca de cinco estantes, abierta, para libros y objetos.',
-    materials: 'Paraíso macizo, terminación natural',
-  },
-  {
-    name: 'Ropero Lapacho',
-    category: 'Guardado',
-    asset: 'ropero.png',
-    wood: 'Lapacho',
-    size: [120, 55, 190],
-    description: 'Ropero de dos puertas con barral, estante superior y cajón.',
-    materials: 'Lapacho, interior de melamina',
-  },
-];
-
-// Fotos de la galería de ejemplo: [mueble, nombre, comentario].
-const GALLERY: [string, string, string][] = [
-  ['Sillón Algarrobo', 'María', 'Quedó perfecto al lado de la ventana.'],
-  ['Mesa de comedor Quebracho', 'Lucas', 'Entramos los seis cómodos.'],
-  ['Cama 2 plazas Cedro', 'Ana', ''],
-  ['Biblioteca Paraíso', 'Sofía', 'Justo lo que buscaba para el estudio.'],
-];
+/** Same conversion the API applies to photos uploaded from the panel. */
+async function toWebp(file: string): Promise<Buffer> {
+  return sharp(await readFile(file))
+    .rotate()
+    .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
+    .webp({ quality: 82 })
+    .toBuffer();
+}
 
 async function main(): Promise<void> {
   const env = loadEnv();
@@ -167,36 +83,32 @@ async function main(): Promise<void> {
           signingSecret: env.UPLOAD_SIGNING_SECRET,
         });
 
-  try {
-    const existingWhatsapp = await prisma.setting.findUnique({ where: { key: 'whatsappNumber' } });
-    if (!existingWhatsapp?.value) {
-      const sampleSettings = {
-        whatsappNumber: '5493794000000',
-        address: 'Av. 3 de Abril 1250',
-        hours: 'Lun a Vie 9 a 18 hs · Sáb 9 a 13 hs',
-      };
-      for (const [key, value] of Object.entries(sampleSettings)) {
-        await prisma.setting.upsert({ where: { key }, create: { key, value }, update: { value } });
-      }
-      console.log('Listo: datos de contacto de ejemplo cargados.');
-    }
+  // Checked before deleting anything.
+  const photos = await findPhotos(process.env.SEED_PHOTOS_DIR || join(HERE, '../../../../cva-muebles-fotos'));
+  const staleFiles: (string | null)[] = [];
 
+  try {
     if ((await prisma.category.count()) > 0) {
       if (!force) {
         console.log('La base ya tiene datos. Usá "pnpm db:seed -- --force" para volver a cargar.');
         return;
       }
       console.log('Borrando datos anteriores…');
+      const [images, models, posts] = await Promise.all([
+        prisma.productImage.findMany(),
+        prisma.model3d.findMany(),
+        prisma.galleryPost.findMany(),
+      ]);
+      staleFiles.push(
+        ...images.map((image) => image.path),
+        ...models.flatMap((model) => [model.glbPath, model.posterPath, model.originalPath, ...model.sourceImages]),
+        ...posts.map((post) => post.imagePath),
+      );
       await prisma.galleryPost.deleteMany();
-      await prisma.product.deleteMany(); // fotos y modelos se van en cascada
+      await prisma.product.deleteMany(); // images and models cascade
       await prisma.category.deleteMany();
       await prisma.profile.deleteMany({ where: { email: { endsWith: '@ejemplo.cva' } } });
     }
-
-    const toWebp = async (file: string): Promise<Buffer> =>
-      sharp(await readFile(join(ASSETS, file)))
-        .webp({ quality: 88 })
-        .toBuffer();
 
     const categoryIds = new Map<string, string>();
     for (const [index, name] of CATEGORIES.entries()) {
@@ -205,37 +117,37 @@ async function main(): Promise<void> {
     }
 
     const processor = new ModelProcessor();
-    const productIds = new Map<string, string>();
+    let withModel = 0;
     for (const item of PRODUCTS) {
       const [widthCm, depthCm, heightCm] = item.size;
       const product = await prisma.product.create({
-        data: {
-          categoryId: categoryIds.get(item.category)!,
+        data: productInputSchema.required({ slug: true }).parse({
+          categoryId: categoryIds.get(item.category),
           name: item.name,
-          slug: slugify(item.name),
-          description: item.description,
-          materials: item.materials,
-          woods: [item.wood],
+          slug: item.slug,
+          description: `${item.description}\n\n${MEASURES_NOTE}`,
+          materials: materialsOf(item),
+          woods: [MAIN_WOOD],
           widthCm,
           depthCm,
           heightCm,
           status: 'published',
           featured: item.featured ?? false,
-        },
+        }),
       });
-      productIds.set(item.name, product.id);
 
-      const imagePath = `products/${product.id}/${randomUUID()}.webp`;
-      await storage.write(imagePath, await toWebp(item.asset), 'image/webp');
-      await prisma.productImage.create({ data: { productId: product.id, path: imagePath, sortOrder: 0 } });
+      for (const [sortOrder, file] of (photos.get(item.slug) ?? []).entries()) {
+        const path = `products/${product.id}/${randomUUID()}.webp`;
+        await storage.write(path, await toWebp(file), 'image/webp');
+        await prisma.productImage.create({ data: { productId: product.id, path, sortOrder } });
+      }
 
-      if (item.model) {
-        // El modelo de ejemplo pasa por el mismo procesamiento que uno subido desde el panel.
-        const result = await processor.process(await readFile(join(ASSETS, item.model)), {
-          widthCm,
-          depthCm,
-          heightCm,
-        });
+      const modelFile = join(MODELS_DIR, `${item.slug}.glb`);
+      const hasModel = existsSync(modelFile);
+      if (hasModel) {
+        withModel++;
+        // Models go through the same processing pipeline as panel uploads.
+        const result = await processor.process(await readFile(modelFile), { widthCm, depthCm, heightCm });
         const glbPath = `models/${product.id}/${randomUUID()}.glb`;
         await storage.write(glbPath, result.glb, 'model/gltf-binary');
         await prisma.model3d.create({
@@ -252,34 +164,16 @@ async function main(): Promise<void> {
           },
         });
       }
-      console.log(`  ✓ ${item.name}${item.model ? ' (con modelo 3D)' : ''}`);
+      console.log(`  ✓ ${item.name}${hasModel ? ' (con modelo 3D)' : ''}`);
     }
 
-    for (const [index, [productName, author, caption]] of GALLERY.entries()) {
-      const userId = `ejemplo-${index + 1}`;
-      await prisma.profile.upsert({
-        where: { userId },
-        create: { userId, email: `cliente${index + 1}@ejemplo.cva`, displayName: author },
-        update: {},
-      });
-      const asset = PRODUCTS.find((p) => p.name === productName)!.asset;
-      const imagePath = `gallery/${randomUUID()}.webp`;
-      await storage.write(imagePath, await toWebp(asset), 'image/webp');
-      await prisma.galleryPost.create({
-        data: {
-          userId,
-          productId: productIds.get(productName)!,
-          imagePath,
-          caption,
-          status: 'approved',
-          moderatedAt: new Date(),
-        },
-      });
+    // Files of the deleted records, once the new ones are in place.
+    for (const file of staleFiles) {
+      if (file)
+        await storage.remove(file).catch((error: Error) => console.warn(`No se pudo borrar ${file}: ${error.message}`));
     }
 
-    console.log(
-      `Listo: ${CATEGORIES.length} categorías, ${PRODUCTS.length} productos y ${GALLERY.length} fotos de galería de ejemplo.`,
-    );
+    console.log(`Listo: ${CATEGORIES.length} categorías y ${PRODUCTS.length} muebles, ${withModel} con modelo 3D.`);
   } finally {
     await prisma.$disconnect();
   }

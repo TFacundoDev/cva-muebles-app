@@ -8,6 +8,11 @@ import { deleteAvatar, updateProfile, uploadAvatar } from '../services/account.c
 
 const ALLOWED_IMAGE_TYPES = new Set<string>(IMAGE_CONTENT_TYPES);
 
+/**
+ * Manages state and mutations for updating the authenticated user's display name and avatar.
+ *
+ * @returns Loading flags, feedback messages, and profile update actions.
+ */
 export function useAccountProfile() {
   const { api, refreshMe } = useAuth();
   const [savingName, setSavingName] = useState(false);

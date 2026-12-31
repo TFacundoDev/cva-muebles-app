@@ -1,10 +1,26 @@
 import { buildWhatsAppLink, type StoreSettings } from '@cva/shared';
 import Link from 'next/link';
+import { storeDirectionsUrl, storeMapUrl } from '@/shared/lib/store-map';
 import { Icon, SectionTitle } from '@/shared/ui/ui';
 
-export function ContactView({ settings }: { settings: StoreSettings }) {
+/**
+ * Store contact and workshop location view featuring business hours, WhatsApp link,
+ * custom-measurement guidance, and an embedded map.
+ *
+ * @param props - Component properties.
+ * @returns Rendered contact page section.
+ */
+export function ContactView({
+  settings,
+}: {
+  /** Store configuration with address, hours, WhatsApp number, and map URLs. */
+  settings: StoreSettings;
+}) {
   const fullAddress = [settings.address, settings.city].filter(Boolean).join(', ');
   const whatsappLink = buildWhatsAppLink(settings.whatsappNumber, 'Hola, quería hacer una consulta.');
+
+  const mapUrl = storeMapUrl(settings);
+  const directions = storeDirectionsUrl(settings);
 
   return (
     <section className="wrap flex flex-col gap-8 pt-8 md:gap-10 md:pt-12">
@@ -64,7 +80,7 @@ export function ContactView({ settings }: { settings: StoreSettings }) {
               )}
             </ul>
 
-            {(whatsappLink || settings.mapLink) && (
+            {(whatsappLink || directions) && (
               <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap">
                 {whatsappLink && (
                   <a
@@ -76,9 +92,9 @@ export function ContactView({ settings }: { settings: StoreSettings }) {
                     <Icon name="phone" size={18} /> Escribinos por WhatsApp
                   </a>
                 )}
-                {settings.mapLink && (
+                {directions && (
                   <a
-                    href={settings.mapLink}
+                    href={directions}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn btn-primary !px-5 !py-3 !text-[15px]"
@@ -96,7 +112,7 @@ export function ContactView({ settings }: { settings: StoreSettings }) {
             <ul className="space-y-2 pt-1 text-[15px] text-[#ded6cc]">
               <li className="flex items-start gap-2.5">
                 <Icon name="check" size={17} className="mt-0.5 text-[#e08c69]" />
-                <span>Elegí la madera maciza que mejor va con tu espacio.</span>
+                <span>Contanos qué mueble necesitás y dónde va a ir.</span>
               </li>
               <li className="flex items-start gap-2.5">
                 <Icon name="check" size={17} className="mt-0.5 text-[#e08c69]" />
@@ -112,11 +128,12 @@ export function ContactView({ settings }: { settings: StoreSettings }) {
 
         <div className="lg:col-span-7">
           <div className="flex min-h-[360px] flex-col items-center justify-center overflow-hidden rounded-2xl border border-line bg-white shadow-sm md:min-h-[460px]">
-            {settings.mapEmbedUrl ? (
+            {mapUrl ? (
               <iframe
-                src={settings.mapEmbedUrl}
+                src={mapUrl}
                 title="Mapa con la ubicación del taller"
                 loading="lazy"
+                allowFullScreen
                 referrerPolicy="no-referrer-when-downgrade"
                 className="h-full min-h-[360px] w-full border-0 md:min-h-[460px]"
               />

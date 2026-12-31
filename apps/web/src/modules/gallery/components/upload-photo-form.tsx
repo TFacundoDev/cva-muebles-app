@@ -1,6 +1,7 @@
 'use client';
 
 import { GALLERY_STATUS_LABELS, IMAGE_CONTENT_TYPES } from '@cva/shared';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRef } from 'react';
 import { LoginPanel } from '@/modules/auth';
@@ -29,7 +30,12 @@ const STATUS_BADGES: Record<string, { label: string; className: string }> = {
   },
 };
 
-/** Formulario para que un cliente suba la foto de su mueble a la galería. */
+/**
+ * Customer gallery submission flow (`/galeria/subir`).
+ * Prompts unauthenticated visitors to sign in, then presents the photo upload form and submission history.
+ *
+ * @returns Loading spinner, sign-in card, or upload form alongside previous submissions.
+ */
 export function UploadPhotoForm() {
   const {
     status,
@@ -194,10 +200,13 @@ export function UploadPhotoForm() {
                 >
                   {preview ? (
                     <>
-                      <img
+                      <Image
                         src={preview}
                         alt="Vista previa de tu foto"
-                        className="max-h-[260px] max-w-full rounded-xl object-contain shadow-sm"
+                        width={520}
+                        height={260}
+                        unoptimized
+                        className="h-auto max-h-[260px] w-auto max-w-full rounded-xl object-contain shadow-sm"
                       />
                       <span className="font-medium text-acc group-hover:underline">Tocá para cambiarla</span>
                     </>
@@ -294,9 +303,12 @@ export function UploadPhotoForm() {
                 };
                 return (
                   <li key={post.id} className="flex items-center gap-3.5 border-t border-line py-3.5 first:pt-3.5">
-                    <img
+                    <Image
                       src={post.imageUrl}
                       alt=""
+                      width={74}
+                      height={56}
+                      unoptimized
                       className="h-14 w-[74px] flex-none rounded-lg bg-tint object-cover"
                     />
                     <div className="min-w-0 flex-1">

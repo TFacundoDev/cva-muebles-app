@@ -6,7 +6,18 @@ import { Icon, Notice } from '@/shared/ui/ui';
 import { UserAvatar } from '@/shared/ui/user-avatar';
 import { useAccountProfile } from '../hooks/use-account-profile';
 
-export function ProfileTab({ me }: { me: MeDto }) {
+/**
+ * Account profile tab for updating the user's avatar image and visible display name.
+ *
+ * @param props - Component properties.
+ * @returns Profile photo uploader and personal details form.
+ */
+export function ProfileTab({
+  me,
+}: {
+  /** Current authenticated user profile DTO. */
+  me: MeDto;
+}) {
   const {
     savingName,
     uploadingAvatar,

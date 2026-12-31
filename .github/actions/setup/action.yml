@@ -1,0 +1,18 @@
+name: Setup monorepo
+description: Installs Node, pnpm, and dependencies, builds @cva/shared, and generates the Prisma client.
+
+# Requires actions/checkout to have already run in the calling job.
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v6
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 22
+        cache: 'pnpm'
+    - run: pnpm install --frozen-lockfile
+      shell: bash
+    - run: pnpm --filter @cva/shared build
+      shell: bash
+    - run: pnpm db:generate
+      shell: bash

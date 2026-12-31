@@ -1,16 +1,24 @@
 import type { GalleryMineDto, MeDto, ProfileUpdate, UploadTicketDto } from '@cva/shared';
 import { type Api, ApiError } from '@/shared/api/browser-client';
 
-/** Actualiza el nombre visible del usuario autenticado. */
+/**
+ * Updates the authenticated user's display name.
+ *
+ * @param api - Authenticated browser API client.
+ * @param input - Validated profile update payload.
+ * @returns Updated user profile DTO.
+ */
 export function updateProfile(api: Api, input: ProfileUpdate): Promise<MeDto> {
   return api.patch<MeDto>('/me', input);
 }
 
 /**
- * Sube la foto de perfil en 3 pasos:
- * 1. Pide URL firmada a la API.
- * 2. Sube el binario directo al almacenamiento.
- * 3. Confirma la clave para procesar y guardar el avatar.
+ * Uploads a new profile photo in three steps: requests a signed URL, uploads the binary
+ * directly to storage, and confirms the storage key on the API.
+ *
+ * @param api - Authenticated browser API client.
+ * @param file - Image file selected by the user.
+ * @returns Updated user profile DTO containing the new avatar URL.
  */
 export async function uploadAvatar(api: Api, file: File): Promise<MeDto> {
   const ticket = await api.post<UploadTicketDto>('/me/avatar/upload-url', {
@@ -31,12 +39,41 @@ export async function uploadAvatar(api: Api, file: File): Promise<MeDto> {
   return api.post<MeDto>('/me/avatar', { key: ticket.key });
 }
 
-/** Quita la foto de perfil actual del usuario. */
+/**
+ * Removes the authenticated user's current profile photo.
+ *
+ * @param api - Authenticated browser API client.
+ * @returns Updated user profile DTO with a cleared avatar URL.
+ */
 export function deleteAvatar(api: Api): Promise<MeDto> {
   return api.del<MeDto>('/me/avatar');
 }
 
-/** Lista las fotos subidas por el usuario autenticado junto con su estado. */
+/**
+ * Lists gallery photos uploaded by the authenticated user along with their moderation status.
+ *
+ * @param api - Authenticated browser API client.
+ * @returns User's gallery submissions.
+ */
 export function listMyGallery(api: Api): Promise<GalleryMineDto[]> {
   return api.get<GalleryMineDto[]>('/gallery/mine');
+}
+
+/**
+ * Deletes one of the authenticated user's gallery photos regardless of moderation status.
+ *
+ * @param api - Authenticated browser API client.
+ * @param id - Gallery post identifier.
+ */
+export function deleteMyPhoto(api: Api, id: string): Promise<void> {
+  return api.del(`/gallery/mine/${encodeURIComponent(id)}`);
+}
+
+/**
+ * Permanently deletes all store data associated with the authenticated user's account.
+ *
+ * @param api - Authenticated browser API client.
+ */
+export function deleteAccount(api: Api): Promise<void> {
+  return api.del('/me');
 }

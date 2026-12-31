@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef } from 'react';
 
+/** Props for the {@link ConfirmDialog} modal component. */
 export interface ConfirmDialogProps {
   open: boolean;
   title: string;
@@ -14,7 +15,7 @@ export interface ConfirmDialogProps {
   onCancel: () => void;
 }
 
-/** Diálogo modal accesible para confirmar acciones sensibles o destructivas. */
+/** Accessible modal dialog for confirming sensitive or destructive actions. */
 export function ConfirmDialog({
   open,
   title,

@@ -7,29 +7,38 @@ import {
 } from '@cva/shared';
 import Image from 'next/image';
 import Link from 'next/link';
-import { HeroCarousel } from '@/modules/catalog/components/hero-carousel';
-import { ProductGrid } from '@/modules/catalog/components/product-card';
+import { selectHomeProducts } from '@/modules/catalog/utils/home-selection';
+import { HomeHero, HomeHighlights } from '@/modules/store/components/home-sections';
+import { HOME_CATEGORY_LIMIT } from '@/modules/store/constants/home';
 import { GalleryTile } from '@/shared/ui/gallery-tile';
+import { storeDirectionsUrl, storeMapUrl } from '@/shared/lib/store-map';
 import { Icon, type IconName, SectionTitle } from '@/shared/ui/ui';
 
 const BENEFITS: { icon: IconName; title: string; text: string }[] = [
   {
     icon: 'cube',
-    title: 'Modelo 3D de cada mueble',
-    text: 'Rotalo y mirá cada detalle desde todos los ángulos.',
+    title: 'Muebles en 3D',
+    text: 'En muchos modelos podés girarlos y mirar cada detalle.',
   },
   {
     icon: 'home',
     title: 'Probalo en tu casa',
-    text: 'Con la cámara del celular, a tamaño real.',
+    text: 'Muchos se ven en tu ambiente, a tamaño real, con la cámara del celu.',
   },
   {
     icon: 'leaf',
-    title: 'Madera maciza',
-    text: 'Trabajada a mano en nuestro taller.',
+    title: 'Principalmente eucalipto',
+    text: 'Trabajado a mano en nuestro taller.',
   },
 ];
 
+/**
+ * Storefront landing view composed of the hero carousel, benefits bar, category cards,
+ * featured products, customer gallery preview, workshop story, and showroom contact section.
+ *
+ * @param props - Component properties.
+ * @returns Complete storefront home page sections.
+ */
 export function HomeView({
   settings,
   categories,
@@ -41,42 +50,24 @@ export function HomeView({
   categories: CategoryDto[];
   products: ProductSummaryDto[];
   galleryPosts: GalleryPostDto[];
+  /** Total catalog product count used to verify whether per-category counts are complete. */
   catalogTotal?: number;
 }) {
-  const featured = products.filter((product) => product.featured);
-  // En el carrusel van primero los que tienen modelo 3D.
-  const hero = [...(featured.length > 0 ? featured : products)]
-    .sort((a, b) => Number(b.has3d) - Number(a.has3d))
-    .slice(0, 5);
-  const highlights = (featured.length > 0 ? featured : products).slice(0, 4);
-  // Cada categoría se ilustra con la foto de uno de sus muebles.
+  const { hero, highlights, showsFeatured } = selectHomeProducts(products);
+  // Each category is illustrated with a photo from one of its products.
   const categoryCover = (slug: string) =>
     products.find((product) => product.category.slug === slug && product.coverUrl)?.coverUrl;
-  // La cantidad por categoría solo se muestra si la lista de arriba trajo todo el catálogo.
+  // Only show per-category counts when the list above fetched the full catalog.
   const complete = (catalogTotal ?? products.length) <= products.length;
   const categoryCount = (slug: string) => products.filter((product) => product.category.slug === slug).length;
   const whatsappLink = buildWhatsAppLink(settings.whatsappNumber, 'Hola, quería hacer una consulta.');
   const fullAddress = [settings.address, settings.city].filter(Boolean).join(', ');
+  const mapUrl = storeMapUrl(settings);
+  const directions = storeDirectionsUrl(settings);
 
   return (
     <>
-      <section className="bg-gradient-to-b from-bg to-tint">
-        {hero.length > 0 ? (
-          <HeroCarousel products={hero} tagline={settings.tagline} />
-        ) : (
-          <div className="wrap flex flex-col gap-4 py-10 md:py-14">
-            <span className="eyebrow">MADERA MACIZA · HECHO A MANO</span>
-            <h1 className="max-w-[700px] text-[32px] leading-[1.08] md:text-[48px]">
-              Muebles de madera pensados para tu hogar
-            </h1>
-            <div className="pt-1">
-              <Link href="/muebles" className="btn btn-primary">
-                Ver el catálogo
-              </Link>
-            </div>
-          </div>
-        )}
-      </section>
+      <HomeHero products={hero} tagline={settings.tagline} />
 
       <section className="border-y border-line bg-white">
         <ul className="wrap grid gap-5 py-7 md:grid-cols-3 md:gap-8">
@@ -101,7 +92,7 @@ export function HomeView({
             size="sm"
           />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 md:gap-6">
-            {categories.slice(0, 3).map((category) => {
+            {categories.slice(0, HOME_CATEGORY_LIMIT).map((category) => {
               const cover = categoryCover(category.slug);
               const count = categoryCount(category.slug);
               return (
@@ -140,22 +131,7 @@ export function HomeView({
         </section>
       )}
 
-      {highlights.length > 0 && (
-        <section className="wrap flex flex-col gap-5 pt-12 md:gap-6 md:pt-16">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <SectionTitle
-              eyebrow="Selección del taller"
-              title={featured.length > 0 ? 'Destacados' : 'Lo nuevo en el taller'}
-              subtitle={featured.length > 0 ? 'Los que más nos piden.' : 'Recién salidos del taller.'}
-              size="sm"
-            />
-            <Link href="/muebles" className="btn btn-outline !px-4 !py-2 !text-[13px]">
-              Ver todo
-            </Link>
-          </div>
-          <ProductGrid products={highlights} />
-        </section>
-      )}
+      <HomeHighlights products={highlights} showsFeatured={showsFeatured} />
 
       {galleryPosts.length > 0 && (
         <section className="wrap flex flex-col gap-5 pt-12 md:gap-6 md:pt-16">
@@ -196,19 +172,19 @@ export function HomeView({
             </div>
             <div className="grid gap-3 sm:grid-cols-2 md:col-span-5 md:grid-cols-1">
               <div className="rounded-xl border border-white/10 bg-white/5 p-3.5">
-                <b className="font-serif text-[20px] font-semibold text-white">100%</b>
-                <p className="text-[14px] text-[#d8cfc5]">Madera maciza</p>
+                <b className="font-serif text-[20px] font-semibold text-white">Eucalipto</b>
+                <p className="text-[14px] text-[#d8cfc5]">Nuestra madera principal</p>
               </div>
               <div className="rounded-xl border border-white/10 bg-white/5 p-3.5">
                 <b className="font-serif text-[20px] font-semibold text-white">3D + AR</b>
-                <p className="text-[14px] text-[#d8cfc5]">Escala real</p>
+                <p className="text-[14px] text-[#d8cfc5]">En muchos muebles</p>
               </div>
             </div>
           </div>
         </section>
       )}
 
-      {/* Última sección: llega hasta el pie, por eso compensa el margen de arriba del footer. */}
+      {/* Last section: sits flush against the footer by offsetting its top margin. */}
       <section id="contacto" className="-mb-16 mt-12 scroll-mt-4 border-t border-line bg-tint md:-mb-20 md:mt-16">
         <div className="wrap grid gap-10 py-14 md:py-20 lg:grid-cols-12 lg:items-center lg:gap-14">
           <div className="flex flex-col gap-6 lg:col-span-6">
@@ -243,9 +219,9 @@ export function HomeView({
               )}
             </ul>
             <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap">
-              {settings.mapLink && (
+              {directions && (
                 <a
-                  href={settings.mapLink}
+                  href={directions}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn btn-primary !px-6 !py-3 !text-[15px]"
@@ -266,11 +242,12 @@ export function HomeView({
             </div>
           </div>
           <div className="flex min-h-[320px] flex-col items-center justify-center overflow-hidden rounded-xl border border-line bg-white shadow-sm md:min-h-[380px] lg:col-span-6">
-            {settings.mapEmbedUrl ? (
+            {mapUrl ? (
               <iframe
-                src={settings.mapEmbedUrl}
+                src={mapUrl}
                 title="Mapa con la ubicación del local"
                 loading="lazy"
+                allowFullScreen
                 referrerPolicy="no-referrer-when-downgrade"
                 className="h-full min-h-[320px] w-full border-0 md:min-h-[380px]"
               />

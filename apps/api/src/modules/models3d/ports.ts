@@ -1,6 +1,6 @@
 import type { ModelSourceKind } from '@cva/shared';
 
-/** Lo que hace falta saber para conseguir el archivo original de un modelo. */
+/** Descriptor providing the source inputs needed to obtain a raw 3D model. */
 export interface ModelJob {
   productId: string;
   source: ModelSourceKind;
@@ -9,32 +9,52 @@ export interface ModelJob {
 }
 
 /**
- * PUERTO: de dónde sale el modelo 3D.
- * Cada adaptador sabe conseguir un .glb "crudo" para uno o más orígenes.
- * A partir de ahí todos los modelos siguen el mismo procesamiento.
+ * Port for obtaining raw `.glb` bytes from a specific model source.
+ *
+ * @remarks
+ * Each adapter handles one or more {@link ModelSourceKind} values before the
+ * shared {@link ModelProcessor} optimization pipeline runs.
  */
 export abstract class ModelSource {
+  /** Source kinds supported by this adapter. */
   abstract readonly kinds: readonly ModelSourceKind[];
+
+  /**
+   * Fetches or generates the raw `.glb` model buffer for a job.
+   *
+   * @param job - Model job descriptor.
+   * @returns Raw `.glb` binary buffer.
+   */
   abstract fetchOriginal(job: ModelJob): Promise<Buffer>;
 }
 
+/** Image payload passed to an {@link AiModelProvider}. */
 export interface AiInputImage {
   data: Buffer;
   contentType: string;
 }
 
 /**
- * PUERTO: quién genera un modelo 3D a partir de fotos.
- * Hoy hay un adaptador para Meshy; sumar otro proveedor es escribir otra clase.
+ * Port for generating a 3D `.glb` model from product reference photos.
  */
 export abstract class AiModelProvider {
+  /** Whether an AI generation provider is configured and ready. */
   abstract readonly enabled: boolean;
-  /** Devuelve el .glb generado. Puede tardar varios minutos. */
+
+  /**
+   * Generates a `.glb` model from one or more reference images.
+   *
+   * @remarks
+   * Remote AI generation may take several minutes to complete.
+   *
+   * @param images - Reference image buffers and MIME types.
+   * @returns Generated `.glb` binary buffer.
+   */
   abstract generateFromImages(images: AiInputImage[]): Promise<Buffer>;
 }
 
-/** Token de inyección para la lista de adaptadores de ModelSource. */
+/** NestJS injection token for the registered {@link ModelSource} adapters. */
 export const MODEL_SOURCE_ADAPTERS = Symbol('MODEL_SOURCE_ADAPTERS');
 
-/** Error con un mensaje pensado para mostrarle al dueño en el panel. */
+/** Operational error carrying a user-facing message for the admin panel. */
 export class ModelProcessingError extends Error {}

@@ -7,9 +7,15 @@ import { DevTokenVerifier } from './dev-token.verifier.js';
 import { SupabaseTokenVerifier } from './supabase-token.verifier.js';
 import { TokenVerifier } from './token-verifier.port.js';
 
+/** Controller exposing the authenticated user's identity and role. */
 @Controller()
 export class AuthController {
-  /** Quién soy: la web lo usa para saber si mostrar el panel. */
+  /**
+   * Returns the authenticated user's profile and role.
+   *
+   * @param user - Authenticated user resolved by {@link AuthGuard}.
+   * @returns Current user profile DTO.
+   */
   @Get('me')
   @UseGuards(AuthGuard)
   me(@CurrentUser() user: MeDto): MeDto {

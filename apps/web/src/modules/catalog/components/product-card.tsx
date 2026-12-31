@@ -1,28 +1,43 @@
 import { formatPrice, type ProductSummaryDto } from '@cva/shared';
-import Image from 'next/image';
-import Link from 'next/link';
 import { FavoriteButton } from '@/shared/favorites/favorite-button';
 import { Icon } from '@/shared/ui/ui';
+import { ProductLink } from './product-link';
+import { ProductPhoto } from './product-photo';
 
+/**
+ * Builds the canonical catalog detail path for a product.
+ *
+ * @param product - Object containing the product slug and its category slug.
+ * @returns Relative URL path under `/muebles`.
+ */
 export function productHref(product: { slug: string; category: { slug: string } }): string {
   return `/muebles/${product.category.slug}/${product.slug}`;
 }
 
-/** Tarjeta del catálogo: foto protagonista, badge 3D/AR discreto, categoría, nombre y precio. */
-export function ProductCard({ product }: { product: ProductSummaryDto }) {
+/**
+ * Catalog product card displaying the cover photo, favorite toggle, 3D/AR badge, category, name, and price.
+ *
+ * @param props - Component properties.
+ * @returns Linked product card element.
+ */
+export function ProductCard({
+  product,
+}: {
+  /** Product summary data to display. */
+  product: ProductSummaryDto;
+}) {
   return (
-    <Link
+    <ProductLink
       href={productHref(product)}
       className="group flex flex-col overflow-hidden rounded-xl border border-line bg-white shadow-sm transition hover:border-ink hover:shadow-md"
     >
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-tint">
+      <div className="relative aspect-square w-full overflow-hidden bg-tint">
         {product.coverUrl ? (
-          <Image
+          <ProductPhoto
             src={product.coverUrl}
             alt={product.name}
-            fill
             sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
-            className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+            className="transition-transform duration-500 group-hover:scale-[1.04]"
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center">
@@ -44,15 +59,26 @@ export function ProductCard({ product }: { product: ProductSummaryDto }) {
       <div className="flex flex-col gap-0.5 p-2.5 sm:p-3.5">
         <span className="truncate text-[12.5px] text-muted">{product.category.name}</span>
         <span className="truncate font-serif text-[17px] font-bold leading-snug text-ink">{product.name}</span>
-        <span className="text-[15px] font-bold tabular-nums text-acc">
-          {formatPrice(product.price) ?? 'Consultar'}
-        </span>
+        <span className="text-[15px] font-bold tabular-nums text-acc">{formatPrice(product.price) ?? 'Consultar'}</span>
       </div>
-    </Link>
+    </ProductLink>
   );
 }
 
-export function ProductGrid({ products, wide = false }: { products: ProductSummaryDto[]; wide?: boolean }) {
+/**
+ * Responsive grid of catalog product cards.
+ *
+ * @param props - Component properties.
+ * @returns Grid container of {@link ProductCard} elements.
+ */
+export function ProductGrid({
+  products,
+  wide = false,
+}: {
+  products: ProductSummaryDto[];
+  /** Limits desktop columns to three instead of four when rendered alongside a filter sidebar. */
+  wide?: boolean;
+}) {
   return (
     <div
       className={`grid grid-cols-2 gap-3 md:gap-4 ${

@@ -9,11 +9,13 @@ import {
 import type { MeDto } from '@cva/shared';
 import type { Request } from 'express';
 import { UsersService } from '../users/users.service.js';
-import { TokenVerifier, type VerifiedIdentity } from './token-verifier.port.js';
+import { LoginMethodNotAllowedError, TokenVerifier, type VerifiedIdentity } from './token-verifier.port.js';
 
 type RequestWithUser = Request & { user?: MeDto };
 
-/** Exige un token válido y deja el perfil en request.user. */
+/**
+ * Route guard that verifies a Bearer token and attaches the user profile to `request.user`.
+ */
 @Injectable()
 export class AuthGuard implements CanActivate {
   constructor(
@@ -21,6 +23,14 @@ export class AuthGuard implements CanActivate {
     private readonly users: UsersService,
   ) {}
 
+  /**
+   * Validates the Authorization Bearer token and hydrates `request.user`.
+   *
+   * @param context - NestJS execution context.
+   * @returns `true` when authentication succeeds.
+   * @throws `UnauthorizedException` when the token is missing or invalid.
+   * @throws `ForbiddenException` when the account used a disallowed sign-in provider.
+   */
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<RequestWithUser>();
     const header = req.headers.authorization ?? '';
@@ -30,7 +40,9 @@ export class AuthGuard implements CanActivate {
     let identity: VerifiedIdentity;
     try {
       identity = await this.verifier.verify(token);
-    } catch {
+    } catch (error) {
+      // 403 instead of 401 so the web frontend displays the reason instead of treating it as an expired session.
+      if (error instanceof LoginMethodNotAllowedError) throw new ForbiddenException(error.message);
       throw new UnauthorizedException('La sesión venció. Volvé a iniciar sesión');
     }
     req.user = await this.users.ensureProfile(identity);
@@ -38,9 +50,18 @@ export class AuthGuard implements CanActivate {
   }
 }
 
-/** Va después de AuthGuard: deja pasar solo al dueño del negocio. */
+/**
+ * Route guard restricting access to store owners; must run after {@link AuthGuard}.
+ */
 @Injectable()
 export class OwnerGuard implements CanActivate {
+  /**
+   * Ensures the authenticated user has the `owner` role.
+   *
+   * @param context - NestJS execution context.
+   * @returns `true` if `request.user.role === 'owner'`.
+   * @throws `ForbiddenException` when the user is not an owner.
+   */
   canActivate(context: ExecutionContext): boolean {
     const req = context.switchToHttp().getRequest<RequestWithUser>();
     if (req.user?.role !== 'owner') {
@@ -50,7 +71,7 @@ export class OwnerGuard implements CanActivate {
   }
 }
 
-/** @CurrentUser() en un parámetro del controller devuelve el perfil logueado. */
+/** Parameter decorator injecting the authenticated {@link MeDto} profile from the request. */
 export const CurrentUser = createParamDecorator((_: unknown, context: ExecutionContext): MeDto => {
   const req = context.switchToHttp().getRequest<RequestWithUser>();
   if (!req.user) throw new UnauthorizedException();

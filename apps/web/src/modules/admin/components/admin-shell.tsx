@@ -1,29 +1,24 @@
 'use client';
 
-import type { GalleryCountsDto } from '@cva/shared';
-import Link from 'next/link';
+import type { GalleryCountsDto, StoreSettingsDto } from '@cva/shared';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect } from 'react';
 import { useApiData, useAuth } from '@/shared/auth/auth-context';
 import { Notice, Spinner } from '@/shared/ui/ui';
-import { GALLERY_CHANGED } from '../constants/events';
+import { GALLERY_CHANGED, LOGO_CHANGED } from '../constants/events';
 import { ADMIN_PATHS } from '../services/admin.client';
+import { BottomBar } from './shell/bottom-bar';
+import { Sidebar } from './shell/sidebar';
+import { TopBar } from './shell/top-bar';
 
 export { GALLERY_CHANGED };
 
-const TABS = [
-  { href: '/admin', label: 'Resumen' },
-  { href: '/admin/productos', label: 'Productos' },
-  { href: '/admin/categorias', label: 'Categorías' },
-  { href: '/admin/galeria', label: 'Galería' },
-  { href: '/admin/ajustes', label: 'Ajustes del local' },
-  { href: '/admin/usuarios', label: 'Usuarios' },
-];
-
 /**
- * Marco del panel. Decide qué mostrar según la sesión: login, "sin acceso" o
- * el panel. Esto es solo comodidad: la protección real está en la API, que
- * rechaza cualquier pedido a /admin sin un token de dueño.
+ * Admin panel shell. Decides what to render based on session state: login,
+ * "no access", or the panel. This is only for UX convenience: real protection
+ * lives in the API, which rejects any /admin request without an owner token.
+ *
+ * @returns The admin layout shell, login passthrough, or access-denied state.
  */
 export function AdminShell({ children }: { children: ReactNode }) {
   const { status, me, signOut } = useAuth();
@@ -38,6 +33,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
     if (isOwner && isLogin) router.replace('/admin');
   }, [status, isLogin, isOwner, router]);
 
+  const settings = useApiData<StoreSettingsDto>(isOwner ? ADMIN_PATHS.settings : null);
+  const logoUrl = settings.data?.logoUrl;
+
   const reloadCounts = counts.reload;
   useEffect(() => {
     const onChange = () => void reloadCounts();
@@ -45,30 +43,14 @@ export function AdminShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(GALLERY_CHANGED, onChange);
   }, [reloadCounts]);
 
-  const pending = counts.data?.pending ?? 0;
-  const account = (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-white/70">
-      {me && (
-        <span className="truncate text-white/85">
-          {isOwner ? 'Dueño · ' : ''}
-          {me.displayName}
-        </span>
-      )}
-      <Link href="/" className="font-semibold text-tint transition-colors hover:text-white hover:underline">
-        Ver la tienda
-      </Link>
-      {status === 'user' && (
-        <button
-          type="button"
-          onClick={() => void signOut()}
-          className="font-semibold text-tint transition-colors hover:text-white hover:underline"
-        >
-          Salir
-        </button>
-      )}
-    </div>
-  );
+  const reloadSettings = settings.reload;
+  useEffect(() => {
+    const onChange = () => void reloadSettings();
+    window.addEventListener(LOGO_CHANGED, onChange);
+    return () => window.removeEventListener(LOGO_CHANGED, onChange);
+  }, [reloadSettings]);
 
+  const pending = counts.data?.pending ?? 0;
   if (isLogin) {
     if (isOwner) return null;
     return <>{children}</>;
@@ -84,8 +66,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
       <div className="flex max-w-[520px] flex-col gap-4 pt-6">
         <h1 className="text-[32px]">Tu cuenta no tiene acceso al panel</h1>
         <Notice>
-          Entraste como {me?.email}. El panel es solo para el dueño del negocio. Si sos vos, pedí que agreguen tu
-          email a la lista de dueños (OWNER_EMAILS) de la API.
+          Entraste como {me?.email}. El panel es solo para el dueño del negocio. Si sos vos, pedí que agreguen tu email
+          a la lista de dueños (OWNER_EMAILS) de la API.
         </Notice>
         <div>
           <button type="button" onClick={() => void signOut()} className="btn btn-outline">
@@ -98,44 +80,22 @@ export function AdminShell({ children }: { children: ReactNode }) {
     body = children;
   }
 
-  // En escritorio la navegación es una columna fija en nogal oscuro; en el celular, una fila que se desliza.
+  const navProps = {
+    pathname,
+    pending,
+    account: status === 'user' && me ? { name: me.displayName, avatarUrl: me.avatarUrl } : null,
+    onSignOut: () => void signOut(),
+  };
+
+  // From `lg` up navigation is the sidebar; below it, a top bar plus the fixed bottom bar.
   return (
     <div className="flex min-h-screen flex-col bg-panel lg:flex-row">
-      <aside className="flex flex-none flex-col gap-3 bg-ink px-4 py-4 text-white lg:sticky lg:top-0 lg:h-screen lg:w-[240px] lg:gap-1.5 lg:py-6">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 lg:border-b lg:border-white/12 lg:pb-4">
-          <Link href="/admin" className="px-1 font-serif text-[22px] font-bold text-white lg:px-3.5">
-            CVA · Panel
-          </Link>
-          <div className="lg:hidden">{account}</div>
-        </div>
-        {isOwner && !isLogin && (
-          <nav aria-label="Secciones del panel" className="hscroll !gap-1.5 lg:!flex-col lg:!flex-nowrap lg:pt-2">
-            {TABS.map((tab) => {
-              const active = tab.href === '/admin' ? pathname === '/admin' : pathname.startsWith(tab.href);
-              return (
-                <Link
-                  key={tab.href}
-                  href={tab.href}
-                  aria-current={active ? 'page' : undefined}
-                  className={`flex min-h-11 flex-none items-center justify-between gap-2.5 whitespace-nowrap rounded-[10px] px-3.5 text-[15px] transition-colors ${
-                    active ? 'bg-white/14 font-semibold text-white' : 'font-medium text-white/80 hover:bg-white/8 hover:text-white'
-                  }`}
-                >
-                  {tab.label}
-                  {tab.href === '/admin/galeria' && pending > 0 && (
-                    <span className="rounded-full bg-acc px-2 py-0.5 text-[12px] font-semibold text-white">
-                      {pending}
-                      <span className="sr-only"> pendientes</span>
-                    </span>
-                  )}
-                </Link>
-              );
-            })}
-          </nav>
-        )}
-        <div className="mt-auto hidden border-t border-white/12 px-3.5 pt-4 lg:block">{account}</div>
-      </aside>
-      <main className="flex min-w-0 flex-1 flex-col gap-6 px-4 pb-20 pt-6 md:px-9 md:pt-9">{body}</main>
+      <Sidebar {...navProps} isOwner={isOwner} logoUrl={logoUrl} />
+      <TopBar logoUrl={logoUrl} />
+      <main className="flex min-w-0 flex-1 flex-col gap-6 px-4 pb-[calc(96px+env(safe-area-inset-bottom))] pt-6 md:px-9 md:pt-9 lg:pb-20">
+        {body}
+      </main>
+      {isOwner && <BottomBar {...navProps} />}
     </div>
   );
 }

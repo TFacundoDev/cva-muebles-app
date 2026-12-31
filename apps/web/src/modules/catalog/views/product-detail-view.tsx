@@ -1,6 +1,5 @@
 import {
   buildWhatsAppLink,
-  formatDimensions,
   formatPrice,
   type GalleryPostDto,
   type ProductDetailDto,
@@ -13,8 +12,18 @@ import { FavoriteButton } from '@/shared/favorites/favorite-button';
 import { GalleryTile } from '@/shared/ui/gallery-tile';
 import { Icon, SectionTitle } from '@/shared/ui/ui';
 import { ProductGrid } from '../components/product-card';
+import { ProductMeasures } from '../components/product-measures';
 import { ArButton, ProductStage, ViewerProvider } from '../components/product-viewer';
+import { StickyColumn } from '../components/sticky-column';
+import { WhatsAppCta } from '../components/whatsapp-cta';
 
+/**
+ * Product detail view featuring breadcrumbs, 3D/photo stage, specifications, AR/WhatsApp actions,
+ * customer gallery submissions, and related products.
+ *
+ * @param props - Component properties.
+ * @returns Complete product detail page layout.
+ */
 export function ProductDetailView({
   product,
   settings,
@@ -22,8 +31,11 @@ export function ProductDetailView({
   relatedProducts,
 }: {
   product: ProductDetailDto;
+  /** Store settings providing WhatsApp contact number and message template. */
   settings: StoreSettings;
+  /** Approved customer gallery photos featuring this product. */
   galleryPosts: GalleryPostDto[];
+  /** Candidate products from the same category (excluding the current item). */
   relatedProducts: ProductSummaryDto[];
 }) {
   const others = relatedProducts.filter((item) => item.id !== product.id).slice(0, 4);
@@ -33,12 +45,10 @@ export function ProductDetailView({
     link: url,
   });
 
+  const price = formatPrice(product.price);
   const specs: [string, string][] = [];
-  const dimensions = formatDimensions(product.widthCm, product.depthCm, product.heightCm);
-  if (dimensions) specs.push(['Medidas (ancho × prof. × alto)', dimensions]);
   if (product.woods.length) specs.push(['Madera', product.woods.join(', ')]);
   if (product.materials) specs.push(['Materiales', product.materials]);
-  specs.push(['Precio', formatPrice(product.price)]);
 
   return (
     <>
@@ -60,71 +70,83 @@ export function ProductDetailView({
         </nav>
 
         <ViewerProvider model={product.model}>
-          <div className="flex flex-col gap-7 lg:flex-row lg:items-start lg:gap-12">
-            <div className="min-w-0 lg:flex-[4]">
+          {/* Phones stack photos, info, details; from lg the info column sits beside the other two. */}
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-7 lg:grid-cols-[minmax(0,4fr)_minmax(0,3fr)] lg:grid-rows-[auto_1fr] lg:gap-x-12">
+            <div className="min-w-0">
               <ProductStage name={product.name} images={product.images} />
             </div>
-            <div className="flex flex-col gap-4 md:gap-5 lg:flex-[3]">
-              <span className="eyebrow">{product.category.name}</span>
-              <h1 className="text-[32px] md:text-[44px]">{product.name}</h1>
+            <StickyColumn className="flex flex-col gap-4 md:gap-5 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
+              <div className="flex flex-col items-start gap-1">
+                <Link
+                  href={`/muebles/${product.category.slug}`}
+                  className="flex min-h-11 items-center text-[15px] text-acc underline-offset-4 hover:underline md:min-h-0"
+                >
+                  {product.category.name}
+                </Link>
+                <h1 className="break-words text-[32px] md:text-[44px]">{product.name}</h1>
+                <p className="text-[28px] font-semibold text-walnut md:text-[32px]">{price}</p>
+              </div>
               {product.description && (
                 <p className="whitespace-pre-line text-[16px] leading-[1.6] text-muted md:text-[17px]">
                   {product.description}
                 </p>
               )}
-              <dl className="flex flex-col">
-                {specs.map(([label, value]) => (
-                  <div key={label} className="flex justify-between gap-4 border-b border-line py-3.5 text-[15px]">
-                    <dt className="text-muted">{label}</dt>
-                    <dd className="text-right font-semibold">{value}</dd>
-                  </div>
-                ))}
-              </dl>
               <div className="mt-1 flex flex-col gap-3">
+                {whatsappLink ? (
+                  <WhatsAppCta href={whatsappLink} price={price} />
+                ) : (
+                  <Link href="/#contacto" className="btn btn-outline min-h-12">
+                    <Icon name="pin" size={18} /> Consultar en el local
+                  </Link>
+                )}
                 <ArButton />
                 <FavoriteButton
                   productId={product.id}
                   productName={product.name}
                   variant="inline"
-                  className="w-full"
+                  className="min-h-11 w-full"
                 />
-                {whatsappLink ? (
-                  <a href={whatsappLink} target="_blank" rel="noopener noreferrer" className="btn btn-wa">
-                    <Icon name="phone" size={18} /> Consultar por WhatsApp
-                  </a>
-                ) : (
-                  <Link href="/#contacto" className="btn btn-outline">
-                    <Icon name="pin" size={18} /> Consultar en el local
-                  </Link>
-                )}
-                {whatsappLink && (
-                  <span className="text-[13px] text-muted">
-                    El mensaje ya sale escrito con el nombre del mueble y el link.
-                  </span>
-                )}
               </div>
+            </StickyColumn>
+            <div className="flex min-w-0 flex-col gap-6 lg:col-start-1 lg:row-start-2">
+              <ProductMeasures widthCm={product.widthCm} depthCm={product.depthCm} heightCm={product.heightCm} />
+              {specs.length > 0 && (
+                <dl className="flex flex-col">
+                  {specs.map(([label, value]) => (
+                    <div key={label} className="flex justify-between gap-4 border-b border-line py-3.5 text-[15px]">
+                      <dt className="text-muted">{label}</dt>
+                      <dd className="min-w-0 break-words text-right font-semibold">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
             </div>
           </div>
         </ViewerProvider>
       </section>
 
       <section className="wrap flex flex-col gap-6 pt-12 md:pt-16">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <SectionTitle title="Así quedó en casas de clientes" size="sm" />
-          <Link href="/galeria/subir" className="btn btn-outline">
-            <Icon name="up" size={18} /> Subir mi foto
-          </Link>
-        </div>
         {galleryPosts.length > 0 ? (
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
-            {galleryPosts.map((post) => (
-              <GalleryTile key={post.id} post={{ ...post, product: null }} label={post.authorName} />
-            ))}
-          </div>
+          <>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <SectionTitle title="Así quedó en casas de clientes" size="sm" />
+              <Link href="/galeria/subir" className="btn btn-outline min-h-11">
+                <Icon name="up" size={18} /> Subir mi foto
+              </Link>
+            </div>
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
+              {galleryPosts.map((post) => (
+                <GalleryTile key={post.id} post={{ ...post, product: null }} label={post.authorName} />
+              ))}
+            </div>
+          </>
         ) : (
-          <p className="card p-6 text-muted">
-            Todavía no hay fotos de este mueble. Si lo tenés en tu casa, mostranos cómo quedó.
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-y border-line py-4">
+            <h2 className="text-[19px] md:text-[22px]">Mostranos cómo quedó en tu casa</h2>
+            <Link href="/galeria/subir" className="btn btn-outline min-h-11">
+              <Icon name="up" size={18} /> Subir mi foto
+            </Link>
+          </div>
         )}
       </section>
 

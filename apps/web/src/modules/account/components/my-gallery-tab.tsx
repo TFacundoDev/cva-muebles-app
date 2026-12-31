@@ -3,6 +3,9 @@
 import type { GalleryMineDto, GalleryStatus } from '@cva/shared';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useState } from 'react';
+import { errorMessage } from '@/shared/api/browser-client';
+import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
 import { Icon, Notice, Spinner } from '@/shared/ui/ui';
 
 const STATUS_BADGE: Record<GalleryStatus, { label: string; className: string }> = {
@@ -24,17 +27,46 @@ const STATUS_BADGE: Record<GalleryStatus, { label: string; className: string }> 
   },
 };
 
+/**
+ * Account tab displaying the customer's submitted gallery photos, moderation statuses, and delete controls.
+ *
+ * @param props - Component properties.
+ * @returns User gallery list, empty/error states, and deletion confirmation dialog.
+ */
 export function MyGalleryTab({
   posts,
   loading,
   error,
   onRetry,
+  onDelete,
 }: {
+  /** Customer's gallery submissions with moderation status. */
   posts: GalleryMineDto[];
   loading: boolean;
   error: string | null;
+  /** Callback invoked to retry loading submissions after an error. */
   onRetry: () => void;
+  /** Callback that deletes a gallery submission by ID. */
+  onDelete: (id: string) => Promise<void>;
 }) {
+  const [pendingId, setPendingId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  async function confirmDelete() {
+    if (!pendingId) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await onDelete(pendingId);
+    } catch (cause) {
+      setDeleteError(errorMessage(cause));
+    } finally {
+      setDeleting(false);
+      setPendingId(null);
+    }
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-4">
@@ -58,6 +90,8 @@ export function MyGalleryTab({
           </div>
         </div>
       )}
+
+      {deleteError && <Notice kind="error">{deleteError}</Notice>}
 
       {loading && posts.length === 0 ? (
         <div className="card flex justify-center p-10">
@@ -94,6 +128,9 @@ export function MyGalleryTab({
                     fill
                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                     className="object-cover"
+                    // Unapproved photos receive an expiring signed URL: serve directly without
+                    // going through the image optimizer (avoiding extra domains or cached copies).
+                    unoptimized={post.status !== 'approved'}
                   />
                   <span
                     className={`absolute left-3 top-3 rounded-full border px-2.5 py-0.5 text-[12px] font-semibold shadow-sm ${badge.className}`}
@@ -117,19 +154,39 @@ export function MyGalleryTab({
                     </h3>
                   </div>
                   {post.caption && <p className="line-clamp-2 text-[14px] text-muted">{post.caption}</p>}
-                  <span className="mt-auto pt-1 text-[12px] text-muted">
-                    {new Date(post.createdAt).toLocaleDateString('es-AR', {
-                      day: 'numeric',
-                      month: 'short',
-                      year: 'numeric',
-                    })}
-                  </span>
+                  <div className="mt-auto flex items-center justify-between gap-2 pt-1">
+                    <span className="text-[12px] text-muted">
+                      {new Date(post.createdAt).toLocaleDateString('es-AR', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                      })}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setPendingId(post.id)}
+                      className="inline-flex min-h-9 items-center gap-1.5 text-[13.5px] font-semibold text-[#7a1f14] hover:underline"
+                    >
+                      <Icon name="trash" size={15} /> Eliminar
+                    </button>
+                  </div>
                 </div>
               </article>
             );
           })}
         </div>
       )}
+
+      <ConfirmDialog
+        open={pendingId !== null}
+        title="¿Eliminar esta foto?"
+        message="Se borra para siempre, también de la galería si ya estaba publicada."
+        confirmLabel="Eliminar foto"
+        destructive
+        busy={deleting}
+        onConfirm={confirmDelete}
+        onCancel={() => setPendingId(null)}
+      />
     </div>
   );
 }

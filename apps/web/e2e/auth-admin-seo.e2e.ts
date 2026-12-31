@@ -20,7 +20,8 @@ test('Admin Login (/admin/login) se renderiza a pantalla completa sin aside, con
 
   await page.goto('/admin/login');
   await expect(page.locator('aside')).toHaveCount(0);
-  await expect(page.getByText('CVA · Panel')).toBeVisible();
+  // getByText también encuentra la copia oculta de una página que llega por partes; getByRole, no.
+  await expect(page.getByRole('main').getByText('CVA · Panel')).toBeVisible();
 
   const storeLink = page.getByRole('link', { name: 'Volver a la tienda' });
   await expect(storeLink).toBeVisible();

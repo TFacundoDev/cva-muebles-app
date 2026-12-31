@@ -6,15 +6,15 @@ import { useEffect } from 'react';
 import { useAuth } from '@/shared/auth/auth-context';
 import { DevModeInfoButton } from '@/shared/ui/dev-mode-info-button';
 import { Icon, Spinner } from '@/shared/ui/ui';
+import { getSafeNext } from '../utils/safe-next';
 import { LoginPanel } from './login-panel';
 
-function getSafeNext(raw: string | null): string | null {
-  if (!raw) return null;
-  if (!raw.startsWith('/') || raw.startsWith('//')) return null;
-  return raw;
-}
-
-/** Página /ingresar: muestra el login o, si ya entró, redirige al destino. */
+/**
+ * Sign-in page panel (`/ingresar`) that renders the login card or redirects authenticated users
+ * to the validated `next` query route (defaulting to `/mi-cuenta`).
+ *
+ * @returns Loading spinner, redirect notice, or two-column sign-in card.
+ */
 export function AccountPanel() {
   const { status } = useAuth();
   const router = useRouter();
@@ -88,6 +88,12 @@ export function AccountPanel() {
           <h2 className="mt-1 font-serif text-[22px] font-bold leading-tight text-ink">Iniciá sesión</h2>
         </div>
         <LoginPanel hideDevInfo redirectTo={destination} />
+        <p className="mt-3 text-[13px] leading-relaxed text-muted">
+          Al ingresar guardamos tu nombre y tu email.{' '}
+          <Link href="/privacidad" className="text-acc underline">
+            Política de privacidad
+          </Link>
+        </p>
 
         <div className="mt-5 border-t border-line/70 pt-4 md:hidden">
           <Link

@@ -8,6 +8,8 @@ import { DatabaseModule } from './infrastructure/database/prisma.service.js';
 import { JobsModule } from './infrastructure/jobs/jobs.module.js';
 import { StorageModule } from './infrastructure/storage/storage.module.js';
 import { WebCacheModule } from './infrastructure/web-cache/web-cache.service.js';
+import { AccountModule } from './modules/account/account.module.js';
+import { AdminUsersModule } from './modules/admin-users/admin-users.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CategoriesModule } from './modules/categories/categories.module.js';
 import { FavoritesModule } from './modules/favorites/favorites.module.js';
@@ -19,28 +21,28 @@ import { StoreModule } from './modules/store/store.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 
 /**
- * Arquitectura mixta, en tres niveles:
- *  1. Módulos por tema (carpeta modules/).
- *  2. Capas adentro de cada módulo: controller -> service -> repository.
- *  3. Puertos y adaptadores solo en el borde con lo externo
- *     (FileStorage, TokenVerifier, ModelSource y AiModelProvider).
+ * Hybrid three-layer architecture:
+ *  1. Feature modules (modules/ directory).
+ *  2. Layers inside each module: controller -> service -> repository.
+ *  3. Ports and adapters only at external boundaries
+ *     (FileStorage, TokenVerifier, ModelSource, and AiModelProvider).
  *
- * Quién depende de quién (sin círculos):
- *   gallery -> products -> categories, media, models3d -> media
+ * Dependency graph (acyclic):
+ *   admin-users -> account, favorites, gallery -> products -> categories, media, models3d -> media
  */
 @Module({
   imports: [
-    // Infraestructura compartida
+    // Shared infrastructure
     ConfigModule,
     DatabaseModule,
     StorageModule,
     WebCacheModule,
     ScheduleModule.forRoot(),
-    // Límite general: 300 pedidos por minuto por IP. Las lecturas públicas del
-    // catálogo no cuentan (las pide el servidor de la web, siempre desde la
-    // misma IP) y las subidas tienen un límite propio, más bajo.
+    // Global rate limit: 300 requests/min per IP. Public catalog reads are
+    // excluded (requested by the web server, always from the same IP), and
+    // uploads have their own lower limit.
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 300 }]),
-    // Módulos del negocio
+    // Business modules
     UsersModule,
     AuthModule,
     StoreModule,
@@ -50,6 +52,8 @@ import { UsersModule } from './modules/users/users.module.js';
     ProductsModule,
     FavoritesModule,
     GalleryModule,
+    AccountModule,
+    AdminUsersModule,
     JobsModule,
   ],
   providers: [

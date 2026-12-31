@@ -54,6 +54,7 @@ const ICONS = {
       <path d="M21 16l-5-5-8 8" />
     </>
   ),
+  edit: <path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />,
   eye: (
     <>
       <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
@@ -82,6 +83,52 @@ const ICONS = {
       <path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
     </>
   ),
+  grid: (
+    <>
+      <rect x="4" y="4" width="7" height="7" rx="1" />
+      <rect x="13" y="4" width="7" height="7" rx="1" />
+      <rect x="4" y="13" width="7" height="7" rx="1" />
+      <rect x="13" y="13" width="7" height="7" rx="1" />
+    </>
+  ),
+  box: (
+    <>
+      <path d="M4 8h16v12H4z" />
+      <path d="M3 4h18v4H3zM10 12h4" />
+    </>
+  ),
+  sliders: (
+    <>
+      <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+      <circle cx="16" cy="7" r="2" />
+      <circle cx="8" cy="17" r="2" />
+    </>
+  ),
+  users: (
+    <>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.2a6.5 6.5 0 0 1 3.5 5.8" />
+    </>
+  ),
+  logout: <path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9" />,
+  store: (
+    <>
+      <path d="M4 10v10h16V10M3 10l2-6h14l2 6z" />
+      <path d="M10 20v-5h4v5" />
+    </>
+  ),
+  more: (
+    <g fill="currentColor">
+      <circle cx="5" cy="12" r="1.3" />
+      <circle cx="12" cy="12" r="1.3" />
+      <circle cx="19" cy="12" r="1.3" />
+    </g>
+  ),
+  expand: <path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" />,
+  star: <path d="M12 3.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8-5.3-2.8-5.3 2.8 1-5.8-4.2-4.1 5.9-.9z" />,
+  'eye-off': (
+    <path d="M4 4l16 16M9.5 5.4A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3 3.8M6.3 6.8C3.6 8.7 2 12 2 12s3.6 7 10 7c1.6 0 3-.4 4.2-1M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+  ),
   camera: (
     <>
       <path d="M4 7h3l2-2.5h6L17 7h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z" />
@@ -90,9 +137,10 @@ const ICONS = {
   ),
 } as const;
 
+/** Union of supported SVG icon identifiers in {@link Icon}. */
 export type IconName = keyof typeof ICONS;
 
-/** Iconos de línea fina, todos con el mismo trazo. Son decorativos: el texto va al lado. */
+/** Thin-line icons sharing a consistent stroke. Decorative only: labels sit alongside them. */
 export function Icon({ name, size = 20, className }: { name: IconName; size?: number; className?: string }) {
   return (
     <svg
@@ -112,7 +160,7 @@ export function Icon({ name, size = 20, className }: { name: IconName; size?: nu
   );
 }
 
-/** Encabezado de sección: título en serif y, si hace falta, una línea de apoyo debajo. */
+/** Section heading: serif title and an optional supporting subtitle below. */
 export function SectionTitle({
   eyebrow,
   title,
@@ -140,7 +188,7 @@ export function SectionTitle({
   );
 }
 
-/** Mensaje de estado dentro de formularios y pantallas del panel. */
+/** Status banner used inside forms and admin panel screens. */
 export function Notice({ kind = 'info', children }: { kind?: 'info' | 'error' | 'ok'; children: ReactNode }) {
   const styles = {
     info: 'border-line bg-tint text-ink',
@@ -148,13 +196,17 @@ export function Notice({ kind = 'info', children }: { kind?: 'info' | 'error' | 
     ok: 'border-[#b5d9c1] bg-[#dcefe2] text-[#17502f]',
   };
   return (
-    <div role={kind === 'error' ? 'alert' : 'status'} className={`flex items-start gap-3 rounded-xl border px-4 py-3 text-[14px] ${styles[kind]}`}>
+    <div
+      role={kind === 'error' ? 'alert' : 'status'}
+      className={`flex items-start gap-3 rounded-xl border px-4 py-3 text-[14px] ${styles[kind]}`}
+    >
       <Icon name={kind === 'error' ? 'alert' : kind === 'ok' ? 'check' : 'clock'} size={18} className="mt-0.5" />
       <div className="min-w-0">{children}</div>
     </div>
   );
 }
 
+/** Loading spinner with an accessible status message. */
 export function Spinner({ label = 'Cargando…' }: { label?: string }) {
   return (
     <div role="status" className="flex items-center gap-3 py-10 text-[14px] text-muted">

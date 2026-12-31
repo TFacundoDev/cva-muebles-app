@@ -2,33 +2,58 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/shared/auth/auth-context';
 import { useFavorites } from '@/shared/favorites/favorites-context';
 import { Icon } from '@/shared/ui/ui';
 import { UserAvatar } from '@/shared/ui/user-avatar';
 import { useMyGallery } from '../hooks/use-my-gallery';
+import { deleteAccount } from '../services/account.client';
+import { DeleteAccountSection } from './delete-account-section';
 import { FavoritesTab } from './favorites-tab';
 import { MyGalleryTab } from './my-gallery-tab';
 import { ProfileTab } from './profile-tab';
 
 type AccountTab = 'favorites' | 'profile' | 'gallery';
 
-export function AccountView({ whatsappNumber }: { whatsappNumber: string }) {
+/**
+ * Customer account dashboard displaying saved favorites, profile settings, and gallery submissions.
+ * Redirects unauthenticated users to the sign-in page unless account deletion is in progress.
+ *
+ * @param props - Component properties.
+ * @returns Rendered account view, loading skeleton, or sign-in prompt.
+ */
+export function AccountView({
+  whatsappNumber,
+}: {
+  /** Store WhatsApp number used to compose favorite inquiries. */
+  whatsappNumber: string;
+}) {
   const auth = useAuth();
   const router = useRouter();
   const { count: favoritesCount } = useFavorites();
   const myGallery = useMyGallery();
   const [activeTab, setActiveTab] = useState<AccountTab>('favorites');
 
+  // Redirect to home after account deletion; otherwise signing out would route to /ingresar.
+  const leaving = useRef(false);
+
   useEffect(() => {
-    if (auth.status === 'guest') {
+    if (auth.status === 'guest' && !leaving.current) {
       router.replace('/ingresar?next=/mi-cuenta');
     }
   }, [auth.status, router]);
 
   async function handleSignOut() {
     await auth.signOut();
+    router.push('/');
+  }
+
+  async function handleDeleteAccount() {
+    await deleteAccount(auth.api);
+    leaving.current = true;
+    // Even if sign-out fails, the account data has already been deleted.
+    await auth.signOut().catch(() => undefined);
     router.push('/');
   }
 
@@ -110,7 +135,7 @@ export function AccountView({ whatsappNumber }: { whatsappNumber: string }) {
       <div
         role="tablist"
         aria-label="Secciones de mi cuenta"
-        className="flex gap-1.5 overflow-x-auto border-b border-line pb-px"
+        className="flex justify-between border-b border-line pb-px sm:justify-start sm:gap-1.5"
       >
         {tabs.map((tab) => {
           const selected = activeTab === tab.id;
@@ -123,7 +148,7 @@ export function AccountView({ whatsappNumber }: { whatsappNumber: string }) {
               aria-selected={selected}
               aria-controls={`panel-${tab.id}`}
               onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-4 py-3 text-[15px] font-medium transition-colors ${
+              className={`flex flex-col items-center gap-1 border-b-2 px-2 whitespace-nowrap py-2.5 text-[14px] font-medium sm:flex-row sm:gap-2 sm:px-4 sm:py-3 sm:text-[15px] transition-colors ${
                 selected
                   ? 'border-acc text-acc'
                   : 'border-transparent text-muted hover:border-line hover:text-ink'
@@ -138,13 +163,19 @@ export function AccountView({ whatsappNumber }: { whatsappNumber: string }) {
 
       <div role="tabpanel" id={`panel-${activeTab}`} aria-labelledby={`tab-${activeTab}`}>
         {activeTab === 'favorites' && <FavoritesTab whatsappNumber={whatsappNumber} />}
-        {activeTab === 'profile' && <ProfileTab me={me} />}
+        {activeTab === 'profile' && (
+          <div className="flex flex-col gap-6">
+            <ProfileTab me={me} />
+            <DeleteAccountSection isOwner={me.role === 'owner'} onDelete={handleDeleteAccount} />
+          </div>
+        )}
         {activeTab === 'gallery' && (
           <MyGalleryTab
             posts={myGallery.posts}
             loading={myGallery.loading}
             error={myGallery.error}
             onRetry={() => void myGallery.reload()}
+            onDelete={myGallery.remove}
           />
         )}
       </div>

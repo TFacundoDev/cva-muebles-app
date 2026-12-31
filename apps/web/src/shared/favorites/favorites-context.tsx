@@ -14,14 +14,20 @@ import {
 import { useOptionalAuth } from '@/shared/auth/auth-context';
 import { addFavorite, getFavorites, removeFavorite } from './favorites.client';
 
+/** Session storage key used to retain a favorited product across an auth redirect. */
 export const PENDING_FAVORITE_KEY = 'cva.pending.favorite';
 
+/**
+ * Persists a product ID in `sessionStorage` so it can be favorited once the user signs in.
+ *
+ * @param productId - Identifier of the product to favorite after authentication.
+ */
 export function savePendingFavorite(productId: string): void {
   if (typeof window === 'undefined') return;
   try {
     window.sessionStorage.setItem(PENDING_FAVORITE_KEY, productId);
   } catch {
-    // sessionStorage puede no estar disponible.
+    // sessionStorage may not be available.
   }
 }
 
@@ -48,6 +54,7 @@ interface FavoritesContextValue {
 
 const FavoritesContext = createContext<FavoritesContextValue | null>(null);
 
+/** Provides the authenticated user's favorites list and optimistic toggle actions. */
 export function FavoritesProvider({ children }: { children: ReactNode }) {
   const auth = useOptionalAuth();
   const [ids, setIds] = useState<Set<string>>(() => new Set());
@@ -103,11 +110,11 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
             setIds(new Set(refreshed.productIds));
             setItems(refreshed.items);
           } catch {
-            // Si el producto ya no existe o falla el alta pendiente, dejamos el estado consistente.
+            // Keep state consistent if the product no longer exists or adding the pending favorite fails.
           }
         }
       } catch {
-        // Sin favoritos si falla la carga inicial; no bloqueamos la tienda.
+        // Leave favorites empty if initial load fails; do not block the store.
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -141,7 +148,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
           await removeFavorite(api, productId);
         } else {
           await addFavorite(api, productId);
-          // Recargamos items en segundo plano para que /mi-cuenta tenga el resumen actualizado.
+          // Reload items in the background so /mi-cuenta has an up-to-date summary.
           void getFavorites(api)
             .then((refreshed) => {
               setIds(new Set(refreshed.productIds));
@@ -173,12 +180,22 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
   return <FavoritesContext.Provider value={value}>{children}</FavoritesContext.Provider>;
 }
 
+/**
+ * Returns the favorites context, throwing if called outside `<FavoritesProvider>`.
+ *
+ * @returns Current favorites context value.
+ */
 export function useFavorites(): FavoritesContextValue {
   const value = useContext(FavoritesContext);
   if (!value) throw new Error('useFavorites se usa dentro de <FavoritesProvider>');
   return value;
 }
 
+/**
+ * Returns the favorites context when inside `<FavoritesProvider>`, or `null` otherwise.
+ *
+ * @returns Current favorites context value or `null`.
+ */
 export function useOptionalFavorites(): FavoritesContextValue | null {
   return useContext(FavoritesContext);
 }

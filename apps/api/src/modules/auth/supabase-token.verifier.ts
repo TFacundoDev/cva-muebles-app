@@ -1,16 +1,20 @@
 import { createRemoteJWKSet, type JWTPayload, jwtVerify } from 'jose';
-import type { TokenVerifier, VerifiedIdentity } from './token-verifier.port.js';
+import { LoginMethodNotAllowedError, type TokenVerifier, type VerifiedIdentity } from './token-verifier.port.js';
 
 interface SupabaseClaims extends JWTPayload {
   email?: string;
+  /** Written exclusively by the Supabase server. */
+  app_metadata?: { provider?: unknown; providers?: unknown };
+  /** Editable by each user: used for display name only, never for authorization. */
   user_metadata?: { full_name?: string; name?: string };
 }
 
 /**
- * ADAPTADOR: Supabase Auth.
- * Los proyectos nuevos firman con claves asimétricas y publican las públicas
- * en un JWKS; los viejos firman con un secreto compartido (HS256). Si se
- * configura SUPABASE_JWT_SECRET se usa el secreto; si no, el JWKS.
+ * Supabase Auth {@link TokenVerifier} adapter verifying JWTs via HS256 secret or remote JWKS.
+ *
+ * @remarks
+ * Only accounts created with Google are accepted because the owner role is granted
+ * by email and Google guarantees verified ownership.
  */
 export class SupabaseTokenVerifier implements TokenVerifier {
   private readonly issuer: string;
@@ -24,6 +28,14 @@ export class SupabaseTokenVerifier implements TokenVerifier {
     this.jwks = createRemoteJWKSet(new URL(`${this.issuer}/.well-known/jwks.json`));
   }
 
+  /**
+   * Verifies a Supabase JWT and extracts the user's identity.
+   *
+   * @param token - Raw JWT string from the Authorization header.
+   * @returns Verified user ID, lowercase email, and display name.
+   * @throws `Error` when JWT verification fails or required claims are missing.
+   * @throws `LoginMethodNotAllowedError` when the account was not created via Google.
+   */
   async verify(token: string): Promise<VerifiedIdentity> {
     const options = { issuer: this.issuer, audience: 'authenticated' };
     const { payload } = this.secret
@@ -31,8 +43,23 @@ export class SupabaseTokenVerifier implements TokenVerifier {
       : await jwtVerify<SupabaseClaims>(token, this.jwks, options);
 
     if (!payload.sub || !payload.email) throw new Error('El token no trae usuario');
+    assertGoogleAccount(payload.app_metadata);
     const name =
       payload.user_metadata?.full_name ?? payload.user_metadata?.name ?? payload.email.split('@')[0];
     return { id: payload.sub, email: payload.email.toLowerCase(), name };
+  }
+}
+
+/**
+ * Checks `provider` (how the account was created), not just whether Google appears
+ * in `providers` (all linked methods): an attacker could pre-register the owner's
+ * email with a password, and when the owner later logs in with Google, Supabase
+ * links both into the same account, putting "google" in the list.
+ */
+function assertGoogleAccount(metadata: SupabaseClaims['app_metadata']): void {
+  const providers = metadata?.providers;
+  const googleUnlinked = providers !== undefined && !(Array.isArray(providers) && providers.includes('google'));
+  if (metadata?.provider !== 'google' || googleUnlinked) {
+    throw new LoginMethodNotAllowedError('Esta cuenta no se creó con Google. Solo se puede entrar con Google');
   }
 }

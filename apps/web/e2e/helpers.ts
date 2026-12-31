@@ -36,11 +36,17 @@ export function trackRuntimeErrors(page: Page, options: TrackRuntimeErrorsOption
     }
     const text = msg.text();
     if (!isExpectedError(text, options)) {
-      errors.push(`console.error: ${text}`);
+      errors.push(`console.error: ${text} (${msg.location().url})`);
     }
   });
 
   return () => {
     expect(errors).toEqual([]);
   };
+}
+
+export async function expectNoHorizontalOverflow(page: Page) {
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth))
+    .toBeLessThanOrEqual(0);
 }
